@@ -1,0 +1,11 @@
+[configuration]
+entry_symbol = "nbody_init"
+compatibility_minimum = "4.3"
+
+[libraries]
+macos.debug = "res://gdextension/nbody/bin/libnbody.macos.template_debug.framework"
+macos.release = "res://gdextension/nbody/bin/libnbody.macos.template_release.framework"
+linux.debug.x86_64 = "res://gdextension/nbody/bin/libnbody.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://gdextension/nbody/bin/libnbody.linux.template_release.x86_64.so"
+windows.debug.x86_64 = "res://gdextension/nbody/bin/libnbody.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://gdextension/nbody/bin/libnbody.windows.template_release.x86_64.dll"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TechTree_TechnologyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/research/tech_tree.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"automated_mining"
+display_name = "自动化采矿"
+description = "解锁采矿站的自动化运行模式，提升采矿效率 20%"
+era = 1
+pack_cost = { &"red_pack": 1 }
+cycles = 10
+cycle_time = 30.0
+prerequisites = []
+effects = [{ "type": "modify_stat", "target": "mining_efficiency", "multiplier": 1.2 }]

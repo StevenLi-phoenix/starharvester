@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Recipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/economy/recipe.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"refine_fuel"
+display_name = "精炼燃料"
+inputs = { &"hydrogen": 3.0 }
+outputs = { &"fuel": 1.0 }
+cycle_time = 4.0
+building_type = &"smelter"
+tier = 1

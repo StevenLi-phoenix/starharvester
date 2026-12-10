@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TechTree_TechnologyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/research/tech_tree.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"repair_station"
+display_name = "维修站"
+description = "解锁维修站建筑，飞船可停靠修复磨损和船体"
+era = 2
+pack_cost = { &"red_pack": 1, &"green_pack": 1 }
+cycles = 15
+cycle_time = 30.0
+prerequisites = [&"automated_mining"]
+effects = [{ "type": "unlock_building", "building_id": "repair_station" }]

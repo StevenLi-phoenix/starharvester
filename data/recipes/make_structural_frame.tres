@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Recipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/economy/recipe.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"make_structural_frame"
+display_name = "制造结构框架"
+inputs = { &"alloy": 3.0, &"iron_plate": 2.0 }
+outputs = { &"structural_frame": 1.0 }
+cycle_time = 10.0
+building_type = &"assembler"
+tier = 2
+unlocked_by = &"structural_materials"

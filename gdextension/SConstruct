@@ -1,0 +1,44 @@
+#!/usr/bin/env python
+import os
+
+env = SConscript("godot-cpp/SConstruct")
+
+# NBody Solver
+nbody_env = env.Clone()
+nbody_env.Append(CPPPATH=["nbody/src/"])
+nbody_sources = Glob("nbody/src/*.cpp")
+
+if nbody_env["platform"] == "macos":
+    nbody_lib = nbody_env.SharedLibrary(
+        "nbody/bin/libnbody.{}.{}.framework/libnbody.{}.{}".format(
+            nbody_env["platform"], nbody_env["target"],
+            nbody_env["platform"], nbody_env["target"]
+        ),
+        source=nbody_sources,
+    )
+else:
+    nbody_lib = nbody_env.SharedLibrary(
+        "nbody/bin/libnbody{}{}".format(nbody_env["suffix"], nbody_env["SHLIBSUFFIX"]),
+        source=nbody_sources,
+    )
+
+# Bulk Economy Solver
+econ_env = env.Clone()
+econ_env.Append(CPPPATH=["bulk_economy/src/"])
+econ_sources = Glob("bulk_economy/src/*.cpp")
+
+if econ_env["platform"] == "macos":
+    econ_lib = econ_env.SharedLibrary(
+        "bulk_economy/bin/libbulk_economy.{}.{}.framework/libbulk_economy.{}.{}".format(
+            econ_env["platform"], econ_env["target"],
+            econ_env["platform"], econ_env["target"]
+        ),
+        source=econ_sources,
+    )
+else:
+    econ_lib = econ_env.SharedLibrary(
+        "bulk_economy/bin/libbulk_economy{}{}".format(econ_env["suffix"], econ_env["SHLIBSUFFIX"]),
+        source=econ_sources,
+    )
+
+Default(nbody_lib, econ_lib)

@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites id="2026-05-19" name="report_3" tests="114" failures="8" skipped="0" flaky="0" time="0.000">
+	<testsuite id="0" name="test_production_chain" package="tests/integration" timestamp="2026-05-19T19:38:01" hostname="localhost" tests="3" failures="0" errors="0" skipped="0" flaky="0" time="0.013">
+		<testcase name="test_iron_ore_to_plate_chain" classname="test_production_chain" time="0.004">
+		</testcase>
+		<testcase name="test_full_chain_mining_to_circuit" classname="test_production_chain" time="0.002">
+		</testcase>
+		<testcase name="test_resource_conservation" classname="test_production_chain" time="0.001">
+		</testcase>
+	</testsuite>
+	<testsuite id="1" name="test_tech_tree" package="tests/backend/research" timestamp="2026-05-19T19:38:01" hostname="localhost" tests="10" failures="0" errors="0" skipped="0" flaky="0" time="0.070">
+		<testcase name="test_register_and_get" classname="test_tech_tree" time="0.002">
+		</testcase>
+		<testcase name="test_available_no_prereqs" classname="test_tech_tree" time="0.008">
+		</testcase>
+		<testcase name="test_available_with_prereqs" classname="test_tech_tree" time="0.006">
+		</testcase>
+		<testcase name="test_complete_marks_done" classname="test_tech_tree" time="0.006">
+		</testcase>
+		<testcase name="test_chain_of_three" classname="test_tech_tree" time="0.006">
+		</testcase>
+		<testcase name="test_get_available_technologies" classname="test_tech_tree" time="0.006">
+		</testcase>
+		<testcase name="test_validate_missing_prereq" classname="test_tech_tree" time="0.006">
+		</testcase>
+		<testcase name="test_validate_cycle_detected" classname="test_tech_tree" time="0.005">
+		</testcase>
+		<testcase name="test_validate_clean_tree" classname="test_tech_tree" time="0.007">
+		</testcase>
+		<testcase name="test_serialize_deserialize" classname="test_tech_tree" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="2" name="test_ship_state_machine" package="tests/backend/ships" timestamp="2026-05-19T19:38:01" hostname="localhost" tests="12" failures="0" errors="0" skipped="0" flaky="0" time="0.083">
+		<testcase name="test_initial_state_is_idle" classname="test_ship_state_machine" time="0.002">
+		</testcase>
+		<testcase name="test_valid_transition_idle_to_en_route" classname="test_ship_state_machine" time="0.006">
+		</testcase>
+		<testcase name="test_invalid_transition_idle_to_drifting" classname="test_ship_state_machine" time="0.006">
+		</testcase>
+		<testcase name="test_en_route_to_loading" classname="test_ship_state_machine" time="0.006">
+		</testcase>
+		<testcase name="test_en_route_to_drifting" classname="test_ship_state_machine" time="0.006">
+		</testcase>
+		<testcase name="test_drifting_to_rescued" classname="test_ship_state_machine" time="0.005">
+		</testcase>
+		<testcase name="test_rescued_to_docking_repair" classname="test_ship_state_machine" time="0.007">
+		</testcase>
+		<testcase name="test_docking_repair_to_idle" classname="test_ship_state_machine" time="0.006">
+		</testcase>
+		<testcase name="test_full_rescue_chain" classname="test_ship_state_machine" time="0.007">
+		</testcase>
+		<testcase name="test_get_state_name" classname="test_ship_state_machine" time="0.006">
+		</testcase>
+		<testcase name="test_state_from_name" classname="test_ship_state_machine" time="0.006">
+		</testcase>
+		<testcase name="test_invalid_name_defaults_to_idle" classname="test_ship_state_machine" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="3" name="test_delta_v" package="tests/backend/ships" timestamp="2026-05-19T19:38:01" hostname="localhost" tests="7" failures="0" errors="0" skipped="0" flaky="0" time="0.048">
+		<testcase name="test_hohmann_earth_to_mars" classname="test_delta_v" time="0.002">
+		</testcase>
+		<testcase name="test_hohmann_same_orbit_is_zero" classname="test_delta_v" time="0.006">
+		</testcase>
+		<testcase name="test_hohmann_inner_to_outer" classname="test_delta_v" time="0.006">
+		</testcase>
+		<testcase name="test_fuel_cost_tsiolkovsky" classname="test_delta_v" time="0.006">
+		</testcase>
+		<testcase name="test_fuel_cost_zero_dv" classname="test_delta_v" time="0.006">
+		</testcase>
+		<testcase name="test_transfer_time_positive" classname="test_delta_v" time="0.005">
+		</testcase>
+		<testcase name="test_invalid_inputs_return_zero" classname="test_delta_v" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="4" name="test_ship_log" package="tests/backend/ships" timestamp="2026-05-19T19:38:01" hostname="localhost" tests="5" failures="0" errors="0" skipped="0" flaky="0" time="0.035">
+		<testcase name="test_log_and_query_timeline" classname="test_ship_log" time="0.003">
+		</testcase>
+		<testcase name="test_query_recent_events" classname="test_ship_log" time="0.006">
+		</testcase>
+		<testcase name="test_query_ship_stats" classname="test_ship_log" time="0.006">
+		</testcase>
+		<testcase name="test_empty_timeline" classname="test_ship_log" time="0.006">
+		</testcase>
+		<testcase name="test_get_drifting_ships" classname="test_ship_log" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="5" name="test_wear_failure" package="tests/backend/ships" timestamp="2026-05-19T19:38:01" hostname="localhost" tests="8" failures="0" errors="0" skipped="0" flaky="0" time="0.056">
+		<testcase name="test_failure_rate_at_zero_wear" classname="test_wear_failure" time="0.002">
+		</testcase>
+		<testcase name="test_failure_rate_at_50_wear" classname="test_wear_failure" time="0.007">
+		</testcase>
+		<testcase name="test_failure_rate_at_80_wear" classname="test_wear_failure" time="0.006">
+		</testcase>
+		<testcase name="test_failure_rate_at_100_wear" classname="test_wear_failure" time="0.006">
+		</testcase>
+		<testcase name="test_wear_accumulates" classname="test_wear_failure" time="0.006">
+		</testcase>
+		<testcase name="test_wear_capped_at_100" classname="test_wear_failure" time="0.006">
+		</testcase>
+		<testcase name="test_reset_wear" classname="test_wear_failure" time="0.006">
+		</testcase>
+		<testcase name="test_wet_mass_includes_cargo_and_fuel" classname="test_wear_failure" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="6" name="test_resource_manager" package="tests/backend/economy" timestamp="2026-05-19T19:38:01" hostname="localhost" tests="12" failures="0" errors="0" skipped="0" flaky="0" time="0.085">
+		<testcase name="test_get_stockpile" classname="test_resource_manager" time="0.002">
+		</testcase>
+		<testcase name="test_add_clamps_to_capacity" classname="test_resource_manager" time="0.004">
+		</testcase>
+		<testcase name="test_add_returns_actual_amount" classname="test_resource_manager" time="0.006">
+		</testcase>
+		<testcase name="test_add_to_unknown_resource_returns_zero" classname="test_resource_manager" time="0.006">
+		</testcase>
+		<testcase name="test_remove_clamps_to_zero" classname="test_resource_manager" time="0.006">
+		</testcase>
+		<testcase name="test_remove_returns_actual_amount" classname="test_resource_manager" time="0.007">
+		</testcase>
+		<testcase name="test_can_afford_true" classname="test_resource_manager" time="0.006">
+		</testcase>
+		<testcase name="test_can_afford_false" classname="test_resource_manager" time="0.006">
+		</testcase>
+		<testcase name="test_deduct_success" classname="test_resource_manager" time="0.006">
+		</testcase>
+		<testcase name="test_deduct_failure_no_change" classname="test_resource_manager" time="0.006">
+		</testcase>
+		<testcase name="test_net_rate" classname="test_resource_manager" time="0.005">
+		</testcase>
+		<testcase name="test_set_capacity_clamps_stockpile" classname="test_resource_manager" time="0.007">
+		</testcase>
+	</testsuite>
+	<testsuite id="7" name="test_moving_average" package="tests/backend/economy" timestamp="2026-05-19T19:38:01" hostname="localhost" tests="6" failures="0" errors="0" skipped="0" flaky="0" time="0.042">
+		<testcase name="test_empty_returns_zero" classname="test_moving_average" time="0.003">
+		</testcase>
+		<testcase name="test_single_sample" classname="test_moving_average" time="0.004">
+		</testcase>
+		<testcase name="test_exact_window" classname="test_moving_average" time="0.006">
+		</testcase>
+		<testcase name="test_window_slides" classname="test_moving_average" time="0.006">
+		</testcase>
+		<testcase name="test_multiple_resources" classname="test_moving_average" time="0.006">
+		</testcase>
+		<testcase name="test_get_all_averages" classname="test_moving_average" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="8" name="test_offline_calculator" package="tests/backend/economy" timestamp="2026-05-19T19:38:01" hostname="localhost" tests="5" failures="0" errors="0" skipped="0" flaky="0" time="0.035">
+		<testcase name="test_basic_gain" classname="test_offline_calculator" time="0.002">
+		</testcase>
+		<testcase name="test_negative_average_gives_zero" classname="test_offline_calculator" time="0.006">
+		</testcase>
+		<testcase name="test_clamps_to_remaining_capacity" classname="test_offline_calculator" time="0.007">
+		</testcase>
+		<testcase name="test_zero_elapsed_gives_zero" classname="test_offline_calculator" time="0.005">
+		</testcase>
+		<testcase name="test_already_at_capacity" classname="test_offline_calculator" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="9" name="test_command_queue" package="tests/backend" timestamp="2026-05-19T19:38:01" hostname="localhost" tests="5" failures="0" errors="0" skipped="0" flaky="0" time="0.036">
+		<testcase name="test_enqueue_and_size" classname="test_command_queue" time="0.003">
+		</testcase>
+		<testcase name="test_fifo_order" classname="test_command_queue" time="0.003">
+		</testcase>
+		<testcase name="test_dequeue_empty_returns_null" classname="test_command_queue" time="0.006">
+		</testcase>
+		<testcase name="test_peek_does_not_remove" classname="test_command_queue" time="0.006">
+		</testcase>
+		<testcase name="test_clear" classname="test_command_queue" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="10" name="test_kepler_solver" package="tests/backend/orbital" timestamp="2026-05-19T19:38:01" hostname="localhost" tests="6" failures="0" errors="0" skipped="0" flaky="0" time="0.042">
+		<testcase name="test_circular_orbit_period" classname="test_kepler_solver" time="0.003">
+		</testcase>
+		<testcase name="test_circular_orbit_position_returns_to_start" classname="test_kepler_solver" time="0.003">
+		</testcase>
+		<testcase name="test_elliptical_orbit_state_roundtrip" classname="test_kepler_solver" time="0.006">
+		</testcase>
+		<testcase name="test_highly_eccentric_orbit" classname="test_kepler_solver" time="0.006">
+		</testcase>
+		<testcase name="test_eccentric_anomaly_convergence" classname="test_kepler_solver" time="0.006">
+		</testcase>
+		<testcase name="test_position_at_periapsis" classname="test_kepler_solver" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="11" name="test_orbit_cache" package="tests/backend/orbital" timestamp="2026-05-19T19:38:01" hostname="localhost" tests="8" failures="0" errors="0" skipped="0" flaky="0" time="0.056">
+		<testcase name="test_record_and_query_exact_time" classname="test_orbit_cache" time="0.003">
+		</testcase>
+		<testcase name="test_interpolation_between_samples" classname="test_orbit_cache" time="0.003">
+		</testcase>
+		<testcase name="test_query_unknown_body_returns_empty" classname="test_orbit_cache" time="0.007">
+		</testcase>
+		<testcase name="test_query_outside_range_returns_empty" classname="test_orbit_cache" time="0.005">
+		</testcase>
+		<testcase name="test_ring_buffer_wraps" classname="test_orbit_cache" time="0.006">
+		</testcase>
+		<testcase name="test_hit_rate" classname="test_orbit_cache" time="0.006">
+		</testcase>
+		<testcase name="test_clear_body" classname="test_orbit_cache" time="0.006">
+		</testcase>
+		<testcase name="test_clear_all" classname="test_orbit_cache" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="12" name="test_save_system" package="tests/backend/persistence" timestamp="2026-05-19T19:38:02" hostname="localhost" tests="4" failures="4" errors="0" skipped="0" flaky="0" time="0.028">
+		<testcase name="test_save_and_load_roundtrip" classname="test_save_system" time="0.003">
+			<failure message="FAILED: res://tests/backend/persistence/test_save_system.gd:36" type="FAILURE">
+<![CDATA[
+GdUnitIntAssert inital error, unexpected type <float>
+	at 'test_save_and_load_roundtrip' in res://tests/backend/persistence/test_save_system.gd:36
+]]>
+			</failure>
+			<failure message="FAILED: res://tests/backend/persistence/test_save_system.gd:36" type="FAILURE">
+<![CDATA[
+Expecting:
+ '1'
+ but was
+ '1.000000'
+	at 'test_save_and_load_roundtrip' in res://tests/backend/persistence/test_save_system.gd:36
+]]>
+			</failure>
+		</testcase>
+		<testcase name="test_load_nonexistent_file" classname="test_save_system" time="0.002">
+		</testcase>
+		<testcase name="test_schema_version_present" classname="test_save_system" time="0.007">
+			<failure message="FAILED: res://tests/backend/persistence/test_save_system.gd:49" type="FAILURE">
+<![CDATA[
+GdUnitIntAssert inital error, unexpected type <float>
+	at 'test_schema_version_present' in res://tests/backend/persistence/test_save_system.gd:49
+]]>
+			</failure>
+			<failure message="FAILED: res://tests/backend/persistence/test_save_system.gd:49" type="FAILURE">
+<![CDATA[
+Expecting:
+ '1'
+ but was
+ '1.000000'
+	at 'test_schema_version_present' in res://tests/backend/persistence/test_save_system.gd:49
+]]>
+			</failure>
+		</testcase>
+		<testcase name="test_save_time_utc_present" classname="test_save_system" time="0.005">
+		</testcase>
+	</testsuite>
+	<testsuite id="13" name="test_schema_migrator" package="tests/backend/persistence" timestamp="2026-05-19T19:38:02" hostname="localhost" tests="3" failures="0" errors="0" skipped="0" flaky="0" time="0.021">
+		<testcase name="test_migrate_v0_to_v1_adds_defaults" classname="test_schema_migrator" time="0.002">
+		</testcase>
+		<testcase name="test_migrate_preserves_existing_data" classname="test_schema_migrator" time="0.006">
+		</testcase>
+		<testcase name="test_no_migration_needed" classname="test_schema_migrator" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="14" name="test_building" package="tests/backend/construction" timestamp="2026-05-19T19:38:02" hostname="localhost" tests="7" failures="0" errors="0" skipped="0" flaky="0" time="0.050">
+		<testcase name="test_apply_damage" classname="test_building" time="0.003">
+		</testcase>
+		<testcase name="test_damage_below_half_sets_damaged" classname="test_building" time="0.005">
+		</testcase>
+		<testcase name="test_damage_to_zero_destroys" classname="test_building" time="0.006">
+		</testcase>
+		<testcase name="test_repair_restores" classname="test_building" time="0.006">
+		</testcase>
+		<testcase name="test_repair_capped_at_max" classname="test_building" time="0.006">
+		</testcase>
+		<testcase name="test_is_operational" classname="test_building" time="0.006">
+		</testcase>
+		<testcase name="test_constructing_not_operational" classname="test_building" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="15" name="test_event_system" package="tests/backend/events" timestamp="2026-05-19T19:38:02" hostname="localhost" tests="5" failures="2" errors="0" skipped="0" flaky="0" time="0.035">
+		<testcase name="test_no_events_registered" classname="test_event_system" time="0.002">
+		</testcase>
+		<testcase name="test_event_respects_cooldown" classname="test_event_system" time="0.005">
+		</testcase>
+		<testcase name="test_event_with_warning" classname="test_event_system" time="0.006">
+			<failure message="FAILED: res://tests/backend/events/test_event_system.gd:65" type="FAILURE">
+<![CDATA[
+Expecting: 'true' but is 'false'
+	at 'test_event_with_warning' in res://tests/backend/events/test_event_system.gd:65
+]]>
+			</failure>
+		</testcase>
+		<testcase name="test_active_event_ends_after_duration" classname="test_event_system" time="0.006">
+			<failure message="FAILED: res://tests/backend/events/test_event_system.gd:83" type="FAILURE">
+<![CDATA[
+Expecting: 'true' but is 'false'
+	at 'test_active_event_ends_after_duration' in res://tests/backend/events/test_event_system.gd:83
+]]>
+			</failure>
+		</testcase>
+		<testcase name="test_get_active_events" classname="test_event_system" time="0.006">
+		</testcase>
+	</testsuite>
+	<testsuite id="16" name="test_route_graph" package="tests/backend/logistics" timestamp="2026-05-19T19:38:02" hostname="localhost" tests="8" failures="2" errors="0" skipped="0" flaky="0" time="0.056">
+		<testcase name="test_shortest_path_direct" classname="test_route_graph" time="0.002">
+		</testcase>
+		<testcase name="test_shortest_path_multi_hop" classname="test_route_graph" time="0.004">
+		</testcase>
+		<testcase name="test_shortest_path_prefers_shorter" classname="test_route_graph" time="0.006">
+			<failure message="FAILED: res://tests/backend/logistics/test_route_graph.gd:48" type="FAILURE">
+<![CDATA[
+Expecting size:
+ '4'
+ but was
+ '2'
+	at 'test_shortest_path_prefers_shorter' in res://tests/backend/logistics/test_route_graph.gd:48
+]]>
+			</failure>
+			<failure message="FAILED: res://tests/backend/logistics/test_route_graph.gd:49" type="FAILURE">
+<![CDATA[
+Expecting:
+ '3'
+ but was
+ '2'
+	at 'test_shortest_path_prefers_shorter' in res://tests/backend/logistics/test_route_graph.gd:49
+]]>
+			</failure>
+		</testcase>
+		<testcase name="test_disconnected_returns_empty" classname="test_route_graph" time="0.005">
+		</testcase>
+		<testcase name="test_same_node_path" classname="test_route_graph" time="0.006">
+		</testcase>
+		<testcase name="test_path_cost" classname="test_route_graph" time="0.006">
+		</testcase>
+		<testcase name="test_update_positions_changes_weights" classname="test_route_graph" time="0.006">
+		</testcase>
+		<testcase name="test_remove_node" classname="test_route_graph" time="0.006">
+		</testcase>
+	</testsuite>
+</testsuites>

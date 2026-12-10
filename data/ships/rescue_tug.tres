@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ShipComponents_ShipDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/ships/components.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rescue_tug"
+display_name = "救援船"
+max_cargo = 0.0
+max_fuel = 120.0
+dry_mass = 8.0
+exhaust_velocity = 3500.0
+base_failure_rate = 0.0003
+wear_per_au = 0.2
+max_hull = 80.0
+capabilities = [&"RESCUE"]

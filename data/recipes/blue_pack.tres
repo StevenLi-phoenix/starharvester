@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Recipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/economy/recipe.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"blue_pack"
+display_name = "化学科研包 (蓝)"
+inputs = { &"alloy": 1.0, &"fuel": 2.0 }
+outputs = { &"blue_pack": 1.0 }
+cycle_time = 10.0
+building_type = &"science_pack_factory"
+tier = 2
+unlocked_by = &"microgravity_metallurgy"

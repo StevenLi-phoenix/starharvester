@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ShipComponents_ShipDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/ships/components.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shuttle"
+display_name = "穿梭机"
+max_cargo = 20.0
+max_fuel = 50.0
+dry_mass = 5.0
+exhaust_velocity = 3000.0
+base_failure_rate = 0.0005
+wear_per_au = 0.3
+max_hull = 60.0
+capabilities = [&"CARGO", &"SCOUT"]

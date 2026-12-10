@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EventDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/events/event_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"comet_visit"
+display_name = "彗星来访"
+description = "一颗彗星经过星系，带来限时冰和有机质采集机会"
+trigger_type = 0
+trigger_params = { "min_interval": 1200.0, "max_interval": 2400.0 }
+cooldown = 1000.0
+effects = [{ "type": "SPAWN_TEMPORARY_RESOURCE", "resources": { "ice": 500.0, "organic_matter": 200.0 }, "duration": 120.0 }]
+duration = 120.0
+warning_time = 30.0

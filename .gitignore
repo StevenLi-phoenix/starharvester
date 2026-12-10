@@ -1,0 +1,32 @@
+# Godot
+.godot/
+*.import
+export_presets.cfg
+*.translation
+
+# GDExtension build artifacts
+gdextension/nbody/bin/
+gdextension/bulk_economy/bin/
+*.dylib
+*.dll
+*.so
+*.wasm
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Build
+*.o
+*.obj
+*.lib
+*.a
+.sconsign.dblite
+*.pyc
+__pycache__/

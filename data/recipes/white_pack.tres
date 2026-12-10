@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Recipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/economy/recipe.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"white_pack"
+display_name = "星际科研包 (白)"
+inputs = { &"red_pack": 1.0, &"green_pack": 1.0, &"blue_pack": 1.0, &"purple_pack": 1.0, &"yellow_pack": 1.0, &"rare_earth": 2.0 }
+outputs = { &"white_pack": 1.0 }
+cycle_time = 20.0
+building_type = &"science_pack_factory"
+tier = 2
+unlocked_by = &"dyson_swarm"

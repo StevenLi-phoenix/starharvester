@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ConstructionComponents_BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/construction/components.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mining_station"
+display_name = "采矿站"
+description = "部署在小行星表面，自动开采矿物资源"
+construction_cost = { &"iron_plate": 10.0, &"copper_wire": 5.0 }
+construction_time = 30.0
+recipes = [&"mine_iron", &"mine_copper", &"mine_silicon"]
+default_recipe = &"mine_iron"
+max_hull = 80.0
+power_consumption = 5.0
+placement_rules = { "requires": "asteroid" }

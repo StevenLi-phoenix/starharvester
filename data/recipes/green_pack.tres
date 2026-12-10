@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Recipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/economy/recipe.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"green_pack"
+display_name = "物流科研包 (绿)"
+inputs = { &"circuit_board": 1.0, &"motor": 1.0 }
+outputs = { &"green_pack": 1.0 }
+cycle_time = 8.0
+building_type = &"science_pack_factory"
+tier = 2

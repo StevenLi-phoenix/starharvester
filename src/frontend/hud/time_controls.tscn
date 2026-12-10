@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/frontend/hud/time_controls.gd" id="1"]
+
+[node name="TimeControls" type="HBoxContainer"]
+script = ExtResource("1")
+
+[node name="TimeLabel" type="Label" parent="."]
+text = "00:00:00"
+
+[node name="ModeLabel" type="Label" parent="."]
+text = ""

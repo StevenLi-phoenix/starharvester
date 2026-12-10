@@ -1,0 +1,11 @@
+[configuration]
+entry_symbol = "bulk_economy_init"
+compatibility_minimum = "4.3"
+
+[libraries]
+macos.debug = "res://gdextension/bulk_economy/bin/libbulk_economy.macos.template_debug.framework"
+macos.release = "res://gdextension/bulk_economy/bin/libbulk_economy.macos.template_release.framework"
+linux.debug.x86_64 = "res://gdextension/bulk_economy/bin/libbulk_economy.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://gdextension/bulk_economy/bin/libbulk_economy.linux.template_release.x86_64.so"
+windows.debug.x86_64 = "res://gdextension/bulk_economy/bin/libbulk_economy.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://gdextension/bulk_economy/bin/libbulk_economy.windows.template_release.x86_64.dll"

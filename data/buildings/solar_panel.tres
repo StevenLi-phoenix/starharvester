@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ConstructionComponents_BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/construction/components.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"solar_panel_array"
+display_name = "太阳能阵列"
+description = "收集太阳辐射产生能量，越近恒星效率越高"
+construction_cost = { &"iron_plate": 10.0, &"silicon_wafer": 5.0 }
+construction_time = 20.0
+recipes = []
+max_hull = 60.0
+power_consumption = -20.0

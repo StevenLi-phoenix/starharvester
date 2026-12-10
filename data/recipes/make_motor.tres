@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Recipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/economy/recipe.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"make_motor"
+display_name = "组装电机"
+inputs = { &"iron_plate": 2.0, &"copper_wire": 3.0 }
+outputs = { &"motor": 1.0 }
+cycle_time = 6.0
+building_type = &"assembler"
+tier = 2

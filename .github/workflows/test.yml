@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  GODOT_VERSION: "4.6.2"
+
+jobs:
+  build-gdextension:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+            arch: x86_64
+          - os: macos-latest
+            platform: macos
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install scons
+      - name: Build GDExtension
+        working-directory: gdextension
+        run: scons platform=${{ matrix.platform }} arch=${{ matrix.arch }} target=template_debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gdextension-${{ matrix.platform }}-${{ matrix.arch }}
+          path: |
+            gdextension/nbody/bin/
+            gdextension/bulk_economy/bin/
+
+  test:
+    needs: build-gdextension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/download-artifact@v4
+        with:
+          name: gdextension-linux-x86_64
+          path: gdextension/
+      - name: Run GdUnit4 tests
+        uses: godot-gdunit-labs/gdUnit4-action@v1
+        with:
+          godot-version: ${{ env.GODOT_VERSION }}
+          paths: tests/
+          report-name: test-results

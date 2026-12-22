@@ -203,6 +203,10 @@ func _process(_delta: float) -> void:
 
 
 func _layout(view: Vector2) -> void:
+	# Containers grow by themselves but never shrink again.
+	for box: Control in [_worlds, _packs, _queue]:
+		if box.size != box.get_combined_minimum_size():
+			box.reset_size()
 	_worlds.position = Vector2(26, (view.y - _worlds.size.y) * 0.5)
 	_research.position = Vector2(view.x - 134, 26)
 	_packs.position = Vector2(minf(view.x - 82 - _packs.size.x * 0.5, view.x - _packs.size.x - 14), 138)

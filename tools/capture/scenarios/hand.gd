@@ -16,6 +16,8 @@ func play() -> void:
 		await stage.click(main.title._new.get_global_rect().get_center())
 		await stage.wait(1.0)
 	await stage.wait(3.0)
+	if stage.options.has("from"):
+		main._enter(SaveCodec.decode(JSON.parse_string(FileAccess.get_file_as_string(stage.options["from"]))))
 	var sim := main.session.sim
 	var clicks := 0
 	var since_hand := 0.0
@@ -53,13 +55,13 @@ func play() -> void:
 		else:
 			await stage.wait(0.5)
 			since_hand += 0.5
-			if fmod(since_hand, 25.0) == 0.0:
+			if fmod(since_hand, 25.0) == 0.0 and not main.chart.visible:
 				await stage.click(main.hud.goal_center(), 0.2)
 				clicks += 1
 		if sim.time() - goal_started > LOST_AFTER * (lost + 1):
 			lost += 1
-			print("%s  slow at %s (%.0f s): queue %d, focus %d, intention %s, stock %s" % [_clock(sim.time()), sim.goals.active().id, sim.time() - goal_started,
-				sim.queue.entries.size(), main.space.rig.focus, guide._intention, _stock(sim)])
+			print("%s  slow at %s (%.0f s): queue %d, focus %d, chart %s, still %.0f, intention %s, target %s, stock %s" % [_clock(sim.time()), sim.goals.active().id, sim.time() - goal_started,
+				sim.queue.entries.size(), main.space.rig.focus, main.chart.visible, guide._still, guide._intention, guide._target, _stock(sim)])
 		elif sim.time() - goal_started < 1.0:
 			lost = 0
 		if String(stage.options.get("until", "")) == (sim.db.goals[sim.goals.current - 1].id if sim.goals.current > 0 else "-"):

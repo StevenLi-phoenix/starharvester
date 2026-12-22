@@ -9,15 +9,18 @@ extends RefCounted
 ##   research{tech}  colonize{world}  lane{from,to}  ship{link}  doctrine{}
 ## Empty means: nothing to do but watch.
 
-const DEPTH := 8
 const LIMIT_INPUT := 1
 const LIMIT_OUTPUT := 2
 const LIMIT_POWER := 3
+## Seconds of research nobody needs to shorten.
+const WORTH_WAITING := 40.0
 
 var sim: Sim
 var _limits: PackedInt32Array = []
 var _limit_cells: PackedInt32Array = []
 var _utilization: PackedFloat64Array = []
+## Items already looked into: supply chains can bite their own tail.
+var _asked: Dictionary = {}
 
 
 func _init(p_sim: Sim) -> void:
@@ -25,6 +28,7 @@ func _init(p_sim: Sim) -> void:
 
 
 func advise() -> Dictionary:
+	_asked.clear()
 	_limits = sim.economy.native.get_limits()
 	_limit_cells = sim.economy.native.get_limit_cells()
 	_utilization = sim.economy.native.get_utilization()
@@ -42,7 +46,7 @@ func advise() -> Dictionary:
 		"recipe":
 			return _for_unlock("recipe", condition["recipe"])
 		"mine":
-			return _need(sim.db.item(condition["item"]).index, Sim.HOME, 0, true)
+			return _need(sim.db.item(condition["item"]).index, Sim.HOME, true)
 		"colony":
 			return _for_world(sim.db.world(condition["world"]).index)
 		"colonies":
@@ -75,7 +79,7 @@ func _for_blueprints() -> Dictionary:
 		for item: int in entry.cost:
 			# Material that trickles in fast enough needs no help.
 			if entry.missing(item) > 60.0 * _made_everywhere(item):
-				var found := _need(item, Sim.HOME, 0)
+				var found := _need(item, Sim.HOME)
 				if not found.is_empty():
 					return found
 	return {}
@@ -106,10 +110,29 @@ func _for_labs() -> Dictionary:
 	for world in sim.worlds:
 		for slot in world.slots:
 			if slot.building == "lab" and slot.machine >= 0:
-				var found := _unblock(world.index, slot, 0)
+				var found := _unblock(world.index, slot)
 				if not found.is_empty():
 					return found
-	return {}
+	return _more_labs()
+
+
+## The labs have all they want and still need long: they are the bottleneck.
+func _more_labs() -> Dictionary:
+	var speed := 0.0
+	var weakest := {}
+	var lowest := 99
+	for world in sim.worlds:
+		for i in world.slots.size():
+			var slot := world.slots[i]
+			if slot.building != "lab" or slot.machine < 0:
+				continue
+			speed += sim.economy.static_rate(slot)
+			if slot.level < lowest and not sim.upgrade_cost(world.index, i).is_empty():
+				lowest = slot.level
+				weakest = {"do": "upgrade", "world": world.index, "slot": i}
+	if speed <= 0.0 or (sim.research.cycles_needed() - sim.research.cycles_done()) / speed < WORTH_WAITING:
+		return {}
+	return weakest if not weakest.is_empty() else _build("lab")
 
 
 func _for_unlock(kind: String, id: String) -> Dictionary:
@@ -175,7 +198,7 @@ func _for_sphere() -> Dictionary:
 	for world in sim.worlds:
 		for slot in world.slots:
 			if slot.building == "launcher" and slot.machine >= 0:
-				var found := _unblock(world.index, slot, 0)
+				var found := _unblock(world.index, slot)
 				if not found.is_empty():
 					return found
 	return {}
@@ -184,21 +207,22 @@ func _for_sphere() -> Dictionary:
 # --- bottlenecks --------------------------------------------------------------
 
 ## What keeps this machine from running, or {} when it runs well enough.
-func _unblock(world: int, slot: SlotState, depth: int) -> Dictionary:
+func _unblock(world: int, slot: SlotState) -> Dictionary:
 	if slot.machine < 0 or slot.machine >= _limits.size() or _utilization[slot.machine] > 0.85:
 		return {}
 	match _limits[slot.machine]:
 		LIMIT_INPUT:
-			return _need(_limit_cells[slot.machine] % sim.economy.item_count, world, depth + 1)
+			return _need(_limit_cells[slot.machine] % sim.economy.item_count, world)
 		LIMIT_POWER:
 			return _power(world)
 	return {}
 
 
 ## More of `item` on `world`. With `new_machine` an existing producer does not count.
-func _need(item: int, world: int, depth: int, new_machine: bool = false) -> Dictionary:
-	if depth > DEPTH:
+func _need(item: int, world: int, new_machine: bool = false) -> Dictionary:
+	if _asked.has(item):
 		return {}
+	_asked[item] = true
 	var best: SlotState = null
 	var best_world := -1
 	var fastest := -1.0
@@ -218,7 +242,7 @@ func _need(item: int, world: int, depth: int, new_machine: bool = false) -> Dict
 		return {"do": "lane", "from": best_world, "to": world}
 	match _limits[best.machine]:
 		LIMIT_INPUT, LIMIT_POWER:
-			var deeper := _unblock(best_world, best, depth)
+			var deeper := _unblock(best_world, best)
 			if not deeper.is_empty():
 				return deeper
 		LIMIT_OUTPUT:

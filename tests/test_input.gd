@@ -257,6 +257,15 @@ func test_keys_wheel_and_settings() -> void:
 	assert_bool(main.settings.visible).is_true()
 
 
+func test_edges_of_the_screen_stay_in_view() -> void:
+	for seconds: float in [900.0, 4000.0]:
+		await _play(Play.after(seconds))
+		await _frames(5)
+		for control: Control in main.hud.get_children():
+			if control.is_visible_in_tree() and control.size.x > 0.0:
+				assert_bool(Rect2(Vector2.ZERO, SCREEN).grow(1.0).encloses(control.get_global_rect())).override_failure_message("%s at %s" % [control.name, control.get_global_rect()]).is_true()
+
+
 func test_the_goal_button_calls_the_hand() -> void:
 	var sim := Sim.new()
 	await _play(sim)

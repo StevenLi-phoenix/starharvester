@@ -55,6 +55,8 @@ func _input(event: InputEvent) -> void:
 ## Newcomers get help sooner; later the hand waits until nothing happens at all.
 func _patience() -> float:
 	var step := session.sim.goals.current
+	if chart.visible and _intention.get("do", "") != "research":
+		return 9.0
 	return 2.0 if step < 2 else 7.0 if step < 10 else 18.0 if step < 24 else 45.0
 
 
@@ -70,10 +72,11 @@ func _process(delta: float) -> void:
 	_still += delta
 	_summoned = maxf(0.0, _summoned - delta)
 	_since_thought += delta
-	if _still > _patience() or _summoned > 0.0:
+	if _still > minf(_patience(), 9.0) or _summoned > 0.0:
 		if _since_thought > THINK_EVERY:
 			_since_thought = 0.0
 			_intention = _advisor.advise()
+	if _still > _patience() or _summoned > 0.0:
 		_target = _show(_intention)
 	else:
 		_target = {}
@@ -86,10 +89,10 @@ func _process(delta: float) -> void:
 # --- from intention to a place on the screen ------------------------------------
 
 func _show(intention: Dictionary) -> Dictionary:
+	if chart.visible:
+		return _control(chart._nodes[intention["tech"]]) if intention.get("do", "") == "research" else _control(chart._close_button)
 	if intention.is_empty():
 		return {}
-	if chart.visible:
-		return _control(chart._nodes[intention["tech"]]) if intention["do"] == "research" else _control(chart._close_button)
 	match intention["do"]:
 		"research":
 			return _control(hud._research)

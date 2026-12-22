@@ -132,7 +132,7 @@ WORLDS = {
                   traits={}, cost={"alloy": 60, "motor": 40, "circuit": 40}, kind="asteroid"),
     "prism": dict(zh="棱晶", en="Prism", orbit=1950, phase=2.3, radius=44, solar=0.35, power=15,
                   slots=[SI, _, TI, _], richness=3.0,
-                  traits={}, cost={"alloy": 60, "motor": 40, "circuit": 40}, kind="asteroid"),
+                  traits={}, cost={"alloy": 60, "motor": 40, "circuit": 40}, kind="crystal"),
     "goliath": dict(zh="巨灵", en="Goliath", orbit=2450, phase=1.3, radius=165, solar=0.1, power=40,
                     slots=[HY, _, HY, _, HY, _, _, _], richness=2.0,
                     traits={"reactor": 1.5}, cost={"alloy": 200, "motor": 80, "core": 20}, kind="gas"),
@@ -158,55 +158,56 @@ def add(key, value):
     return {"op": "add", "key": key, "value": value}
 
 
-# id: (packs, cycles, prerequisites, effects, chart position, zh, en)
+# id: (packs, cycles, prerequisites, effects, chart row and column, zh, en)
+# Whatever makes a pack possible is implied for every technology that costs it.
 TECHS = {
-    "solar": (E1, 6, [], [unlock("building", "solar")], (0, 0), "太阳能", "Solar power"),
-    "drill1": (E1, 12, ["solar"], [mul("rate.miner", 1.5)], (-1, 1), "硬质钻头", "Hard drills"),
-    "rocketry": (E1, 18, ["solar"], [unlock("world", "pebble"), unlock("recipe", "glass")], (1, 1), "火箭", "Rocketry"),
-    "refit1": (E1, 25, ["drill1"], [add("level_cap", 2)], (-2, 2), "翻新 I", "Refit I"),
-    "surge": (E1, 20, ["drill1"], [add("surge.max", 2)], (-1, 2), "脉冲", "Surge"),
-    "electronics": (E1, 25, ["rocketry"], [unlock("recipe", "motor"), unlock("recipe", "circuit"), unlock("recipe", "green_pack")], (1, 2), "电子学", "Electronics"),
-    "cargo1": (E1, 25, ["rocketry"], [mul("ship.capacity", 1.5)], (2, 2), "货舱 I", "Cargo bays I"),
+    "solar": (E1, 6, [], [unlock("building", "solar")], (4, 0), "太阳能", "Solar power"),
+    "drill1": (E1, 12, ["solar"], [mul("rate.miner", 1.5)], (2, 1), "硬质钻头", "Hard drills"),
+    "rocketry": (E1, 18, ["solar"], [unlock("world", "pebble"), unlock("recipe", "glass")], (5, 1), "火箭", "Rocketry"),
+    "refit1": (E1, 25, ["drill1"], [add("level_cap", 2)], (0, 2), "翻新 I", "Refit I"),
+    "surge": (E1, 20, ["drill1"], [add("surge.max", 2)], (1, 2), "脉冲", "Surge"),
+    "electronics": (E1, 25, ["rocketry"], [unlock("recipe", "motor"), unlock("recipe", "circuit"), unlock("recipe", "green_pack")], (5, 2), "电子学", "Electronics"),
+    "cargo1": (E1, 25, ["rocketry"], [mul("ship.capacity", 1.5)], (7, 2), "货舱 I", "Cargo bays I"),
 
-    "inner_orbit": (E2, 20, ["electronics"], [unlock("world", "cinder")], (0, 3), "内侧轨道", "Inner orbit"),
-    "outer_orbit": (E2, 25, ["electronics"], [unlock("world", "rust")], (2, 3), "外侧轨道", "Outer orbit"),
-    "smelt1": (E2, 30, ["inner_orbit"], [mul("rate.smelter", 1.5)], (-1, 4), "高温炉膛", "Hot crucible"),
-    "amplifier": (E2, 35, ["inner_orbit"], [unlock("building", "amplifier")], (0, 4), "增幅器", "Amplifier"),
-    "engines1": (E2, 30, ["outer_orbit"], [mul("ship.speed", 1.5)], (3, 4), "离子引擎", "Ion engines"),
-    "depot": (E2, 25, ["electronics"], [unlock("building", "depot"), mul("storage", 1.5)], (1, 4), "货栈", "Depot"),
-    "scaffold1": (E2, 50, ["refit1", "electronics"], [add("extra_slots", 1)], (-2, 4), "脚手架", "Scaffold"),
-    "assembly1": (E2, 40, ["depot"], [mul("rate.assembler", 1.5)], (1, 5), "流水线", "Assembly line"),
-    "lab1": (E2, 40, ["amplifier"], [mul("rate.lab", 1.5)], (-1, 5), "精密仪器", "Fine instruments"),
-    "metallurgy": (E2, 45, ["outer_orbit"], [unlock("recipe", "alloy"), unlock("recipe", "blue_pack")], (2, 5), "冶金", "Metallurgy"),
+    "inner_orbit": (E2, 20, ["electronics"], [unlock("world", "cinder")], (4, 3), "内侧轨道", "Inner orbit"),
+    "outer_orbit": (E2, 25, ["electronics"], [unlock("world", "rust")], (5, 3), "外侧轨道", "Outer orbit"),
+    "smelt1": (E2, 30, ["inner_orbit"], [mul("rate.smelter", 1.5)], (4, 4), "高温炉膛", "Hot crucible"),
+    "amplifier": (E2, 35, ["inner_orbit"], [unlock("building", "amplifier")], (3, 4), "增幅器", "Amplifier"),
+    "engines1": (E2, 30, ["cargo1"], [mul("ship.speed", 1.5)], (8, 4), "离子引擎", "Ion engines"),
+    "depot": (E2, 25, ["electronics"], [unlock("building", "depot"), mul("storage", 1.5)], (6, 3), "货栈", "Depot"),
+    "scaffold1": (E2, 50, ["refit1"], [add("extra_slots", 1)], (0, 4), "脚手架", "Scaffold"),
+    "assembly1": (E2, 40, ["depot"], [mul("rate.assembler", 1.5)], (6, 4), "流水线", "Assembly line"),
+    "lab1": (E2, 40, ["amplifier"], [mul("rate.lab", 1.5)], (3, 5), "精密仪器", "Fine instruments"),
+    "metallurgy": (E2, 45, ["outer_orbit"], [unlock("recipe", "alloy"), unlock("recipe", "blue_pack")], (5, 5), "冶金", "Metallurgy"),
 
-    "refit2": (E3, 50, ["metallurgy", "scaffold1"], [add("level_cap", 3)], (-2, 6), "翻新 II", "Refit II"),
-    "belt": (E3, 40, ["metallurgy"], [unlock("world", "anvil"), unlock("world", "prism")], (3, 6), "碎带", "The belt"),
-    "drill2": (E3, 50, ["belt"], [mul("rate.miner", 1.6)], (4, 7), "激光钻头", "Laser drills"),
-    "solar2": (E3, 50, ["metallurgy"], [mul("solar", 2.0)], (0, 6), "聚光镜", "Concentrators"),
-    "computing": (E3, 60, ["metallurgy"], [unlock("recipe", "core"), unlock("recipe", "frame"), unlock("recipe", "violet_pack")], (1, 7), "计算阵列", "Computing"),
-    "cargo2": (E3, 60, ["belt", "cargo1"], [mul("ship.capacity", 1.6)], (3, 7), "货舱 II", "Cargo bays II"),
-    "surge2": (E3, 50, ["surge", "refit2"], [add("surge.max", 1), mul("surge.recharge", 1.5)], (-1, 7), "谐振腔", "Resonance"),
+    "refit2": (E3, 50, ["scaffold1"], [add("level_cap", 3)], (0, 7), "翻新 II", "Refit II"),
+    "belt": (E3, 40, ["cargo1"], [unlock("world", "anvil"), unlock("world", "prism")], (7, 6), "碎带", "The belt"),
+    "drill2": (E3, 50, ["drill1"], [mul("rate.miner", 1.6)], (2, 7), "激光钻头", "Laser drills"),
+    "solar2": (E3, 50, ["surge"], [mul("solar", 2.0)], (1, 6), "聚光镜", "Concentrators"),
+    "computing": (E3, 60, ["metallurgy"], [unlock("recipe", "core"), unlock("recipe", "frame"), unlock("recipe", "violet_pack")], (5, 8), "计算阵列", "Computing"),
+    "cargo2": (E3, 60, ["belt"], [mul("ship.capacity", 1.6)], (7, 7), "货舱 II", "Cargo bays II"),
+    "surge2": (E3, 50, ["solar2"], [add("surge.max", 1), mul("surge.recharge", 1.5)], (1, 7), "谐振腔", "Resonance"),
 
-    "deep_space": (E4, 35, ["computing"], [unlock("world", "goliath"), unlock("world", "frost"), unlock("recipe", "fuel")], (2, 8), "深空", "Deep space"),
-    "smelt2": (E4, 70, ["computing", "smelt1"], [mul("rate.smelter", 1.6)], (0, 8), "真空精炼", "Vacuum refining"),
-    "assembly2": (E4, 70, ["computing", "assembly1"], [mul("rate.assembler", 1.6)], (1, 9), "自组装", "Self-assembly"),
-    "lab2": (E4, 70, ["computing", "lab1"], [mul("rate.lab", 1.6)], (-1, 9), "理论突破", "Breakthrough"),
-    "engines2": (E4, 60, ["deep_space", "engines1"], [mul("ship.speed", 1.5)], (3, 9), "等离子引擎", "Plasma engines"),
-    "refit3": (E4, 80, ["refit2", "computing"], [add("level_cap", 4)], (-2, 9), "翻新 III", "Refit III"),
-    "fusion": (E4, 70, ["deep_space"], [unlock("building", "reactor"), unlock("recipe", "cell")], (2, 10), "聚变", "Fusion"),
-    "sails": (E4, 60, ["fusion", "solar2"], [unlock("recipe", "sail"), unlock("recipe", "gold_pack")], (1, 11), "星帆", "Star sails"),
+    "deep_space": (E4, 35, ["computing"], [unlock("world", "goliath"), unlock("world", "frost"), unlock("recipe", "fuel")], (5, 9), "深空", "Deep space"),
+    "smelt2": (E4, 70, ["smelt1"], [mul("rate.smelter", 1.6)], (4, 10), "真空精炼", "Vacuum refining"),
+    "assembly2": (E4, 70, ["assembly1"], [mul("rate.assembler", 1.6)], (6, 10), "自组装", "Self-assembly"),
+    "lab2": (E4, 70, ["lab1"], [mul("rate.lab", 1.6)], (3, 10), "理论突破", "Breakthrough"),
+    "engines2": (E4, 60, ["engines1"], [mul("ship.speed", 1.5)], (8, 10), "等离子引擎", "Plasma engines"),
+    "refit3": (E4, 80, ["refit2"], [add("level_cap", 4)], (0, 10), "翻新 III", "Refit III"),
+    "fusion": (E4, 70, ["deep_space"], [unlock("building", "reactor"), unlock("recipe", "cell")], (5, 10), "聚变", "Fusion"),
+    "sails": (E4, 60, ["fusion"], [unlock("recipe", "sail"), unlock("recipe", "gold_pack")], (5, 11), "星帆", "Star sails"),
 
-    "launcher": (E5, 40, ["sails"], [unlock("building", "launcher")], (1, 12), "发射架", "Launcher"),
-    "drill3": (E5, 80, ["sails", "drill2"], [mul("rate.miner", 1.8)], (3, 12), "行星锚", "Planet anchors"),
-    "swarm2": (E5, 100, ["launcher"], [mul("rate.launcher", 1.6)], (0, 13), "连发", "Rapid launch"),
-    "beaming": (E5, 100, ["launcher"], [mul("dyson.power", 1.5)], (2, 13), "能量束", "Power beaming"),
+    "launcher": (E5, 40, ["sails"], [unlock("building", "launcher")], (5, 12), "发射架", "Launcher"),
+    "drill3": (E5, 80, ["drill2"], [mul("rate.miner", 1.8)], (2, 12), "行星锚", "Planet anchors"),
+    "swarm2": (E5, 100, ["launcher"], [mul("rate.launcher", 1.6)], (4, 13), "连发", "Rapid launch"),
+    "beaming": (E5, 100, ["launcher"], [mul("dyson.power", 1.5)], (6, 13), "能量束", "Power beaming"),
 }
 
 # Repeatable after the sphere is complete: cost grows by `growth` each time.
 ENDLESS = {
-    "endless_industry": (E5, 200, ["launcher"], [mul("rate.all", 1.1)], (-1, 14), "无尽工业", "Endless industry"),
-    "endless_fleet": (E5, 200, ["launcher"], [mul("ship.capacity", 1.15)], (3, 14), "无尽舰队", "Endless fleet"),
-    "endless_light": (E5, 200, ["launcher"], [mul("dyson.power", 1.15)], (1, 14), "无尽星光", "Endless light"),
+    "endless_industry": (E5, 200, ["launcher"], [mul("rate.all", 1.1)], (5, 14), "无尽工业", "Endless industry"),
+    "endless_fleet": (E5, 200, ["engines2"], [mul("ship.capacity", 1.15)], (8, 14), "无尽舰队", "Endless fleet"),
+    "endless_light": (E5, 200, ["beaming"], [mul("dyson.power", 1.15)], (6, 14), "无尽星光", "Endless light"),
 }
 
 # --- doctrines: four picks, one of three each ---------------------------------
@@ -218,7 +219,7 @@ DOCTRINES = {
 
     "specialist": (1, "metallurgy", [add("specialist", 0.10)], "专精", "Specialist", "同星同类建筑互相 +10%", "Same-type neighbours on a world: +10% each"),
     "all_trades": (1, "metallurgy", [add("all_trades", 0.08)], "百工", "All trades", "同星每种建筑 +8%", "+8% per building type on a world"),
-    "hot_grid": (1, "metallurgy", [mul("solar", 1.6), mul("power.draw", 0.8)], "热网", "Hot grid", "日照 +60%，耗电 −20%", "Solar +60%, power draw −20%"),
+    "hot_grid": (1, "metallurgy", [mul("solar", 1.8), mul("power.draw", 0.65)], "热网", "Hot grid", "日照 +80%，耗电 −35%", "Solar +80%, power draw −35%"),
 
     "syzygy_cult": (2, "deep_space", [add("syzygy.width", 8.0), add("syzygy.power", 1.0)], "观星者", "Stargazers", "连珠更宽、更强", "Alignments last longer and hit harder"),
     "stormcallers": (2, "deep_space", [add("surge.max", 2), mul("surge.recharge", 2.0)], "唤雷者", "Stormcallers", "脉冲 +2 格，充能 ×2", "+2 surge charges, recharge ×2"),

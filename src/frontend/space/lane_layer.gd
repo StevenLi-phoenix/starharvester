@@ -9,6 +9,10 @@ var selected: int = -1
 ## While the player drags out a new lane: {from, to (world or -1), point}
 var draft: Dictionary = {}
 
+var _goal: PackedFloat32Array = []
+var _slide: PackedFloat32Array = []
+var _since_spread: float = INF
+
 
 func setup(p_session: GameSession, p_rig: CameraRig) -> void:
 	session = p_session
@@ -47,25 +51,81 @@ func lane_at(world_point: Vector2) -> int:
 	return -1
 
 
+## The point of the lane its button belongs to: the middle, or as near to it as
+## the other buttons allow.
 func middle(index: int) -> Vector2:
-	return curve(index)[16]
+	return _along(index, _slide[index] if index < _slide.size() else 0.5)
+
+
+func _along(index: int, t: float) -> Vector2:
+	var link := session.sim.fleet.links[index]
+	var from := rig.display_position(link.a)
+	var to := rig.display_position(link.b)
+	return Trajectory.point(from, Trajectory.control_point(from, to), to, t)
 
 
 ## Where a lane's button sits. Between a planet and its moon there is no room on
 ## the lane itself, so it moves aside.
 func knob(index: int) -> Vector2:
+	return _aside(index, middle(index))
+
+
+func _aside(index: int, at: Vector2) -> Vector2:
 	var link := session.sim.fleet.links[index]
 	var from := rig.display_position(link.a)
 	var to := rig.display_position(link.b)
 	var bodies := (session.sim.db.worlds[link.a].radius + session.sim.db.worlds[link.b].radius + 100.0) * rig.world_scale()
 	var crowded := clampf(bodies + 60.0 / rig.current_zoom() - from.distance_to(to), 0.0, 90.0 / rig.current_zoom())
-	var at := middle(index)
-	var bulge := at - (from + to) * 0.5
+	var bulge := _along(index, 0.5) - (from + to) * 0.5
 	var side := bulge.normalized() if bulge.length() > 1.0 else (to - from).orthogonal().normalized()
 	return at + side * crowded
 
 
-func _process(_delta: float) -> void:
+## Buttons that would touch slide along their lanes, and stay where they went
+## for as long as that works.
+func _spread() -> void:
+	var count := session.sim.fleet.links.size()
+	while _goal.size() < count:
+		_goal.append(0.5)
+		_slide.append(0.5)
+	_goal.resize(count)
+	_slide.resize(count)
+	var gap := LaneKnobs.RADIUS * 2.0 + 8.0
+	var taken := PackedVector2Array()
+	var bodies: Array[Vector3] = []
+	for world in session.sim.worlds:
+		if world.colonized:
+			var at := rig.display_position(world.index)
+			bodies.append(Vector3(at.x, at.y, (world.def.radius + 30.0) * rig.world_scale()))
+	for i in count:
+		var chosen := _goal[i]
+		for option: float in [_goal[i], 0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74]:
+			var at := _aside(i, _along(i, option))
+			if _is_free(at, taken, bodies, gap / rig.current_zoom()):
+				chosen = option
+				break
+		_goal[i] = chosen
+		taken.append(_aside(i, _along(i, chosen)))
+
+
+func _is_free(at: Vector2, taken: PackedVector2Array, bodies: Array[Vector3], gap: float) -> bool:
+	for other in taken:
+		if other.distance_to(at) < gap:
+			return false
+	for body in bodies:
+		if Vector2(body.x, body.y).distance_to(at) < body.z + gap * 0.4:
+			return false
+	return true
+
+
+func _process(delta: float) -> void:
+	if session != null and session.sim != null and rig.focus < 0:
+		_since_spread += delta
+		if _since_spread > 0.3 or _goal.size() != session.sim.fleet.links.size():
+			_since_spread = 0.0
+			_spread()
+		for i in _goal.size():
+			_slide[i] = lerpf(_slide[i], _goal[i], 1.0 - exp(-delta * 5.0))
 	queue_redraw()
 
 

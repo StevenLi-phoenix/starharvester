@@ -25,8 +25,10 @@ var _queue_key: String = ""
 var _surge: Medallion
 var _pause: Medallion
 var _system: Medallion
+var _gear: Medallion
 var _dyson: Medallion
 var _plate: Control
+var _dusk: float = 0.0
 
 
 func setup(p_session: GameSession, p_space: SpaceView) -> void:
@@ -39,8 +41,8 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	stock = StockStrip.new()
 	add_child(stock)
 	stock.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	stock.offset_left = 130
-	stock.offset_right = -150
+	stock.offset_left = 140
+	stock.offset_right = -186
 	stock.offset_top = 22
 	stock.offset_bottom = 80
 	stock.setup(session)
@@ -53,6 +55,7 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	_research = Medallion.make(null, 104.0, func() -> void: chart_requested.emit())
 	_research.icon_scale = 0.56
 	_research.key_hint = "R"
+	_research.caption_side = SIDE_LEFT
 	add_child(_research)
 	_packs = HBoxContainer.new()
 	_packs.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -60,11 +63,14 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	_packs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_packs)
 	_goal = Medallion.make(null, 92.0, _on_goal)
-	_goal.key_hint = "?"
+	_goal.caption_stays = true
+	_goal.caption_size = 20
 	add_child(_goal)
 	_doctrine = Medallion.make(Art.tex("ui/star"), 80.0, func() -> void: doctrine_requested.emit())
 	_doctrine.tint = Art.GOLD_LIGHT
 	_doctrine.calling = true
+	_doctrine.caption = tr("DOCTRINE")
+	_doctrine.caption_stays = true
 	add_child(_doctrine)
 
 	_queue = HBoxContainer.new()
@@ -90,6 +96,7 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	var gear := Medallion.make(Art.tex("ui/gear"), 60.0, func() -> void: settings_requested.emit())
 	gear.name = "Gear"
 	add_child(gear)
+	_gear = gear
 
 	_plate = NamePlate.new()
 	(_plate as NamePlate).setup(session, space)
@@ -105,9 +112,21 @@ func _rebuild(sim: Sim) -> void:
 		var button := PlanetButton.create(session, def.index, 66.0)
 		button.pressed.connect(func() -> void: space.rig.focus_on(def.index))
 		button.key_hint = str(def.index + 1)
+		button.caption = tr("WORLD_" + def.id)
+		button.caption_side = SIDE_RIGHT
 		_worlds.add_child(button)
 		_world_buttons.append(button)
-	_pack_key = ""
+	_pack_key = "?"
+	_queue_key = "?"
+	rename()
+
+
+## Names follow the language.
+func rename() -> void:
+	for pair: Array in [[_doctrine, "DOCTRINE"], [_surge, "SURGE"], [_dyson, "SPHERE"], [_system, "SYSTEM"], [_gear, "TITLE_SETTINGS"]]:
+		(pair[0] as Medallion).caption = tr(pair[1])
+	for button in _world_buttons:
+		button.caption = tr("WORLD_" + GameDB.shared().worlds[button.world].id)
 	_queue_key = "?"
 
 
@@ -167,7 +186,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			space.show_system()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if session == null or session.sim == null:
 		return
 	var sim := session.sim
@@ -198,8 +217,22 @@ func _process(_delta: float) -> void:
 	_dyson.badge_color = Art.GOLD
 	_pause.icon = Art.tex("ui/play") if session.paused else Art.tex("ui/pause")
 	_pause.calling = session.paused
+	_pause.caption = tr("PAUSED") if session.paused else tr("PAUSE")
+	_pause.caption_stays = session.paused
+	_pause.caption_color = Art.GOLD_LIGHT if session.paused else Art.CREAM
+	_dusk = move_toward(_dusk, 1.0 if session.paused else 0.0, delta * 5.0)
+	queue_redraw()
 	_system.visible = space.rig.focus >= 0 and _worlds.visible
 	_research.visible = sim.research.is_running() or sim.research.completed.size() > 0 or _has_lab(sim)
+
+
+## While paused the sky falls into dusk and a hairline frames the still picture.
+func _draw() -> void:
+	if _dusk <= 0.0:
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.027, 0.075, 0.42 * _dusk))
+	var frame := Rect2(Vector2.ZERO, size).grow(-10.0)
+	draw_rect(frame, Color(Art.GOLD, 0.55 * _dusk), false, 2.0)
 
 
 func _layout(view: Vector2) -> void:
@@ -211,13 +244,13 @@ func _layout(view: Vector2) -> void:
 	_research.position = Vector2(view.x - 134, 26)
 	_packs.position = Vector2(minf(view.x - 82 - _packs.size.x * 0.5, view.x - _packs.size.x - 14), 138)
 	_goal.position = Vector2(view.x - 128, 192)
-	_doctrine.position = Vector2(view.x - 122, 312)
-	_queue.position = Vector2(26, view.y - 106)
-	_surge.position = Vector2(view.x * 0.5 - 44 + (260 if space.rig.focus >= 0 else 0), view.y - 116)
-	_dyson.position = Vector2(view.x - 122, view.y - 186)
-	(get_node("Gear") as Control).position = Vector2(view.x - 86, view.y - 86)
-	_pause.position = Vector2(view.x - 158, view.y - 86)
-	_system.position = Vector2(view.x - 230, view.y - 86)
+	_doctrine.position = Vector2(view.x - 122, 334)
+	_queue.position = Vector2(26, view.y - 114)
+	_surge.position = Vector2(view.x * 0.5 - 44 + (296 if space.rig.focus >= 0 else 0), view.y - 126)
+	_dyson.position = Vector2(view.x - 122, view.y - 212)
+	(get_node("Gear") as Control).position = Vector2(view.x - 92, view.y - 98)
+	_pause.position = Vector2(view.x - 170, view.y - 98)
+	_system.position = Vector2(view.x - 248, view.y - 98)
 
 
 func _any_unlocked(sim: Sim) -> bool:
@@ -246,7 +279,7 @@ func _troubled(world: WorldState) -> bool:
 			machines += 1
 			if session.limits[slot.machine] == 1 and session.utilization[slot.machine] < 0.25:
 				starving += 1
-	return machines > 0 and starving * 2 > machines
+	return machines > 0 and starving * 3 > machines * 2
 
 
 func _update_research(sim: Sim) -> void:
@@ -255,13 +288,18 @@ func _update_research(sim: Sim) -> void:
 		var icons: Array = Art.TECH_ICONS.get(tech.id, ["ui/chart"])
 		_apply_tech_icon(_research, icons)
 		_research.progress = sim.research.progress()
+		_research.caption = tr("TECH_" + tech.id)
 		_research.calling = false
 	else:
+		var left := sim.db.techs.any(func(other: TechDef) -> bool: return sim.research.is_available(other.id))
+		_research.world_face = -1
+		_research.numeral = ""
 		_research.icon = Art.tex("ui/chart")
 		_research.tint = Art.GOLD_LIGHT
 		_research.mark = null
-		_research.progress = 0.0
-		_research.calling = true
+		_research.progress = 0.0 if left else 1.0
+		_research.caption = tr("RESEARCH")
+		_research.calling = left
 	var key := tech.id if tech != null else ""
 	if key != _pack_key:
 		_pack_key = key
@@ -290,15 +328,15 @@ func _missing_packs(sim: Sim) -> Dictionary:
 
 static func _apply_tech_icon(button: Medallion, icons: Array) -> void:
 	var main: String = icons[0]
+	var second: String = icons[1] if icons.size() > 1 else ""
 	button.tint = Art.GOLD_LIGHT if main.begins_with("ui/") else Color.WHITE
 	if main.begins_with("world:"):
-		main = "ui/comet"
-		button.tint = Art.GOLD_LIGHT
-		button.icon = Art.tex("ships/pod")
-		button.tint = Color.WHITE
+		button.world_face = GameDB.shared().world(main.trim_prefix("world:")).index
 	else:
+		button.world_face = -1
 		button.icon = Art.tex(main)
-	button.mark = Art.tex(icons[1]) if icons.size() > 1 else null
+	button.numeral = second.trim_prefix("#") if second.begins_with("#") else ""
+	button.mark = Art.tex(second) if second != "" and not second.begins_with("#") else null
 
 
 func _update_goal(sim: Sim) -> void:
@@ -309,6 +347,10 @@ func _update_goal(sim: Sim) -> void:
 	var condition := goal.condition
 	var progress := sim.goals.progress(condition)
 	_goal.mark = null
+	_goal.mark_tint = Art.GOLD_LIGHT
+	_goal.numeral = ""
+	if condition["type"] not in ["tech", "colony"]:
+		_goal.world_face = -1
 	_goal.tint = Color.WHITE
 	_goal.icon_scale = 0.66
 	match condition["type"]:
@@ -328,8 +370,13 @@ func _update_goal(sim: Sim) -> void:
 			_goal.tint = Art.GOLD_LIGHT
 		"tech":
 			_apply_tech_icon(_goal, Art.TECH_ICONS.get(condition["tech"], ["ui/chart"]))
+			_goal.numeral = ""
 			_goal.mark = Art.tex("ui/chart")
-		"colony", "colonies":
+		"colony":
+			_goal.world_face = sim.db.world(condition["world"]).index
+			_goal.mark = Art.tex("ships/pod")
+			_goal.mark_tint = Color.WHITE
+		"colonies":
 			_goal.icon = Art.tex("ships/pod")
 		"lanes":
 			_goal.icon = Art.tex("ui/ship")
@@ -342,10 +389,28 @@ func _update_goal(sim: Sim) -> void:
 		"dyson":
 			_goal.icon = Art.tex("ui/sphere")
 			_goal.tint = Art.GOLD_LIGHT
+	_goal.caption = goal_name(sim, condition)
 	_goal.progress = progress.x / progress.y
 	_goal.progress_color = Art.TEAL
 	_goal.badge = "%d/%d" % [progress.x, progress.y] if progress.y > 1.0 else ""
 	_goal.badge_color = Art.TEAL
+
+
+## As few words as will do: usually just the thing itself.
+func goal_name(sim: Sim, condition: Dictionary) -> String:
+	var db := sim.db
+	match condition["type"]:
+		"building":
+			return tr("BUILDING_" + condition["building"])
+		"mine":
+			return tr("ITEM_" + condition["item"])
+		"recipe":
+			return tr("ITEM_" + db.items[db.recipe(condition["recipe"]).main_output()].id)
+		"tech":
+			return tr("TECH_" + condition["tech"])
+		"colony":
+			return tr("WORLD_" + condition["world"])
+	return tr("GOAL_" + condition["type"])
 
 
 func _update_queue(sim: Sim) -> void:
@@ -368,6 +433,7 @@ func _update_queue(sim: Sim) -> void:
 			var button := Medallion.make(icon, 76.0)
 			button.icon_scale = 0.72
 			button.set_meta("entry", entry)
+			button.caption = tr("WORLD_" + sim.db.worlds[entry.world].id) if entry.kind == Blueprint.Kind.COLONY else tr("FINALE_SHIPS") if entry.kind == Blueprint.Kind.SHIP else tr("BUILDING_" + entry.building)
 			if entry.kind == Blueprint.Kind.UPGRADE:
 				button.mark = Art.tex("ui/upgrade")
 			button.pressed.connect(func() -> void:

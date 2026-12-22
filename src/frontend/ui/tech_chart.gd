@@ -1,11 +1,17 @@
 class_name TechChart
 extends Control
-## Research as a star chart: finished technologies shine, reachable ones pulse,
-## the rest are faint. Click a star to queue it.
+## Research as a star chart. Each row is one line of machines or ships getting
+## better, each group of columns is paid with one kind of pack. Finished
+## technologies shine, reachable ones are bright, the rest are faint.
 
 signal closed
 
-const STEP := Vector2(150, 118)
+const STEP := Vector2(156, 104)
+const FIRST := Vector2(150, 148)
+const NODE := 74.0
+## First column of each kind of pack, and one past the last.
+const BANDS := [0, 3, 6, 9, 12]
+const PACKS := ["red_pack", "green_pack", "blue_pack", "violet_pack", "gold_pack"]
 
 var session: GameSession
 var _nodes: Dictionary = {}
@@ -48,7 +54,10 @@ func _rebuild(sim: Sim) -> void:
 		_nodes[id].queue_free()
 	_nodes.clear()
 	for tech in sim.db.techs:
-		var node := Medallion.make(null, 84.0)
+		var node := Medallion.make(null, NODE)
+		node.caption = tr("TECH_" + tech.id)
+		node.caption_stays = true
+		node.caption_size = 18
 		Hud._apply_tech_icon(node, Art.TECH_ICONS.get(tech.id, ["ui/chart"]))
 		node.pressed.connect(_choose.bind(tech.id, node))
 		node.hovered.connect(func(inside: bool) -> void: _describe(tech.id if inside else ""))
@@ -65,6 +74,8 @@ func toggle() -> void:
 
 func open() -> void:
 	visible = true
+	for id: String in _nodes:
+		_nodes[id].caption = tr("TECH_" + id)
 	_leaving = -1.0
 	_open = 0.0
 	_scroll = _focus_scroll()
@@ -84,15 +95,13 @@ func close() -> void:
 func _focus_scroll() -> float:
 	var front := 0.0
 	for tech in session.sim.db.techs:
-		if session.sim.research.is_available(tech.id) and not tech.endless:
+		if session.sim.research.is_available(tech.id) or session.sim.research.completed.has(tech.id):
 			front = maxf(front, tech.chart.y)
 	return maxf(0.0, front * STEP.x - size.x * 0.55)
 
 
 func _place(tech: TechDef) -> Vector2:
-	# The tree grows to the right; a small jitter keeps it from looking like a grid.
-	var wobble := Vector2(sin(tech.chart.x * 5.1 + tech.chart.y * 2.3), cos(tech.chart.x * 3.7 + tech.chart.y * 4.9)) * 17.0
-	return Vector2(190.0 + tech.chart.y * STEP.x, size.y * 0.5 + (tech.chart.x - 1.0) * STEP.y) + wobble
+	return FIRST + Vector2(tech.chart.y * STEP.x, tech.chart.x * STEP.y)
 
 
 func _choose(id: String, node: Medallion) -> void:
@@ -156,7 +165,7 @@ func _process(delta: float) -> void:
 	for tech in session.sim.db.techs:
 		if _known(tech):
 			last = maxf(last, tech.chart.y)
-	_scroll_target = clampf(_scroll_target, 0.0, maxf(0.0, 380.0 + last * STEP.x - size.x))
+	_scroll_target = clampf(_scroll_target, 0.0, maxf(0.0, FIRST.x * 2.0 + last * STEP.x - size.x))
 	_scroll = lerpf(_scroll, _scroll_target, 1.0 - exp(-delta * 12.0))
 	_sky.position.x = -_scroll
 	_close_button.position = Vector2(size.x - 92, 28)
@@ -175,13 +184,20 @@ func _process(delta: float) -> void:
 		node.badge_color = Art.TEAL
 		node.calling = ready and research.queue.is_empty() and research.is_available(tech.id)
 		node.progress = research.progress_of(tech.id) if not done and research.progress_of(tech.id) > 0.0 else -1.0
+		node.caption_color = Art.GOLD_LIGHT if done else Art.CREAM if ready or place >= 0 else Color(Art.MUTED, 0.8)
 	if _card.visible:
-		var node: Medallion = _nodes[_hovered]
-		var at := node.global_position + Vector2(node.size.x * 0.5 - _card.size.x * 0.5, node.size.y + 18)
-		if at.y + _card.size.y > size.y - 20:
-			at.y = node.global_position.y - _card.size.y - 18
-		_card.position = at.clamp(Vector2(20, 20), size - _card.size - Vector2(20, 20))
+		_card.position = _free_spot(_nodes[_hovered])
 	queue_redraw()
+
+
+## Beside the star, wherever it hides the fewest others.
+func _free_spot(node: Medallion) -> Vector2:
+	var taken: Array[Rect2] = []
+	for id: String in _nodes:
+		var other: Medallion = _nodes[id]
+		if other != node and other.visible:
+			taken.append(Rect2(other.global_position, other.size + Vector2(0, 24)))
+	return Placement.beside(Rect2(node.global_position, node.size + Vector2(0, 24)), _card.size, taken, Rect2(Vector2(16, 16), size - Vector2(32, 32)))
 
 
 func _describe(id: String) -> void:
@@ -192,10 +208,8 @@ func _describe(id: String) -> void:
 	if id == "":
 		return
 	var tech := session.sim.db.tech(id)
-	var title := UiTheme.title(tr("TECH_" + id), 28)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_card_body.add_child(title)
-	_card_body.add_child(_effects(tech))
+	for effect: Dictionary in tech.effects:
+		_card_body.add_child(_effect(effect))
 	if not session.sim.research.is_done(id):
 		var cost := {}
 		for item in tech.pack_items:
@@ -204,25 +218,33 @@ func _describe(id: String) -> void:
 	_card.reset_size()
 
 
-func _effects(tech: TechDef) -> HBoxContainer:
+## What it gives: picture, name, amount.
+func _effect(effect: Dictionary) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 10)
-	for effect: Dictionary in tech.effects:
-		if effect["op"] == "unlock":
-			match effect["kind"]:
-				"building":
-					row.add_child(UiTheme.icon(Art.building(effect["id"]), 58))
-				"recipe":
-					row.add_child(UiTheme.icon(Art.item(session.sim.db.recipe(effect["id"]).main_output()), 42))
-				"world":
-					row.add_child(UiTheme.icon(Art.tex("ships/pod"), 40))
-					row.add_child(UiTheme.label(tr("WORLD_" + effect["id"]), 22, Art.CREAM))
-			continue
-		var icon := _effect_icon(effect["key"])
-		row.add_child(UiTheme.icon(Art.tex(icon), 40, Color.WHITE if not icon.begins_with("ui/") else Art.GOLD_LIGHT))
-		var value := float(effect["value"])
-		row.add_child(UiTheme.label("×%s" % String.num(value, 2) if effect["op"] == "mul" else "+%d" % int(value), 26, Art.TEAL))
+	if effect["op"] == "unlock":
+		var id: String = effect["id"]
+		match effect["kind"]:
+			"building":
+				row.add_child(UiTheme.icon(Art.building(id), 48))
+				row.add_child(UiTheme.label(tr("BUILDING_" + id), 24))
+			"recipe":
+				var product := session.sim.db.recipe(id).main_output()
+				row.add_child(UiTheme.icon(Art.item(product), 38))
+				row.add_child(UiTheme.label(tr("ITEM_" + session.sim.db.items[product].id), 24))
+			"world":
+				var planet := Medallion.make(null, 46.0)
+				planet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				planet.world_face = session.sim.db.world(id).index
+				row.add_child(planet)
+				row.add_child(UiTheme.label(tr("WORLD_" + id), 24))
+		return row
+	var icon := _effect_icon(effect["key"])
+	row.add_child(UiTheme.icon(Art.tex(icon), 38, Color.WHITE if not icon.begins_with("ui/") else Art.GOLD_LIGHT))
+	row.add_child(UiTheme.label(tr("EFFECT_" + effect["key"]), 24))
+	var value := float(effect["value"])
+	row.add_child(UiTheme.label("×%s" % String.num(value, 2) if effect["op"] == "mul" else "+%d" % int(value), 27, Art.TEAL))
 	return row
 
 
@@ -255,16 +277,61 @@ func _draw() -> void:
 	for i in 23:
 		var ray := Vector2.from_angle(PI * 1.02 + PI * 0.96 * i / 22.0)
 		draw_line(pole + ray * size.y * 0.75, pole + ray * size.y * 2.1, Color(Art.GOLD, 0.05 * _open), 1.4, true)
+	_draw_bands()
 	var research := session.sim.research
+	for lit_pass: bool in [false, true]:
+		for tech in session.sim.db.techs:
+			if not _known(tech):
+				continue
+			for id in tech.prerequisites:
+				if research.completed.has(id) == lit_pass:
+					_draw_link(session.sim.db.tech(id), tech)
 	for tech in session.sim.db.techs:
-		if not _known(tech):
+		if _known(tech) and research.is_done(tech.id):
+			var at := _place(tech) + _sky.position
+			draw_texture_rect(Art.glow(), Rect2(at - Vector2.ONE * 78, Vector2.ONE * 156), false, Color(Art.GOLD, 0.34 * _open))
+
+
+## Which pack pays for these columns, and whether anyone can make it yet.
+func _draw_bands() -> void:
+	var packs := session.sim.research.known_packs()
+	var bottom := FIRST.y + STEP.y * 8.0 + 62.0
+	for i in BANDS.size():
+		var left: float = FIRST.x + (BANDS[i] - 0.5) * STEP.x - _scroll
+		var right: float = FIRST.x + ((BANDS[i + 1] if i + 1 < BANDS.size() else 15) - 0.5) * STEP.x - _scroll
+		if right < 0.0 or left > size.x:
 			continue
-		var to := _place(tech) + _sky.position
-		for id in tech.prerequisites:
-			var from := _place(session.sim.db.tech(id)) + _sky.position
-			var lit := research.completed.has(id)
-			var both := lit and research.completed.has(tech.id)
-			var gap := (to - from).normalized() * 50.0
-			draw_line(from + gap, to - gap, Color(Art.GOLD_LIGHT, 0.95 * _open) if both else Color(Art.GOLD, 0.5 * _open) if lit else Color(Art.MUTED, 0.20 * _open), 3.6 if both else 2.2, true)
-		if research.is_done(tech.id):
-			draw_texture_rect(Art.glow(), Rect2(to - Vector2.ONE * 86, Vector2.ONE * 172), false, Color(Art.GOLD, 0.34 * _open))
+		var item := session.sim.db.item(PACKS[i])
+		var known := packs.has(item.index)
+		var tone := Color(item.color, (0.055 if known else 0.022) * _open)
+		var wash := left if i > 0 else minf(left, 0.0)
+		draw_rect(Rect2(wash, 0, right - wash, size.y), tone)
+		if i > 0:
+			draw_line(Vector2(left, 34), Vector2(left, bottom), Color(Art.GOLD, (0.42 if known else 0.16) * _open), 1.6, true)
+		var x := clampf((left + right) * 0.5, left + 60.0, maxf(left + 60.0, right - 60.0))
+		var at := Vector2(x, 54)
+		draw_line(Vector2(left + 24, 54), Vector2(x - 44, 54), Color(Art.GOLD, 0.28 * _open), 1.4, true)
+		draw_line(Vector2(x + 44, 54), Vector2(right - 24, 54), Color(Art.GOLD, 0.28 * _open), 1.4, true)
+		draw_texture_rect(Art.item(item.index), Rect2(at - Vector2.ONE * 26, Vector2.ONE * 52), false, Color(1, 1, 1, (1.0 if known else 0.38) * _open))
+
+
+## Out of the parent, over to the child's row right away, then straight along it:
+## rows are laid out so that nothing stands in between.
+func _draw_link(parent: TechDef, child: TechDef) -> void:
+	var research := session.sim.research
+	var from := _place(parent) + _sky.position + Vector2(NODE * 0.5 + 5.0, 0)
+	var to := _place(child) + _sky.position - Vector2(NODE * 0.5 + 5.0, 0)
+	if to.x < 0.0 or from.x > size.x:
+		return
+	var lit := research.completed.has(parent.id)
+	var both := lit and research.completed.has(child.id)
+	var color := Color(Art.GOLD_LIGHT, 0.95 * _open) if both else Color(Art.GOLD, 0.62 * _open) if lit else Color(Art.MUTED, 0.30 * _open)
+	var points := PackedVector2Array([from])
+	if absf(from.y - to.y) > 1.0:
+		var bend := STEP.x - NODE - 10.0
+		var middle := Vector2(from.x + bend, to.y)
+		for i in 17:
+			var t := i / 16.0
+			points.append(from.bezier_interpolate(from + Vector2(bend * 0.62, 0), middle - Vector2(bend * 0.62, 0), middle, t))
+	points.append(to)
+	draw_polyline(points, color, 3.6 if both else 2.4, true)

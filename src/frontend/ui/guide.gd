@@ -206,7 +206,8 @@ func _draw() -> void:
 	var beat := fposmod(time * (2.6 if _target.get("fast", false) else 1.1), 1.0)
 	var push := maxf(0.0, sin(beat * PI)) * 12.0
 	draw_arc(_shown_at, 20.0 + beat * 34.0, 0, TAU, 48, Color(Art.GOLD_LIGHT, (1.0 - beat) * _alpha), 4.0, true)
-	_draw_hand(_shown_at + Vector2(6, 8) + Vector2(12, 14) * (1.0 - push / 12.0), _alpha)
+	var side := Vector2(-1.0 if _shown_at.x > size.x - 60.0 else 1.0, -1.0 if _shown_at.y > size.y - 90.0 else 1.0)
+	_draw_hand(_shown_at + (Vector2(6, 8) + Vector2(12, 14) * (1.0 - push / 12.0)) * side, _alpha)
 
 
 ## Press, pull along a dotted path, let go; over and over.
@@ -224,8 +225,13 @@ func _draw_drag(time: float) -> void:
 	_draw_hand(from.lerp(to, pull) + Vector2(6, 8) + lifted, _alpha * smoothstep(0.0, 0.12, phase) * (1.0 - smoothstep(0.88, 1.0, phase)))
 
 
-## `tip` is where the finger touches.
+## `tip` is where the finger touches. Near the lower or right edge the hand
+## reaches in from the other side instead of leaving the screen.
 func _draw_hand(tip: Vector2, alpha: float) -> void:
-	var box := Rect2(tip - Vector2(29, 4), Vector2(68, 68))
-	draw_texture_rect(Art.tex("ui/hand"), Rect2(box.position + Vector2(2, 4), box.size), false, Color(Art.INK, 0.6 * alpha))
+	var flip := Vector2(-1.0 if tip.x > size.x - 60.0 else 1.0, -1.0 if tip.y > size.y - 90.0 else 1.0)
+	var box := Rect2(Vector2(-29, -4), Vector2(68, 68))
+	draw_set_transform(tip + Vector2(2, 4), 0.0, flip)
+	draw_texture_rect(Art.tex("ui/hand"), box, false, Color(Art.INK, 0.6 * alpha))
+	draw_set_transform(tip, 0.0, flip)
 	draw_texture_rect(Art.tex("ui/hand"), box, false, Color(Art.CREAM, alpha))
+	draw_set_transform(Vector2.ZERO)

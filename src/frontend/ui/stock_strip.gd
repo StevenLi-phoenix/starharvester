@@ -122,11 +122,13 @@ func _draw_tip(item: int, font: Font) -> void:
 	var net := 0.0
 	var cell := sim.economy.cell(Sim.HOME, item)
 	net = sim.economy.made[cell] - sim.economy.used[cell]
+	if absf(net) * 60.0 < 0.05:
+		net = 0.0
 	var name_text := tr("ITEM_" + sim.db.items[item].id)
-	var rate := "%s%s%s" % ["+" if net >= 0.0 else "−", Art.rate_text(absf(net)), tr("PER_MINUTE")]
+	var rate := "%s%s%s" % ["+" if net > 0.0 else "−" if net < 0.0 else "", Art.rate_text(absf(net)), tr("PER_MINUTE")]
 	var name_width := font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	var width := name_width + font.get_string_size(rate, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 44
 	var x := clampf(_rect_of(_order.find(item)).get_center().x - width * 0.5, 0.0, size.x - width)
 	draw_style_box(UiTheme.panel(Color(Art.INK, 0.96), Color(Art.GOLD, 0.5), 10), Rect2(x, CHIP.y + 12, width, 36))
 	draw_string(font, Vector2(x + 14, CHIP.y + 37), name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Art.CREAM)
-	draw_string(font, Vector2(x + 26 + name_width, CHIP.y + 36), rate, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Art.TEAL if net >= 0.0 else Art.CORAL)
+	draw_string(font, Vector2(x + 26 + name_width, CHIP.y + 36), rate, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Art.TEAL if net > 0.0 else Art.CORAL if net < 0.0 else Art.MUTED)

@@ -255,6 +255,24 @@ func test_keys_wheel_and_settings() -> void:
 	assert_bool(main.chart.visible).is_false()
 	await _key(KEY_ESCAPE)
 	assert_bool(main.settings.visible).is_true()
+	await _frames(5)
+	var height := main.settings._panel.size.y
+	await _key(KEY_ESCAPE)
+	assert_bool(main.settings.visible).is_false()
+	await _key(KEY_ESCAPE)
+	assert_float(main.settings._panel.size.y).is_equal_approx(height, 0.5)
+	await _key(KEY_ESCAPE)
+
+
+func test_escape_closes_the_lane_card_first() -> void:
+	await _play(Play.after(900.0), -1)
+	await _click(main.space.rig.to_screen(main.space.lanes.knob(0)))
+	assert_bool(main.lanes.is_open()).is_true()
+	await _frames(5)
+	assert_bool(Rect2(Vector2.ZERO, SCREEN).encloses(main.lanes._panel.get_global_rect())).is_true()
+	await _key(KEY_ESCAPE)
+	assert_bool(main.lanes.is_open()).is_false()
+	assert_bool(main.settings.visible).is_false()
 
 
 func test_edges_of_the_screen_stay_in_view() -> void:

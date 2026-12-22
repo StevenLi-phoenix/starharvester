@@ -67,6 +67,12 @@ func link() -> void:
 		tech.pack_items = PackedInt32Array()
 		for pack in tech.packs:
 			tech.pack_items.append(item(pack).index)
+	for tech in techs:
+		tech.needs = tech.prerequisites.duplicate()
+		for other in techs:
+			for effect: Dictionary in other.effects:
+				if effect["op"] == "unlock" and effect["kind"] == "recipe" and tech.packs.has(effect["id"]) and not tech.needs.has(other.id):
+					tech.needs.append(other.id)
 	for doctrine in doctrines:
 		_doctrines[doctrine.id] = doctrine
 

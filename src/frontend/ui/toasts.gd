@@ -1,6 +1,7 @@
 class_name Toasts
 extends Control
-## One banner at a time under the stock strip, for moments worth a breath.
+## One banner at a time, for moments worth a breath: under the stock strip and
+## left of whatever stands on top of the planet.
 
 var _waiting: Array[Dictionary] = []
 var _current: Dictionary = {}
@@ -17,6 +18,12 @@ func show_banner(icon: Texture2D, text: String, tint: Color = Color.WHITE, loot:
 	_waiting.append({"icon": icon, "text": text, "tint": tint, "loot": loot})
 	while _waiting.size() > 4:
 		_waiting.pop_front()
+
+
+func clear() -> void:
+	_waiting.clear()
+	_current = {}
+	queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -43,7 +50,7 @@ func _draw() -> void:
 	var text_width := UiTheme.display.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x if text != "" else 0.0
 	var loot_width := loot.size() * 96.0
 	var width := 104.0 + text_width + loot_width + (18.0 if text != "" and not loot.is_empty() else 0.0)
-	var at := Vector2((size.x - width) * 0.5, 112.0 - (1.0 - enter) * 40.0)
+	var at := Vector2(maxf(140.0, size.x * 0.5 - 250.0 - width) - (1.0 - enter) * 60.0, 108.0)
 	draw_style_box(_style(alpha), Rect2(at, Vector2(width, 70)))
 	draw_texture_rect(Art.glow(), Rect2(at + Vector2(-16, -31), Vector2(132, 132)), false, Color(Art.GOLD, 0.45 * alpha))
 	_draw_fit(_current["icon"], Rect2(at + Vector2(22, 9), Vector2(52, 52)), Color(_current["tint"], alpha))

@@ -47,6 +47,8 @@ func play() -> void:
 	_retreated = false
 	space.show_system()
 	space.rig.system_zoom = 0.95
+	space.knobs.hushed = true
+	space.lanes.visible = false
 	Sfx.play("dark")
 
 
@@ -55,6 +57,9 @@ func cancel() -> void:
 		return
 	visible = false
 	space.sun.dim = 0.0
+	space.rig.star_boost = 1.0
+	space.knobs.hushed = false
+	space.lanes.visible = true
 	for item in curtain:
 		item.modulate.a = 1.0
 
@@ -86,7 +91,11 @@ func _process(delta: float) -> void:
 			space.sun.flash_panel(i)
 	if _since() >= RETREAT and not _retreated:
 		_retreated = true
-		space.rig.system_zoom = space.rig.fit_radius(space.known_radius() * 1.22)
+		space.rig.frame_settled(Vector2(0.86, 0.60))
+	if _retreated:
+		# As large as it can be without swallowing the innermost world.
+		var plain := Orrery.STAR_RADIUS * SunView.SHELL * space.rig.star_scale() / space.rig.star_boost
+		space.rig.star_boost = lerpf(space.rig.star_boost, clampf(390.0 / plain, 1.0, 2.2), 1.0 - exp(-delta * 1.6))
 	queue_redraw()
 	_light.queue_redraw()
 
@@ -181,22 +190,24 @@ func _draw_shade(area: Rect2, strength: float, from_top: bool) -> void:
 
 func _draw_stats(show: float) -> void:
 	var sim := session.sim
-	var entries := [["ui/clock", Art.time_text(sim.time())], ["buildings/assembler_2", str(int(sim.stats.get("built", 0)))],
-		["ships/shuttle", str(sim.fleet.ships.size())], ["items/sail", Art.short_number(float(sim.stats.get("sails", 0)))]]
-	var step := 230.0
+	var entries := [["ui/clock", "FINALE_TIME", Art.time_text(sim.time())], ["buildings/assembler_2", "FINALE_MACHINES", str(sim.economy.machine_slots.size())],
+		["ships/shuttle", "FINALE_SHIPS", str(sim.fleet.ships.size())], ["items/sail", "FINALE_SAILS", Art.short_number(float(sim.stats.get("sails", 0)))]]
+	var step := 268.0
 	var y := size.y * 0.90
 	for i in entries.size():
-		var x := size.x * 0.5 + (i - entries.size() * 0.5) * step + 34.0
-		draw_style_box(UiTheme.panel(Color(Art.INK_PANEL, 0.85 * show), Color(Art.GOLD, 0.5 * show), 32), Rect2(x - 104, y - 34, 208, 68))
+		var x := size.x * 0.5 + (i - entries.size() * 0.5) * step + 84.0
+		draw_style_box(UiTheme.panel(Color(Art.INK_PANEL, 0.88 * show), Color(Art.GOLD, 0.5 * show), 24), Rect2(x - 122, y - 46, 244, 92))
 		var icon := Art.tex(entries[i][0])
 		var source := icon.get_size()
-		var fit := Vector2(46, 46) * (source / maxf(source.x, source.y))
-		draw_texture_rect(icon, Rect2(Vector2(x - 64, y) - fit * 0.5, fit), false, Color(1, 1, 1, show))
-		draw_string(UiTheme.numbers, Vector2(x - 28, y + 10), entries[i][1], HORIZONTAL_ALIGNMENT_LEFT, 124, 28, Color(Art.CREAM, show))
+		var fit := Vector2(58, 58) * (source / maxf(source.x, source.y))
+		draw_texture_rect(icon, Rect2(Vector2(x - 78, y) - fit * 0.5, fit), false, Color(1, 1, 1, show))
+		draw_string(UiTheme.numbers, Vector2(x - 34, y - 10), tr(entries[i][1]), HORIZONTAL_ALIGNMENT_LEFT, 150, 21, Color(Art.MUTED, show))
+		draw_string(UiTheme.numbers, Vector2(x - 34, y + 26), entries[i][2], HORIZONTAL_ALIGNMENT_LEFT, 150, 35, Color(Art.CREAM, show))
 	if _since() > DONE:
 		var beat := 0.5 + 0.5 * sin(_age * 4.0)
-		var at := Vector2(size.x * 0.5 + (entries.size() * 0.5) * step + 4.0, y)
+		var at := Vector2(size.x * 0.5 + (entries.size() * 0.5) * step + 26.0, y)
 		draw_circle(at, 46.0 + 5.0 * beat, Color(Art.GOLD, 0.22), true, -1.0, true)
 		draw_circle(at, 42.0, Art.INK_PANEL, true, -1.0, true)
 		draw_arc(at, 42.0, 0, TAU, 64, Art.GOLD, 3.0, true)
 		draw_texture_rect(Art.tex("ui/infinity"), Rect2(at - Vector2(29, 29), Vector2(58, 58)), false, Art.GOLD_LIGHT.lerp(Art.CREAM, beat))
+		draw_string(UiTheme.numbers, at + Vector2(-80, 68), tr("TITLE_CONTINUE"), HORIZONTAL_ALIGNMENT_CENTER, 160, 20, Art.CREAM)

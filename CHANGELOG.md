@@ -8,6 +8,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - Machines on the home world keep about a third of any material a blueprint waits for, so building no longer stalls the factory
 - Deep space, star sails and the launcher need fewer packs
 - The hand suggests faster labs, and moving a ship from an idle lane before buying one
+- Hot grid doctrine is stronger; music layers come and go
+- The star chart is laid out in rows and grouped by pack, with names under every technology and what it gives beside the cursor
+- Building menu, lane card, settings and finale show names, larger text and pictures of what they are about
+- Doctrine cards picture a small world living that way
+- Only the machine or lane that is worst off raises an alarm; the others nod
+- Pausing dims the sky and says so; buttons show their names when pointed at
+- The finale clears the sky of instruments and frames the star with every settled world
+
+### Fixed
+- Goods left on a world that no longer makes or uses them are shipped to where they are wanted
+- Banners from the title screen's demo system no longer show up in a new game
+- The settings panel no longer grows to twice its height when opened again; Escape closes the lane card first
+- Lane buttons no longer cover each other; the pointing hand no longer leaves the screen
 
 ## [0.2.0-alpha.2] - 2026-12-21
 

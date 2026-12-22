@@ -94,10 +94,17 @@ func mark_dirty() -> void:
 	_dirty = true
 
 
-func rebuild() -> void:
+## Does now what the next tick would begin with, so a save holds settled routes.
+func settle_changes() -> void:
+	if _dirty:
+		rebuild()
+
+
+## `restoring` keeps the routes a saved game had instead of looking at stock again.
+func rebuild(restoring: bool = false) -> void:
 	_dirty = false
 	economy.rebuild()
-	fleet.rebuild()
+	fleet.rebuild(restoring)
 
 
 # --- time ---------------------------------------------------------------------

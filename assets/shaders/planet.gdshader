@@ -145,7 +145,8 @@ void fragment() {
 	vec3 rgb = mix(air, color, body);
 	float alpha = max(body, halo * (1.0 - body));
 
-	vec3 ghost = vec3(0.09, 0.12, 0.26) + 0.10 * inner;
-	rgb = mix(ghost, rgb, reveal);
+	// Unsettled: the same world as an ink drawing, only hinting at its colours.
+	vec3 ink = vec3(0.09, 0.12, 0.26) + 0.10 * inner + dot(rgb, vec3(0.30, 0.42, 0.28)) * vec3(0.34, 0.40, 0.62);
+	rgb = mix(ink, rgb, reveal * reveal);
 	COLOR = vec4(rgb, alpha * mix(0.75, 1.0, reveal)) * COLOR;
 }

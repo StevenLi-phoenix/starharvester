@@ -7,6 +7,7 @@ const VERSION := 1
 
 
 static func encode(sim: Sim) -> Dictionary:
+	sim.settle_changes()
 	var worlds := {}
 	var native: RefCounted = sim.economy.native
 	for world in sim.worlds:
@@ -20,10 +21,13 @@ static func encode(sim: Sim) -> Dictionary:
 				"stunned": slot.stunned_until,
 			})
 		var stock := {}
+		var strays := []
 		for item in sim.db.items:
 			var amount := sim.economy.stock(world.index, item.index)
 			if amount > 0.0:
 				stock[item.id] = amount
+			if sim.fleet.strays.has(world.index * sim.db.items.size() + item.index):
+				strays.append(item.id)
 		worlds[world.def.id] = {
 			"colonized": world.colonized,
 			"launch": world.launch_tick,
@@ -31,6 +35,7 @@ static func encode(sim: Sim) -> Dictionary:
 			"surge": world.surge_until,
 			"slots": slots,
 			"stock": stock,
+			"strays": strays,
 		}
 
 	var ships := []
@@ -142,6 +147,9 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 		for item_id: String in saved["stock"]:
 			if db.item(item_id) != null:
 				stock[sim.economy.cell(def.index, db.item(item_id).index)] = float(saved["stock"][item_id])
+		for item_id: String in saved.get("strays", []):
+			if db.item(item_id) != null:
+				sim.fleet.strays[def.index * db.items.size() + db.item(item_id).index] = true
 		for i in mini(world.slots.size(), saved["slots"].size()):
 			var entry: Dictionary = saved["slots"][i]
 			if entry.is_empty() or db.building(entry["building"]) == null:
@@ -189,7 +197,7 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 	var flows := _decode_flows(sim, data["flows"])
 	sim.economy.set_stocks(flows["stock"] if _agrees(flows.get("stock", []), stock) else stock)
 	_restore_rates(sim, flows)
-	sim.rebuild()
+	sim.rebuild(true)
 	_restore_machines(sim, flows)
 	sim.economy.refresh_power()
 	sim.queue.update_held()

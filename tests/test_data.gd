@@ -32,6 +32,30 @@ func test_technologies_form_a_reachable_tree() -> void:
 	assert_int(done.size()).is_equal(db.techs.size())
 
 
+## Lines run along the child's row, so nothing may stand between it and its parent.
+func test_star_chart_lines_stay_clear() -> void:
+	var cells := {}
+	for tech in db.techs:
+		assert_bool(cells.has(tech.chart)).override_failure_message("%s sits on %s" % [tech.id, cells.get(tech.chart, "")]).is_false()
+		cells[tech.chart] = tech.id
+	for tech in db.techs:
+		for id in tech.prerequisites:
+			var from := db.tech(id).chart
+			assert_float(tech.chart.y).is_greater(from.y)
+			for column in range(int(from.y) + 1, int(tech.chart.y)):
+				assert_bool(cells.has(Vector2(tech.chart.x, column))).override_failure_message("%s to %s passes %s" % [id, tech.id, cells.get(Vector2(tech.chart.x, column), "")]).is_false()
+
+
+func test_packs_must_be_makeable_before_they_are_spent() -> void:
+	var sim := Sim.new()
+	assert_array(Array(db.tech("engines1").needs)).contains(["cargo1", "electronics"])
+	for id: String in ["solar", "rocketry", "cargo1"]:
+		sim.research.completed[id] = 1
+	assert_bool(sim.research.is_available("engines1")).is_false()
+	sim.research.completed["electronics"] = 1
+	assert_bool(sim.research.is_available("engines1")).is_true()
+
+
 func test_doctrines_come_in_threes() -> void:
 	for tier in 4:
 		var count := 0
@@ -82,9 +106,12 @@ func test_every_picture_exists() -> void:
 	for tech in db.techs:
 		assert_bool(Art.TECH_ICONS.has(tech.id)).override_failure_message("no icon for " + tech.id).is_true()
 		for icon: String in Art.TECH_ICONS.get(tech.id, []):
-			if not icon.begins_with("world:"):
+			if not icon.begins_with("world:") and not icon.begins_with("#"):
 				names.append(icon)
 	for def in db.doctrines:
 		names.append(Art.DOCTRINE_ICONS[def.id])
+		assert_bool(DoctrineCard.SCENES.has(def.id)).is_true()
+		for stands: String in DoctrineCard.SCENES[def.id].get("stands", []):
+			names.append("buildings/" + stands)
 	for name: String in names:
 		assert_bool(ResourceLoader.exists("res://assets/%s.svg" % name)).override_failure_message("missing picture " + name).is_true()

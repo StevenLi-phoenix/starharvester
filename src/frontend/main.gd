@@ -18,6 +18,7 @@ var picker: DoctrinePicker
 var toasts: Toasts
 var flying: FlyingItems
 var guide: Guide
+var lanes: LanePanel
 var title: TitleScreen
 var settings: SettingsPanel
 var time_lapse: TimeLapse
@@ -68,7 +69,7 @@ func _build_ui() -> void:
 	_game_ui.add_child(hud)
 	hud.setup(session, space)
 	hud.colony_card = colony
-	var lanes := LanePanel.new()
+	lanes = LanePanel.new()
 	_game_ui.add_child(lanes)
 	lanes.setup(session, space)
 	flying = FlyingItems.new()
@@ -112,6 +113,7 @@ func _build_ui() -> void:
 		session.save()
 		show_title())
 	settings.language_changed.connect(title.refresh)
+	settings.language_changed.connect(hud.rename)
 	settings.closed.connect(audio.apply_volumes)
 
 
@@ -201,6 +203,9 @@ func _enter(sim: Sim) -> void:
 	on_title = false
 	time_lapse.cancel()
 	finale.cancel()
+	# Whatever happened behind the title stays there.
+	toasts.clear()
+	flying.clear()
 	title.visible = false
 	_game_ui.visible = true
 	audio.silent_events = false
@@ -231,6 +236,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		space.aiming_surge = false
 	elif dial.is_open():
 		dial.close()
+	elif lanes.is_open():
+		lanes.close()
 	else:
 		settings.open(true)
 

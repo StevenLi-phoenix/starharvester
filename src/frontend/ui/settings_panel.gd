@@ -5,6 +5,8 @@ signal closed
 signal title_requested
 signal language_changed
 
+const BUTTON := 84.0
+
 var in_game: bool = false
 var _panel: PanelContainer
 var _body: VBoxContainer
@@ -17,11 +19,11 @@ func _ready() -> void:
 	visible = false
 	_panel = PanelContainer.new()
 	var style := UiTheme.panel(Color(Art.INK_PANEL, 0.98), Art.GOLD, 26, 3)
-	style.set_content_margin_all(38)
+	style.set_content_margin_all(40)
 	_panel.add_theme_stylebox_override("panel", style)
 	add_child(_panel)
 	_body = VBoxContainer.new()
-	_body.add_theme_constant_override("separation", 26)
+	_body.add_theme_constant_override("separation", 24)
 	_panel.add_child(_body)
 
 
@@ -41,57 +43,76 @@ func close() -> void:
 
 
 func _build() -> void:
+	# Leaving at once, so that the panel is measured without them.
 	for child in _body.get_children():
+		_body.remove_child(child)
 		child.queue_free()
-	_body.add_child(_slider("ui/sound", Settings.sound, func(value: float) -> void:
+	var heading := UiTheme.title(tr("TITLE_SETTINGS"), 38)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_body.add_child(heading)
+	_body.add_child(_slider("ui/sound", "SETTING_SOUND", Settings.sound, func(value: float) -> void:
 		Settings.sound = value
 		Sfx.play("tap")))
-	_body.add_child(_slider("ui/music", Settings.music, func(value: float) -> void: Settings.music = value))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 22)
-	var language := Medallion.make(Art.tex("ui/language"), 84.0, func() -> void:
+	_body.add_child(_slider("ui/music", "SETTING_MUSIC", Settings.music, func(value: float) -> void: Settings.music = value))
+
+	var language := _button("ui/language", "SETTING_LANGUAGE", func() -> void:
 		Settings.language = "en" if Settings.language == "zh" else "zh"
 		TranslationServer.set_locale(Settings.language)
 		language_changed.emit()
 		_build())
-	language.badge = "中" if Settings.language == "zh" else "EN"
-	language.badge_color = Art.GOLD
-	row.add_child(language)
-	var screen := Medallion.make(Art.tex("ui/fullscreen"), 84.0)
-	screen.rim = Art.GOLD_LIGHT if Settings.fullscreen else Art.GOLD_DARK
-	screen.tint = Art.GOLD_LIGHT if Settings.fullscreen else Color.WHITE
-	screen.pressed.connect(func() -> void:
+	var screen := _button("ui/fullscreen", "SETTING_FULLSCREEN" if Settings.fullscreen else "SETTING_WINDOW", func() -> void:
 		Settings.fullscreen = not Settings.fullscreen
 		Settings.apply_window()
 		_build())
-	row.add_child(screen)
-	var calm := Medallion.make(Art.tex("ui/spark"), 84.0)
-	calm.mark = Art.tex("ui/close") if Settings.reduce_motion else null
-	calm.mark_tint = Art.CORAL
-	calm.pressed.connect(func() -> void:
+	var calm := _button("ui/spark", "SETTING_CALM" if Settings.reduce_motion else "SETTING_MOTION", func() -> void:
 		Settings.reduce_motion = not Settings.reduce_motion
 		_build())
-	row.add_child(calm)
-	_body.add_child(row)
-	var bottom := HBoxContainer.new()
-	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
-	bottom.add_theme_constant_override("separation", 22)
+	if Settings.reduce_motion:
+		calm.mark = Art.tex("ui/close")
+		calm.mark_tint = Art.CORAL
+	_body.add_child(_row([language, screen, calm]))
+
+	var done := _button("ui/check", "SETTING_DONE", close)
+	done.tint = Art.TEAL
+	var bottom: Array[Medallion] = [done]
 	if in_game:
-		bottom.add_child(Medallion.make(Art.tex("ui/home"), 72.0, func() -> void:
+		bottom.push_front(_button("ui/home", "SETTING_HOME", func() -> void:
 			close()
 			title_requested.emit()))
-	var done := Medallion.make(Art.tex("ui/check"), 84.0, close)
-	done.tint = Art.TEAL
-	bottom.add_child(done)
-	_body.add_child(bottom)
+	_body.add_child(_row(bottom))
 	_panel.reset_size()
 
 
-func _slider(icon: String, value: float, changed: Callable) -> HBoxContainer:
+func _button(icon: String, words: String, action: Callable) -> Medallion:
+	var button := Medallion.make(Art.tex(icon), BUTTON, action)
+	button.icon_scale = 0.54
+	button.tint = Art.GOLD_LIGHT
+	button.caption = tr(words)
+	button.caption_stays = true
+	button.caption_size = 21
+	return button
+
+
+## The captions hang below the buttons, so each row leaves room for them.
+func _row(buttons: Array[Medallion]) -> MarginContainer:
+	var room := MarginContainer.new()
+	room.add_theme_constant_override("margin_bottom", 24)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 22)
-	row.add_child(UiTheme.icon(Art.tex(icon), 46, Art.GOLD_LIGHT))
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 56)
+	for button in buttons:
+		row.add_child(button)
+	room.add_child(row)
+	return room
+
+
+func _slider(icon: String, words: String, value: float, changed: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	row.add_child(UiTheme.icon(Art.tex(icon), 44, Art.GOLD_LIGHT))
+	var name_of := UiTheme.label(tr(words), 23)
+	name_of.custom_minimum_size.x = 70
+	row.add_child(name_of)
 	var slider := HSlider.new()
 	slider.min_value = 0.0
 	slider.max_value = 1.0
@@ -118,7 +139,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	if visible:
-		_panel.position = (size - _panel.size) * 0.5
+		_panel.position = ((size - _panel.size) * 0.5).round()
 		queue_redraw()
 
 

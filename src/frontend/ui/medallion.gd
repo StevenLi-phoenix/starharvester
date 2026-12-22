@@ -11,8 +11,9 @@ var tint: Color = Color.WHITE
 var face: Color = Color(Art.INK_PANEL, 0.96)
 var rim: Color = Art.GOLD
 var icon_scale: float = 0.60
-## Small second glyph at the lower right.
+## Small second glyph at the lower right, or a numeral in its place.
 var mark: Texture2D
+var numeral: String = ""
 var mark_tint: Color = Art.GOLD_LIGHT
 ## -1 hides the arc.
 var progress: float = -1.0
@@ -24,7 +25,23 @@ var dimmed: bool = false
 ## Slowly breathes to attract the eye.
 var calling: bool = false
 var key_hint: String = ""
+## A name shown below while pointed at, or all the time.
+var caption: String = ""
+var caption_stays: bool = false
+var caption_side: Side = SIDE_BOTTOM
+var caption_size: int = 19
+var caption_color: Color = Art.CREAM
 
+## A live miniature of a world instead of an icon; -1 for none.
+var world_face: int = -1:
+	set(value):
+		if value != world_face:
+			world_face = value
+			_dress()
+## 0..1: how much of the miniature's colours shows.
+var reveal: float = 1.0
+
+var _planet: ColorRect
 var _hover: float = 0.0
 var _press: float = 0.0
 var _is_hover: bool = false
@@ -95,14 +112,39 @@ func celebrate() -> void:
 	_pop = 1.0
 
 
+func _dress() -> void:
+	if _planet != null:
+		_planet.queue_free()
+		_planet = null
+	if world_face < 0:
+		return
+	_planet = ColorRect.new()
+	_planet.material = Art.planet_material(GameDB.shared().worlds[world_face], 1.15)
+	(_planet.material as ShaderMaterial).set_shader_parameter("light", Vector2(-0.8, -0.6))
+	_planet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_planet)
+
+
+func _place_planet() -> void:
+	var inset := size * 0.17
+	_planet.position = inset
+	_planet.size = size - inset * 2.0
+	_planet.pivot_offset = _planet.size * 0.5
+	_planet.scale = Vector2.ONE * (1.0 + 0.07 * _hover - 0.08 * _press)
+	_planet.modulate.a = 0.6 if dimmed else 1.0
+	(_planet.material as ShaderMaterial).set_shader_parameter("reveal", reveal)
+
+
 func _process(delta: float) -> void:
+	if _planet != null:
+		_place_planet()
 	var before := [_hover, _press, _shake, _shown_progress, _pop]
 	_hover = move_toward(_hover, 1.0 if _is_hover and enabled else 0.0, delta * 9.0)
 	_press = move_toward(_press, 1.0 if _is_down else 0.0, delta * 16.0)
 	_shake = move_toward(_shake, 0.0, delta * 3.2)
 	_pop = move_toward(_pop, 0.0, delta * 4.0)
 	_shown_progress = lerpf(_shown_progress, clampf(progress, 0.0, 1.0), 1.0 - exp(-delta * 10.0))
-	var look := [icon, tint, face, rim, icon_scale, mark, mark_tint, progress < 0.0, progress_color, badge, badge_color, dimmed, calling]
+	var look := [icon, tint, face, rim, icon_scale, mark, mark_tint, progress < 0.0, progress_color, badge, badge_color, dimmed, calling, caption, caption_color, numeral]
 	if calling or look != _look or before != [_hover, _press, _shake, _shown_progress, _pop]:
 		_look = look
 		queue_redraw()
@@ -129,7 +171,7 @@ func _draw() -> void:
 		if _shown_progress > 0.004:
 			draw_arc(Vector2.ZERO, radius - 2.0, -PI * 0.5, -PI * 0.5 + TAU * _shown_progress, 64, Color(progress_color, alpha), 5.5, true)
 
-	if icon != null:
+	if icon != null and _planet == null:
 		var box := Vector2.ONE * radius * 2.0 * icon_scale
 		var source := icon.get_size()
 		var fit := box * (source / maxf(source.x, source.y))
@@ -139,11 +181,44 @@ func _draw() -> void:
 		var mark_size := radius * 0.62
 		draw_circle(at, mark_size * 0.72, Art.INK, true, -1.0, true)
 		draw_texture_rect(mark, Rect2(at - Vector2.ONE * mark_size * 0.5, Vector2.ONE * mark_size), false, Color(mark_tint, alpha))
+	elif numeral != "":
+		var at := Vector2(radius, radius) * 0.64
+		var size_of := int(radius * 0.54)
+		var wide := UiTheme.numbers.get_string_size(numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, size_of).x
+		draw_circle(at, radius * 0.40, Art.INK, true, -1.0, true)
+		draw_string(UiTheme.numbers, at + Vector2(-wide * 0.5, size_of * 0.35), numeral, HORIZONTAL_ALIGNMENT_LEFT, -1, size_of, Color(mark_tint, alpha))
 	if badge != "":
 		_draw_badge(radius)
-	if key_hint != "" and _hover > 0.0:
-		var font := UiTheme.numbers
-		draw_string(font, Vector2(-radius, radius + 20.0), key_hint, HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, 15, Color(Art.MUTED, _hover))
+	_draw_caption(radius)
+
+
+func _draw_caption(radius: float) -> void:
+	var strength := 1.0 if caption_stays else _hover
+	if strength <= 0.0 or caption + key_hint == "":
+		return
+	UiTheme.shared()
+	var font := UiTheme.numbers
+	var words := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size).x
+	var key := font.get_string_size(key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var gap := 9.0 if caption != "" and key_hint != "" else 0.0
+	var at := Vector2(-(words + gap + key) * 0.5, radius + caption_size + 3.0)
+	var total := words + gap + key
+	match caption_side:
+		SIDE_RIGHT:
+			at = Vector2(radius + 14.0, caption_size * 0.36)
+		SIDE_LEFT:
+			at = Vector2(-radius - 14.0 - total, caption_size * 0.36)
+		_:
+			# Buttons near the edge keep their names on the screen.
+			var middle := global_position.x + size.x * 0.5
+			at.x = clampf(at.x, 10.0 - middle, maxf(10.0 - middle, get_viewport_rect().size.x - 10.0 - middle - total))
+	if caption != "":
+		draw_string_outline(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size, 7, Color(Art.INK, 0.85 * strength))
+		draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size, Color(caption_color, strength))
+	if key_hint != "":
+		var key_at := at + Vector2(words + gap, 0)
+		draw_string_outline(font, key_at, key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, Color(Art.INK, 0.85 * strength))
+		draw_string(font, key_at, key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Art.MUTED, strength))
 
 
 func _draw_badge(radius: float) -> void:

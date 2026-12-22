@@ -160,6 +160,15 @@ func surge_center() -> Vector2:
 	return _surge.global_position + _surge.size * 0.5
 
 
+## Where to give up a blueprint: its cross, or its picture while that is hidden.
+func cancel_button(id: int) -> Medallion:
+	for button in _queue.get_children():
+		if button.has_meta("entry") and (button.get_meta("entry") as Blueprint).id == id and not button.is_queued_for_deletion():
+			var cross: Medallion = button.get_meta("cross")
+			return cross if cross.visible else button
+	return _goal
+
+
 func celebrate_goal() -> void:
 	_goal.celebrate()
 
@@ -547,9 +556,21 @@ func _update_queue(sim: Sim) -> void:
 				if entry.world >= 0:
 					space.rig.focus_on(entry.world))
 			_queue.add_child(button)
+			# Changed your mind? The cross comes out when the mouse is near.
+			var cross := Medallion.make(Art.tex("ui/close"), 34.0, func() -> void:
+				session.sim.cancel_blueprint(entry.id)
+				Sfx.play("pick", 0.8))
+			cross.tint = Art.CORAL
+			cross.rim = Art.CORAL
+			cross.position = Vector2(54, -12)
+			cross.visible = false
+			button.add_child(cross)
+			button.set_meta("cross", cross)
 	for button in _queue.get_children():
 		if button.has_meta("entry"):
 			var entry: Blueprint = button.get_meta("entry")
+			var near: bool = (button as Medallion).get_global_rect().grow(16.0).has_point(get_global_mouse_position())
+			(button.get_meta("cross") as Medallion).visible = near and not space.input_locked
 			var lacking := Bill.scarcest(entry)
 			(button as Medallion).progress = entry.progress()
 			(button as Medallion).caption_alarm = Art.short_number(entry.cost[lacking] - entry.missing(lacking)) if lacking >= 0 else ""

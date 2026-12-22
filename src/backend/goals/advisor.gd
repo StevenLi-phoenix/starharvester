@@ -7,7 +7,7 @@ extends RefCounted
 ##   tap{world,slot}  build{world,building,recipe,item}  upgrade{world,slot}
 ##   recipe{world,slot,recipe}  clear{world,slot}  move{world,from,to}
 ##   research{tech}  colonize{world}  lane{from,to}  ship{link}  recall{link}
-##   doctrine{}  cancel{world,slot}
+##   doctrine{}  launch{}  cancel{id}
 ## Empty means: nothing to do but watch.
 
 const LIMIT_INPUT := 1
@@ -47,7 +47,9 @@ func advise() -> Dictionary:
 		if not hopeless.is_empty():
 			return hopeless
 		var found := _for_blueprints()
-		if not found.is_empty() or _is_trickling() or sim.queue.is_full():
+		if sim.queue.is_full():
+			return {} if _needs_place(found) else found
+		if not found.is_empty() or _is_trickling():
 			return found
 	var goal := sim.goals.active()
 	if goal == null:
@@ -73,7 +75,7 @@ func advise() -> Dictionary:
 		"lanes":
 			return _for_lane()
 		"ships":
-			return {"do": "ship", "link": _busiest_lane()} if not sim.fleet.links.is_empty() else _for_lane()
+			return _for_ships()
 		"doctrine":
 			return {"do": "doctrine"} if not sim.open_doctrine_tiers().is_empty() else {}
 		"pipes":
@@ -112,18 +114,73 @@ func _for_blueprints() -> Dictionary:
 
 
 ## All places taken and one of them for ages: its materials would do more elsewhere.
+## New worlds are given up only when nothing else can ever make room.
 func _hopeless_blueprint() -> Dictionary:
-	var worst := {}
+	var worst: Blueprint = null
 	var longest := HOPELESS
+	var only_colonies := sim.queue.entries.all(func(entry: Blueprint) -> bool:
+		return entry.kind == Blueprint.Kind.COLONY and _wait_to_finish(entry) > HOPELESS)
 	for entry in sim.queue.entries:
-		if entry.kind != Blueprint.Kind.BUILD and entry.kind != Blueprint.Kind.UPGRADE:
+		if entry.kind == Blueprint.Kind.COLONY and not only_colonies:
 			continue
-		for item: int in entry.cost:
-			var wait := entry.missing(item) / maxf(_made_everywhere(item), 0.001)
-			if wait > longest:
-				longest = wait
-				worst = {"do": "cancel", "world": entry.world, "slot": entry.slot}
-	return worst
+		var wait := _wait_to_finish(entry)
+		if wait > longest:
+			longest = wait
+			worst = entry
+	return {"do": "cancel", "id": worst.id} if worst != null else {}
+
+
+func _wait_to_finish(entry: Blueprint) -> float:
+	var longest := 0.0
+	for item: int in entry.cost:
+		longest = maxf(longest, entry.missing(item) / maxf(_made_everywhere(item), 0.001))
+	return longest
+
+
+## An order that would only wait for its materials finds no room in a full tray.
+func _needs_place(advice: Dictionary) -> bool:
+	match advice.get("do", ""):
+		"build":
+			return not sim.queue.affordable(sim.build_cost(advice["building"]))
+		"upgrade":
+			return not sim.queue.affordable(sim.upgrade_cost(advice["world"], advice["slot"]))
+		"colonize":
+			return not sim.queue.affordable(sim.db.cost(sim.db.worlds[advice["world"]].cost))
+		"ship":
+			return sim.fleet.idle_ships() == 0 and not sim.queue.affordable(sim.fleet.next_ship_cost())
+	return false
+
+
+## One more ship; first whatever it takes to build one.
+func _for_ships() -> Dictionary:
+	if sim.fleet.links.is_empty():
+		return _for_lane()
+	var found := _order_ship(_busiest_lane())
+	if not found.is_empty():
+		return found
+	var cost := sim.fleet.next_ship_cost()
+	for item: int in cost:
+		if cost[item] - sim.economy.home_stock(item) > TOO_DEAR * _made_everywhere(item):
+			found = _need(item, Sim.HOME)
+			if not found.is_empty():
+				return found
+	return {}
+
+
+## A ship for this lane, if one lies idle or can be paid for soon. Without that a
+## lane that has none gets one from where there are several: ships may need the
+## very goods that wait there.
+func _order_ship(link: int) -> Dictionary:
+	var fleet := sim.fleet
+	if fleet.idle_ships() > 0 or _wait_for(fleet.next_ship_cost()) <= TOO_DEAR:
+		return {"do": "ship", "link": link}
+	if fleet.ships_on(link) > 0:
+		return {}
+	var spare := -1
+	for i in fleet.links.size():
+		if fleet.ships_on(i) >= 2 and (spare < 0 or fleet.links[i].fill < fleet.links[spare].fill):
+			spare = i
+	return {"do": "recall", "link": spare} if spare >= 0 else {}
 
 
 ## The cheapest thing the labs could be busy with.
@@ -413,7 +470,7 @@ func _more_ships(from: int, to: int) -> Dictionary:
 	var fleet := sim.fleet
 	for i in fleet.route(from, to):
 		if fleet.ships_on(i) == 0 and fleet.has_freight(i):
-			return {"do": "ship", "link": i}
+			return _order_ship(i)
 		if busiest < 0 or fleet.links[i].backlog / fleet.ships_on(i) > fleet.links[busiest].backlog / fleet.ships_on(busiest):
 			busiest = i
 	for i in fleet.links.size():
@@ -424,9 +481,7 @@ func _more_ships(from: int, to: int) -> Dictionary:
 	if laziest >= 0 and laziest != busiest and fleet.idle_ships() == 0:
 		return {"do": "recall", "link": laziest}
 	# Every ship costs more than the last; at some point they are not the way.
-	if fleet.idle_ships() == 0 and _wait_for(fleet.next_ship_cost()) > TOO_DEAR:
-		return {}
-	return {"do": "ship", "link": busiest}
+	return _order_ship(busiest)
 
 
 func _busiest_lane() -> int:

@@ -4,9 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.2.0-alpha.3] - 2026-12-22
+
 ### Added
 - Seed ships after the ending: each takes three kinds of goods from the home store, waits to be launched and lights another star, which adds 2 % to all output; twenty-six stars make four constellations, and the last one sings
 - Coming back counts the faces, rings and technologies finished in the meantime, not only goods
+- Every blueprint in the tray can be given up, ships and new worlds too: a cross appears when the mouse is near
 - Holding the upgrade button goes on upgrading while it can be paid for; U upgrades the machine under the mouse
 - Worlds away from home list what lies there and how it changes; the strip on top says it counts the home world
 - A launch and every blueprint show what they still lack; machines at the level cap name the technology that lifts it
@@ -56,6 +59,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 - The hand asks for ships on the lane the missing goods travel, not on the busiest one anywhere
+- With a full tray the hand only shows what can be done; it no longer orders ships whose parts nobody makes, it moves one from another lane
 - Holding the upgrade button orders a blueprint when it cannot be paid for; Escape right after a menu closed by itself no longer opens the settings
 - Queued endless technologies no longer show their place where their level was; flares are felt through the closed sphere
 - The name plate counts what the rings add; after the ending the title shows the player's own sphere

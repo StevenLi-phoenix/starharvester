@@ -212,6 +212,24 @@ func test_a_blueprint_can_be_cancelled() -> void:
 	assert_int(sim.queue.entries.size()).is_equal(0)
 
 
+func test_any_blueprint_can_be_given_up_in_the_tray() -> void:
+	var sim := Play.after(900.0)
+	sim.queue.entries.clear()
+	for item in sim.db.items:
+		sim.economy.take(Sim.HOME, item.index, 1e9)
+	sim.add_ship(0)
+	assert_int(sim.queue.entries.size()).is_equal(1)
+	await _play(sim)
+	await _frames(3)
+	var chip: Medallion = main.hud._queue.get_child(0)
+	await _move(_middle(chip))
+	await _frames(3)
+	var cross: Medallion = chip.get_meta("cross")
+	assert_bool(cross.visible).is_true()
+	await _click(_middle(cross))
+	assert_int(sim.queue.entries.size()).is_equal(0)
+
+
 func test_research_and_doctrine() -> void:
 	var sim := Play.rich()
 	sim.build(0, 1, "lab")

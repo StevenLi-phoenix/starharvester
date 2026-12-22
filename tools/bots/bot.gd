@@ -112,7 +112,7 @@ func _follow_goal(even_while_building: bool = false) -> bool:
 		"clear":
 			return sim.demolish(advice["world"], advice["slot"])
 		"cancel":
-			return sim.cancel_blueprint(sim.queue.at_slot(advice["world"], advice["slot"]).id)
+			return sim.cancel_blueprint(advice["id"])
 	return false
 
 

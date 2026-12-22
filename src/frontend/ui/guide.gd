@@ -120,6 +120,8 @@ func _show(intention: Dictionary) -> Dictionary:
 			return _control(hud._research)
 		"doctrine":
 			return _control(hud._doctrine)
+		"cancel":
+			return _control(hud.cancel_button(intention["id"]))
 		"launch":
 			return _control(hud._goal)
 		"colonize":
@@ -152,7 +154,7 @@ func _show_on_world(intention: Dictionary) -> Dictionary:
 			return {"at": _slot(view, intention["from"])["at"], "to": _slot(view, intention["to"])["at"]}
 		"build":
 			return _show_build(view, intention)
-	# Upgrade, retool, clear and cancel all start with the machine's own menu.
+	# Upgrade, retool and clear all start with the machine's own menu.
 	if not dial.is_open() or dial.world != world or dial.slot != intention["slot"]:
 		return _slot(view, intention["slot"])
 	if dial.page == Dial.Page.RECIPE:
@@ -162,7 +164,7 @@ func _show_on_world(intention: Dictionary) -> Dictionary:
 			return _control(dial._buttons[0])
 		"recipe":
 			return _control(dial._buttons[1]) if dial._buttons.size() > 2 else {}
-		"clear", "cancel":
+		"clear":
 			return _control(dial._buttons[-1])
 	return {}
 

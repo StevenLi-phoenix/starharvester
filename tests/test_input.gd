@@ -165,6 +165,42 @@ func test_build_upgrade_retool_move_and_remove() -> void:
 	assert_bool(sim.slot_at(0, 3).is_empty()).is_true()
 
 
+func test_holding_upgrade_goes_on_while_it_can_be_paid() -> void:
+	var sim := Play.rich(5000.0)
+	Play.unlock_all(sim)
+	sim.build(0, 1, "smelter", "plate")
+	sim.advance(1.0)
+	for item in sim.db.items:
+		sim.economy.refund(item.index, 5000.0)
+	await _play(sim)
+	await _click(_slot(0, 1))
+	var upgrade := _middle(main.dial._buttons[0])
+	await _move(upgrade)
+	await _button(true)
+	await get_tree().create_timer(1.4).timeout
+	var level := sim.slot_at(0, 1).level
+	assert_int(level).is_greater(2)
+	await _button(false)
+	await _frames(20)
+	assert_int(sim.slot_at(0, 1).level).override_failure_message("letting go buys nothing more").is_equal(level)
+	assert_int(sim.queue.entries.size()).is_equal(0)
+	await _key(KEY_ESCAPE)
+	await _move(_slot(0, 1))
+	await _key(KEY_U)
+	assert_int(sim.slot_at(0, 1).level).is_equal(level + 1)
+	# Held or not, what cannot be paid for becomes a blueprint once.
+	for item in sim.db.items:
+		sim.economy.take(Sim.HOME, item.index, 1e9)
+	await _click(_slot(0, 1))
+	await _move(_middle(main.dial._buttons[0]))
+	await _button(true)
+	await get_tree().create_timer(0.9).timeout
+	assert_int(sim.queue.entries.size()).is_equal(0)
+	await _button(false)
+	await _frames(3)
+	assert_int(sim.queue.entries.size()).is_equal(1)
+
+
 func test_a_blueprint_can_be_cancelled() -> void:
 	var sim := Sim.new()
 	await _play(sim)
@@ -173,6 +209,24 @@ func test_a_blueprint_can_be_cancelled() -> void:
 	assert_int(sim.queue.entries.size()).is_equal(1)
 	await _click(_slot(0, 0))
 	await _choose(0)
+	assert_int(sim.queue.entries.size()).is_equal(0)
+
+
+func test_any_blueprint_can_be_given_up_in_the_tray() -> void:
+	var sim := Play.after(900.0)
+	sim.queue.entries.clear()
+	for item in sim.db.items:
+		sim.economy.take(Sim.HOME, item.index, 1e9)
+	sim.add_ship(0)
+	assert_int(sim.queue.entries.size()).is_equal(1)
+	await _play(sim)
+	await _frames(3)
+	var chip: Medallion = main.hud._queue.get_child(0)
+	await _move(_middle(chip))
+	await _frames(3)
+	var cross: Medallion = chip.get_meta("cross")
+	assert_bool(cross.visible).is_true()
+	await _click(_middle(cross))
 	assert_int(sim.queue.entries.size()).is_equal(0)
 
 
@@ -316,6 +370,40 @@ func test_events_and_surge_answer_to_clicks() -> void:
 	assert_int(sim.worlds[main.space.rig.focus].surge_until).is_greater(sim.tick)
 
 
+func test_a_surge_that_cannot_be_used_asks_again() -> void:
+	var sim := Play.rich()
+	Play.unlock_all(sim)
+	sim.surge.charges = 2
+	await _play(sim)
+	main.space.show_system()
+	await _frames(60)
+	assert_bool(sim.use_surge(Sim.HOME)).is_true()
+	await _click(_middle(main.hud._surge))
+	assert_bool(main.space.aiming_surge).is_true()
+	await _click(_world(Sim.HOME))
+	assert_bool(main.space.aiming_surge).override_failure_message("still looking for a world").is_true()
+	assert_int(main.space.rig.focus).is_equal(-1)
+	assert_int(sim.surge.charges).is_equal(1)
+	await _click(Vector2(400, 900))
+	assert_bool(main.space.aiming_surge).is_false()
+
+
+func test_the_open_panel_faces_the_player() -> void:
+	var sim := Play.rich()
+	Play.unlock_all(sim)
+	await _play(sim)
+	main.space.show_system()
+	var sun := main.space.sun
+	for panel in [0, 7, 19, 31]:
+		sim.dyson.panels = panel
+		await _frames(150)
+		var center := Vector3.ZERO
+		for corner in sun._faces[panel]:
+			center += corner
+		var seen := Basis(Vector3.UP, sun._spin) * SunView.TILT * center
+		assert_float(seen.z).override_failure_message("panel %d is hidden behind the star" % panel).is_greater(0.0)
+
+
 func test_keys_wheel_and_settings() -> void:
 	var sim := Play.after(900.0)
 	await _play(sim)
@@ -372,6 +460,52 @@ func test_the_goal_button_calls_the_hand() -> void:
 	await _frames(5)
 	assert_dict(main.guide._intention).is_not_empty()
 	assert_dict(main.guide._target).is_not_empty()
+
+
+func test_a_loaded_seed_ship_leaves_when_it_is_told_to() -> void:
+	var sim := Play.after(900.0)
+	sim.dyson.panels = sim.dyson.total_panels()
+	sim.goals.current = sim.db.goals.size()
+	sim.advance(1.0)
+	var circuit := sim.db.item("circuit").index
+	sim.voyages.cargo = {circuit: 100.0}
+	sim.voyages.loaded = {circuit: 99.0}
+	await _play(sim)
+	await _click(_middle(main.hud._goal))
+	assert_int(sim.voyages.launched).override_failure_message("the hold is not full").is_equal(0)
+	sim.voyages.loaded = {circuit: 100.0}
+	await _frames(5)
+	assert_bool(main.hud._goal.calling).is_true()
+	assert_int(sim.voyages.launched).is_equal(0)
+	await _click(_middle(main.hud._goal))
+	assert_int(sim.voyages.launched).is_equal(1)
+	assert_bool(main.hud._goal.calling).is_false()
+	var lit := []
+	main.space.backdrop.seeds.arrived.connect(func(number: int) -> void: lit.append(number))
+	await get_tree().create_timer(SeedSky.FLIGHT + 0.3).timeout
+	assert_array(lit).is_equal([1])
+
+
+func test_the_title_shows_a_finished_sphere_as_its_own() -> void:
+	var sim := Play.after(900.0)
+	sim.dyson.panels = sim.dyson.total_panels()
+	sim.goals.current = sim.db.goals.size()
+	sim.advance(1.0)
+	sim.voyages.cargo = {sim.db.item("circuit").index: 100.0}
+	await _play(sim)
+	await _frames(5)
+	assert_bool(main.hud._hold.visible).is_true()
+	main.session.saving_enabled = true
+	main.session.save()
+	main.show_title()
+	await _frames(5)
+	assert_bool(main.session.sim.dyson.is_complete()).is_true()
+	assert_bool(main.session.saving_enabled).is_false()
+	assert_bool(main.finale.visible).is_false()
+	main.continue_game()
+	await _frames(5)
+	assert_bool(main.session.sim.dyson.is_complete()).is_true()
+	assert_int(main.hud.stock._order.size()).is_greater(3)
 
 
 func test_starting_over_by_accident_loses_nothing() -> void:
@@ -440,3 +574,54 @@ func test_lane_buttons_never_cover_each_other() -> void:
 			for other in i:
 				var gap := lanes.knob(i).distance_to(lanes.knob(other)) * main.space.rig.current_zoom()
 				assert_float(gap).override_failure_message("buttons %d and %d at %d s" % [i, other, int(sim.time())]).is_greater(LaneKnobs.RADIUS * 2.0)
+
+
+func test_worlds_out_of_sight_rest_and_come_back_whole() -> void:
+	var sim := Play.after(4000.0)
+	await _play(sim)
+	var views := main.space.worlds
+	var away: Array[WorldView] = []
+	for view in views:
+		if view.state.colonized and not view.is_on_screen():
+			away.append(view)
+	assert_int(away.size()).is_greater(1)
+	assert_bool(views[Sim.HOME].visible).is_true()
+	var slot := -1
+	for i in away[0].state.slots.size():
+		if not away[0].state.slots[i].is_empty():
+			slot = i
+	for view in away:
+		assert_bool(view.visible).is_false()
+	# What changed meanwhile stands there; it does not perform on arrival.
+	sim.building_changed.emit(away[0].index, slot, "upgraded")
+	sim.building_changed.emit(away[0].index, slot, "built")
+	assert_float(away[0].slots[slot]._flash).is_equal(0.0)
+	assert_float(away[0].slots[slot]._drop).is_equal(1.0)
+	main.space.rig.focus_on(away[0].index, true)
+	await _frames(5)
+	assert_bool(away[0].visible).is_true()
+	assert_int(away[0].slots.size()).is_equal(away[0].state.slots.size())
+	main.space.show_system()
+	main.space.rig._zoom_now = main.space.rig.target_zoom()
+	main.space.rig._offset = Vector2.ZERO
+	await _frames(5)
+	for view in views:
+		if view.state.colonized:
+			assert_bool(view.visible).is_true()
+
+
+func test_the_coming_alignment_draws_only_what_is_on_the_screen() -> void:
+	await _play(Play.after(1500.0))
+	var beam := main.space.beam
+	for angle: float in [0.0, 0.7, 1.9, 3.0]:
+		beam._coming_angle = angle
+		assert_int(beam.dots().size()).is_less(100)
+	# From afar the whole line is there, on both sides of the star.
+	main.space.show_system()
+	main.space.rig._zoom_now = main.space.rig.target_zoom()
+	main.space.rig._offset = Vector2.ZERO
+	await _frames(5)
+	beam._coming_angle = 0.4
+	var dots := beam.dots()
+	assert_int(dots.size()).is_between(12, 100)
+	assert_bool(dots[0].dot(dots[-1]) < 0.0).is_true()

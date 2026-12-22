@@ -214,7 +214,7 @@ func rebuild(restoring: bool = false) -> void:
 				sinks[w] = maxf(need * BUFFER_SECONDS, ship_load * 1.5)
 				own_need[w * item_count + item] = need
 				shared[w * item_count + item] = 1
-		if _build_items.has(item):
+		if _build_items.has(item) or sim.voyages.cargo.has(item):
 			if not sinks.has(Sim.HOME):
 				urgency[Sim.HOME * item_count + item] = BUILD_WEIGHT
 			sinks[Sim.HOME] = INF
@@ -295,6 +295,18 @@ func _next_hops() -> Array:
 					seen[next] = true
 					result[next][goal] = current
 					frontier.append(next)
+	return result
+
+
+## The lanes freight takes from one world to another.
+func route(from: int, to: int) -> PackedInt32Array:
+	var next_hop := _next_hops()
+	var result := PackedInt32Array()
+	var at := from
+	while at != to and next_hop[at].has(to):
+		var step: int = next_hop[at][to]
+		result.append(find_link(at, step))
+		at = step
 	return result
 
 

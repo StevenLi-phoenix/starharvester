@@ -20,6 +20,7 @@ var _research: Medallion
 var _packs: HBoxContainer
 var _pack_key: String = ""
 var _goal: Medallion
+var _hold: HoldRow
 var _doctrine: Medallion
 var _queue: HBoxContainer
 var _queue_key: String = ""
@@ -75,6 +76,8 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	_goal.caption_stays = true
 	_goal.caption_size = 20
 	add_child(_goal)
+	_hold = HoldRow.new()
+	add_child(_hold)
 	_doctrine = Medallion.make(Art.tex("ui/ways"), 80.0, func() -> void: doctrine_requested.emit())
 	_doctrine.tint = Art.GOLD_LIGHT
 	_doctrine.calling = true
@@ -124,6 +127,7 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	(_plate as NamePlate).setup(session, space)
 	add_child(_plate)
 	session.sim_changed.connect(_rebuild)
+	space.surge_refused.connect(func(_world: int) -> void: _surge.refuse())
 
 
 func _rebuild(sim: Sim) -> void:
@@ -150,6 +154,19 @@ func rename() -> void:
 
 func goal_center() -> Vector2:
 	return _goal.global_position + _goal.size * 0.5
+
+
+func surge_center() -> Vector2:
+	return _surge.global_position + _surge.size * 0.5
+
+
+## Where to give up a blueprint: its cross, or its picture while that is hidden.
+func cancel_button(id: int) -> Medallion:
+	for button in _queue.get_children():
+		if button.has_meta("entry") and (button.get_meta("entry") as Blueprint).id == id and not button.is_queued_for_deletion():
+			var cross: Medallion = button.get_meta("cross")
+			return cross if cross.visible else button
+	return _goal
 
 
 func celebrate_goal() -> void:
@@ -180,6 +197,8 @@ func _on_surge() -> void:
 
 
 func _on_goal() -> void:
+	if session.sim.goals.active().condition["type"] == "voyage" and session.sim.launch_seed():
+		return
 	guide_to_goal.emit()
 
 
@@ -230,6 +249,8 @@ func _process(delta: float) -> void:
 	_surge.dimmed = sim.surge.charges == 0
 	_surge.progress = sim.surge.charge_progress if sim.surge.charges < sim.surge.capacity() else 1.0
 	# Full charges go to waste: ask for a target.
+	_surge.caption_stays = space.aiming_surge
+	_surge.caption = tr("SURGE_AIM") if space.aiming_surge else tr("SURGE")
 	_surge.calling = space.aiming_surge or (sim.surge.capacity() > 0 and sim.surge.charges >= sim.surge.capacity())
 	_update_alignment(sim)
 	_update_sphere(sim, delta)
@@ -262,16 +283,16 @@ func _update_sphere(sim: Sim, delta: float) -> void:
 	_dyson.visible = sim.is_building_unlocked("launcher") or sim.dyson.panels > 0
 	var layers := sim.dyson.panels + sim.dyson.rings
 	_dyson.progress = sim.dyson.parts_done() / sim.dyson.parts_needed() if sim.dyson.is_complete() else sim.dyson.progress()
-	_dyson.badge = "+%d" % sim.dyson.rings if sim.dyson.is_complete() else str(layers) if layers > 0 else ""
+	_dyson.badge = ("+%d" % sim.dyson.rings if sim.dyson.rings > 0 else "") if sim.dyson.is_complete() else str(layers) if layers > 0 else ""
 	_dyson.badge_color = Art.GOLD
 	# Launchers fire in bursts, as their goods arrive: judge by the last while.
 	var pace := sim.economy.made[sim.economy.dyson_cell]
 	if session.is_running():
-		_panel_pace = pace if _panel_seen < 0 else lerpf(_panel_pace, pace, 1.0 - exp(-delta / 12.0))
+		_panel_pace = pace if _panel_seen < 0 else lerpf(_panel_pace, pace, 1.0 - exp(-delta / 20.0))
 	var left := (sim.dyson.parts_needed() - sim.dyson.parts_done()) / maxf(_panel_pace, 0.0001)
 	_panel_left = left if left < 3600.0 else INF
 	_panel_seen = layers
-	_dyson.caption = Art.clock_text(_panel_left)
+	_dyson.caption = Art.about_text(_panel_left)
 	var short := _launchers_lack(sim)
 	_dyson.caption_icon = Art.item(short) if short >= 0 else null
 	_dyson.caption_color = Art.CORAL if _panel_left == INF else Art.CREAM
@@ -319,7 +340,8 @@ func _layout(view: Vector2) -> void:
 	_research.position = Vector2(view.x - 134, 26)
 	_packs.position = Vector2(minf(view.x - 82 - _packs.size.x * 0.5, view.x - _packs.size.x - 14), 164)
 	_goal.position = Vector2(view.x - 128, 220)
-	_doctrine.position = Vector2(view.x - 122, 362)
+	_hold.position = Vector2(view.x - 82 - _hold.size.x * 0.5, 354)
+	_doctrine.position = Vector2(view.x - 122, 450 if _hold.visible else 362)
 	_queue.position = Vector2(34, view.y - 128)
 	_align.position = Vector2(view.x - 114, view.y - 420)
 	_surge.position = Vector2(view.x - 126, view.y - 326)
@@ -418,6 +440,8 @@ static func _apply_tech_icon(button: Medallion, icons: Array) -> void:
 func _update_goal(sim: Sim) -> void:
 	var goal := sim.goals.active()
 	_goal.visible = goal != null
+	_hold.session = session
+	_hold.visible = goal != null and goal.condition["type"] == "voyage"
 	if goal == null:
 		return
 	var condition := goal.condition
@@ -465,14 +489,24 @@ func _update_goal(sim: Sim) -> void:
 		"dyson":
 			_goal.icon = Art.tex("ui/panel")
 			_goal.tint = Art.GOLD_LIGHT
-		"flow":
-			_goal.icon = Art.item(sim.db.item(condition["item"]).index)
-			_goal.mark = Art.tex("ui/cup")
+		"voyage":
+			_goal.icon = Art.tex("ships/seed")
+			_goal.icon_scale = 0.72
 	_goal.caption = goal_name(sim, condition)
 	_goal.progress = progress.x / progress.y
 	_goal.progress_color = Art.TEAL
 	_goal.badge = "%s/%s" % [Art.short_number(floorf(progress.x)), Art.short_number(progress.y)] if progress.y > 1.0 else ""
+	if condition["type"] == "voyage" and sim.voyages.launched > 0:
+		_goal.badge = str(sim.voyages.launched)
 	_goal.badge_color = Art.TEAL
+	# A loaded ship asks to be sent.
+	var ready: bool = condition["type"] == "voyage" and sim.voyages.is_ready()
+	if ready and not _goal.calling:
+		Sfx.play("goal")
+		_goal.celebrate()
+	_goal.calling = ready
+	if ready:
+		_goal.caption = tr("LAUNCH_SEED")
 
 
 ## As few words as will do: usually just the thing itself.
@@ -483,8 +517,6 @@ func goal_name(sim: Sim, condition: Dictionary) -> String:
 			return tr("BUILDING_" + condition["building"])
 		"mine":
 			return tr("ITEM_" + condition["item"])
-		"flow":
-			return tr("ITEM_" + condition["item"]) + tr("PER_MINUTE")
 		"recipe":
 			return tr("ITEM_" + db.items[db.recipe(condition["recipe"]).main_output()].id)
 		"tech":
@@ -524,9 +556,21 @@ func _update_queue(sim: Sim) -> void:
 				if entry.world >= 0:
 					space.rig.focus_on(entry.world))
 			_queue.add_child(button)
+			# Changed your mind? The cross comes out when the mouse is near.
+			var cross := Medallion.make(Art.tex("ui/close"), 34.0, func() -> void:
+				session.sim.cancel_blueprint(entry.id)
+				Sfx.play("pick", 0.8))
+			cross.tint = Art.CORAL
+			cross.rim = Art.CORAL
+			cross.position = Vector2(54, -12)
+			cross.visible = false
+			button.add_child(cross)
+			button.set_meta("cross", cross)
 	for button in _queue.get_children():
 		if button.has_meta("entry"):
 			var entry: Blueprint = button.get_meta("entry")
+			var near: bool = (button as Medallion).get_global_rect().grow(16.0).has_point(get_global_mouse_position())
+			(button.get_meta("cross") as Medallion).visible = near and not space.input_locked
 			var lacking := Bill.scarcest(entry)
 			(button as Medallion).progress = entry.progress()
 			(button as Medallion).caption_alarm = Art.short_number(entry.cost[lacking] - entry.missing(lacking)) if lacking >= 0 else ""

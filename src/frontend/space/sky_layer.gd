@@ -215,4 +215,6 @@ func _draw_meteors(zoom_now: float) -> void:
 		draw_colored_polygon(rock, Color("8a7c98"))
 		draw_circle(at - away.rotated(0.8) * size * 0.25, size * 0.34, Color("5c5270"), true, -1.0, true)
 		if not quiet:
-			draw_arc(at, size * 1.7, 0, TAU, 24, Color(Art.GOLD_LIGHT, 0.75), 1.6 / zoom_now, true)
+			for k in 4:
+				var from := TAU * k / 4.0 + 0.35 + session.now() * 0.9
+				draw_arc(at, size * 1.9, from, from + 0.87, 8, Color("ff9a4a"), 2.6 / zoom_now, true)

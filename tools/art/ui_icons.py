@@ -39,7 +39,6 @@ UI = {
     "comet": circle(44, 42, 13, F) + s("M31,34 L8,10 M36,27 L22,9 M28,43 L8,30", 5),
     "star": star(32, 33, 27, 5, 0.45, F),
     "ways": s("M32,60 V42 M32,42 Q32,28 14,20 M32,42 Q32,28 50,20 M32,42 V16", 6) + poly([(32, 2), (43, 17), (21, 17)], F) + poly([(5, 13), (22, 12), (13, 28)], F) + poly([(59, 13), (42, 12), (51, 28)], F),
-    "cup": path("M18,8 h28 v14 q0,16 -14,17 q-14,-1 -14,-17 z", F) + s("M18,13 H8 q0,15 11,17 M46,13 H56 q0,15 -11,17", 4.5) + rect(28.5, 38, 7, 10, F) + rect(18, 47, 28, 8, F, 3),
     "panel": poly([(32 + 28 * math.sin(math.tau * i / 6), 32 - 28 * math.cos(math.tau * i / 6)) for i in range(6)], F, 'opacity="0.45"') + poly([(32 + 18 * math.sin(math.tau * i / 6), 32 - 18 * math.cos(math.tau * i / 6)) for i in range(6)], F),
     "spark": star(32, 32, 28, 4, 0.28, F),
     "sound": path("M10,24 h11 l15,-13 v42 l-15,-13 h-11 z", F) + s("M43,23 q7,9 0,18 M50,15 q14,17 0,34", 5),
@@ -84,6 +83,16 @@ def pod():
     return out
 
 
+def seed():
+    """Seed ship: a kernel of cream and brass between two leaves of sail."""
+    out = path("M30,50 Q2,46 4,14 Q26,20 32,44 z", TEAL) + path("M34,50 Q62,46 60,14 Q38,20 32,44 z", dark(TEAL, 0.22))
+    out += stroke("M30,48 Q14,36 8,20 M34,48 Q50,36 56,20", INK, 1.8)
+    out += path("M26,66 L32,84 L38,66 z", CORAL) + path("M32,66 L32,84 L38,66 z", CORAL_D)
+    out += path("M32,2 Q48,26 44,54 Q42,68 32,70 Q22,68 20,54 Q16,26 32,2 z", CREAM) + path("M32,2 Q48,26 44,54 Q42,68 32,70 Q40,40 32,2 z", CREAM_D)
+    out += circle(32, 38, 8.5, BRASS) + circle(32, 38, 6, INK) + star(32, 38, 5.4, 4, 0.34, GLOW)
+    return out + rect(21, 54, 22, 5, BRASS, 2.5)
+
+
 def probe():
     return (line(4, 24, 44, 24, BRASS, 4) + poly([(0, 10), (14, 10), (14, 38), (0, 38)], INK_L) + poly([(34, 10), (48, 10), (48, 38), (34, 38)], INK_L)
             + stroke("M7,10 V38 M41,10 V38", BRASS, 1.6) + circle(24, 24, 10, CREAM) + circle(26, 26, 7, CREAM_D) + circle(24, 24, 4, CORAL))
@@ -114,6 +123,7 @@ def build():
     files = {f"ui/{name}.svg": svg(64, 64, body, scale=2.0) for name, body in UI.items()}
     files["ships/shuttle.svg"] = svg(110, 72, shuttle(), scale=1.5)
     files["ships/pod.svg"] = svg(64, 52, pod(), scale=2.0)
+    files["ships/seed.svg"] = svg(64, 86, seed(), scale=2.0)
     files["ships/probe.svg"] = svg(48, 48, probe(), scale=2.0)
     files["ui/emblem.svg"] = svg(256, 256, emblem(), scale=2.5)
     files["icon.svg"] = app_icon()

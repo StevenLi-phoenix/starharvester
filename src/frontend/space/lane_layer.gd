@@ -5,11 +5,15 @@ extends Node2D
 const CENTER := Vector2(0.5, 0.0)
 ## Pixels between a lane and a button that had to leave it.
 const STEP_ASIDE := 34.0
+## Left and right share of the screen that belongs to the columns of buttons.
+const EDGES := Vector2(110.0, 170.0)
 
 static var _places: PackedVector2Array = _all_places()
 
 var session: GameSession
 var rig: CameraRig
+## Its labels go first.
+var boosts: BoostLayer
 var hovered: int = -1
 var selected: int = -1
 ## While the player drags out a new lane: {from, to (world or -1), point}
@@ -107,6 +111,8 @@ func _spread() -> void:
 			var at := rig.display_position(world.index)
 			bodies.append(Vector3(at.x, at.y, (world.def.radius + 30.0) * rig.world_scale()))
 	bodies.append(Vector3(0.0, 0.0, Orrery.STAR_RADIUS * SunView.SHELL * rig.star_scale()))
+	for label in boosts.labels() if boosts != null else PackedVector2Array():
+		bodies.append(Vector3(label.x, label.y, 40.0 / rig.current_zoom()))
 	for i in count:
 		var chosen := _goal[i]
 		var best := _room(_seat(i, chosen), taken, bodies, gap / rig.current_zoom())
@@ -125,6 +131,10 @@ func _spread() -> void:
 ## where the button would touch something.
 func _room(at: Vector2, taken: PackedVector2Array, bodies: Array[Vector3], gap: float) -> float:
 	var room := INF
+	var screen := rig.to_screen(at)
+	var edge := minf(screen.x - EDGES.x, rig.view_size().x - EDGES.y - screen.x)
+	if edge < 0.0 and screen.x > 0.0 and screen.x < rig.view_size().x:
+		room = edge / rig.current_zoom()
 	for other in taken:
 		room = minf(room, other.distance_to(at) - gap)
 	for body in bodies:

@@ -43,7 +43,7 @@ func setup(p_session: GameSession, p_space: SpaceView, p_dial: Dial, p_hud: Hud,
 	session.sim_changed.connect(func(sim: Sim) -> void:
 		_advisor = Advisor.new(sim)
 		for order: Signal in [sim.building_changed, sim.blueprint_added, sim.blueprint_removed, sim.links_changed, sim.ship_added,
-				sim.research_changed, sim.doctrine_chosen, sim.goal_completed, sim.colony_launched, sim.colony_landed]:
+				sim.research_changed, sim.doctrine_chosen, sim.goal_completed, sim.seed_launched, sim.colony_launched, sim.colony_landed]:
 			order.connect(func(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void: _held = INF)
 		_intention = {}
 		_target = {}
@@ -106,7 +106,13 @@ func _reconsider(advice: Dictionary) -> void:
 
 func _show(intention: Dictionary) -> Dictionary:
 	if chart.visible:
-		return _control(chart._nodes[intention["tech"]]) if intention.get("do", "") == "research" else _control(chart._close_button)
+		if intention.get("do", "") != "research":
+			return _control(chart._close_button)
+		# From above, or the hand would lie on the name of what it points at.
+		var spot := _control(chart._nodes[intention["tech"]])
+		if not spot.is_empty():
+			spot["above"] = true
+		return spot
 	if intention.is_empty():
 		return {}
 	match intention["do"]:
@@ -114,6 +120,10 @@ func _show(intention: Dictionary) -> Dictionary:
 			return _control(hud._research)
 		"doctrine":
 			return _control(hud._doctrine)
+		"cancel":
+			return _control(hud.cancel_button(intention["id"]))
+		"launch":
+			return _control(hud._goal)
 		"colonize":
 			var world: int = intention["world"]
 			if space.rig.focus != world:
@@ -144,7 +154,7 @@ func _show_on_world(intention: Dictionary) -> Dictionary:
 			return {"at": _slot(view, intention["from"])["at"], "to": _slot(view, intention["to"])["at"]}
 		"build":
 			return _show_build(view, intention)
-	# Upgrade, retool, clear and cancel all start with the machine's own menu.
+	# Upgrade, retool and clear all start with the machine's own menu.
 	if not dial.is_open() or dial.world != world or dial.slot != intention["slot"]:
 		return _slot(view, intention["slot"])
 	if dial.page == Dial.Page.RECIPE:
@@ -154,7 +164,7 @@ func _show_on_world(intention: Dictionary) -> Dictionary:
 			return _control(dial._buttons[0])
 		"recipe":
 			return _control(dial._buttons[1]) if dial._buttons.size() > 2 else {}
-		"clear", "cancel":
+		"clear":
 			return _control(dial._buttons[-1])
 	return {}
 
@@ -222,7 +232,7 @@ func _draw() -> void:
 	var beat := fposmod(time * (2.6 if _target.get("fast", false) else 1.1), 1.0)
 	var push := maxf(0.0, sin(beat * PI)) * 12.0
 	draw_arc(_shown_at, 20.0 + beat * 34.0, 0, TAU, 48, Color(Art.GOLD_LIGHT, (1.0 - beat) * _alpha), 4.0, true)
-	var side := Vector2(-1.0 if _shown_at.x > size.x - 60.0 else 1.0, -1.0 if _shown_at.y > size.y - 90.0 else 1.0)
+	var side := Vector2(-1.0 if _shown_at.x > size.x - 60.0 else 1.0, -1.0 if _from_above(_shown_at) else 1.0)
 	_draw_hand(_shown_at + (Vector2(6, 8) + Vector2(12, 14) * (1.0 - push / 12.0)) * side, _alpha)
 
 
@@ -241,10 +251,14 @@ func _draw_drag(time: float) -> void:
 	_draw_hand(from.lerp(to, pull) + Vector2(6, 8) + lifted, _alpha * smoothstep(0.0, 0.12, phase) * (1.0 - smoothstep(0.88, 1.0, phase)))
 
 
+func _from_above(tip: Vector2) -> bool:
+	return tip.y > size.y - 90.0 or _target.get("above", false)
+
+
 ## `tip` is where the finger touches. Near the lower or right edge the hand
 ## reaches in from the other side instead of leaving the screen.
 func _draw_hand(tip: Vector2, alpha: float) -> void:
-	var flip := Vector2(-1.0 if tip.x > size.x - 60.0 else 1.0, -1.0 if tip.y > size.y - 90.0 else 1.0)
+	var flip := Vector2(-1.0 if tip.x > size.x - 60.0 else 1.0, -1.0 if _from_above(tip) else 1.0)
 	var box := Rect2(Vector2(-29, -4), Vector2(68, 68))
 	draw_set_transform(tip + Vector2(2, 4), 0.0, flip)
 	draw_texture_rect(Art.tex("ui/hand"), box, false, Color(Art.INK, 0.6 * alpha))

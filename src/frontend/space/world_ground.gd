@@ -4,6 +4,38 @@ extends Node2D
 
 var view: WorldView
 var detail: bool = true
+## The tubes stand still, the goods in them do not.
+var _tubes := Node2D.new()
+var _goods := Node2D.new()
+var _tube_key: int = -1
+var _had_plans: bool = true
+
+
+func _init() -> void:
+	_tubes.draw.connect(_draw_tubes)
+	_goods.draw.connect(_draw_goods)
+	add_child(_tubes)
+	add_child(_goods)
+
+
+func update(p_detail: bool) -> void:
+	detail = p_detail
+	_tubes.visible = detail and view.state.colonized
+	_goods.visible = _tubes.visible
+	# Plans fill up and the beacon turns; without them there is nothing to draw.
+	var plans := not view.state.colonized or view.preview_slot >= 0 or view.session.sim.queue.entries.any(func(entry: Blueprint) -> bool: return entry.world == view.index)
+	if plans or _had_plans:
+		queue_redraw()
+	_had_plans = plans
+	if not _tubes.visible:
+		return
+	var key := 0
+	for slot in view.state.slots:
+		key = hash([key, slot.pipes, slot.recipe, slot.building, slot.deposit])
+	if key != _tube_key:
+		_tube_key = key
+		_tubes.queue_redraw()
+	_goods.queue_redraw()
 
 
 func _draw() -> void:
@@ -22,11 +54,23 @@ func _draw() -> void:
 			_draw_blueprint(at, up, pending)
 		elif view.preview_slot == i and view.preview_building != "" and slot.is_empty():
 			_draw_ghost(at, up, view.preview_building, 0.55, 0.0)
-	if detail:
-		for i in count:
-			var next := (i + 1) % count
-			if next != i and view.state.slots[i].pipes.has(next):
-				_draw_pipe(i, next)
+
+
+## Calls `draw_one` with every slot that has a pipe to the next, and that one.
+func _each_pipe(draw_one: Callable) -> void:
+	var count := view.state.slots.size()
+	for i in count:
+		var next := (i + 1) % count
+		if next != i and view.state.slots[i].pipes.has(next):
+			draw_one.call(i, next)
+
+
+func _draw_tubes() -> void:
+	_each_pipe(_draw_tube)
+
+
+func _draw_goods() -> void:
+	_each_pipe(_draw_good)
 
 
 func _draw_ghost(at: Vector2, up: Vector2, building: String, alpha: float, progress: float) -> void:
@@ -34,13 +78,12 @@ func _draw_ghost(at: Vector2, up: Vector2, building: String, alpha: float, progr
 	var size := Vector2(192, 224) * SlotView.UNIT
 	draw_set_transform(at, up.angle() + PI * 0.5, Vector2.ONE)
 	var foot := size.y * 208.0 / 224.0
-	draw_texture_rect(texture, Rect2(-size.x * 0.5, -foot, size.x, size.y), false, Color(0.55, 0.78, 1.0, alpha * 0.75))
+	draw_texture_rect(texture, Rect2(-size.x * 0.5, -foot, size.x, size.y), false, Color(Art.BLUEPRINT, alpha * 0.85))
 	if progress > 0.0:
 		var source := texture.get_size()
 		var line := lerpf(208.0, 20.0, progress) / 224.0
 		draw_texture_rect_region(texture, Rect2(-size.x * 0.5, -foot + size.y * line, size.x, size.y * (1.0 - line)),
 			Rect2(0, source.y * line, source.x, source.y * (1.0 - line)), Color(1, 1, 1, 0.92))
-		draw_line(Vector2(-20, -foot + size.y * line), Vector2(20, -foot + size.y * line), Color(Art.GOLD_LIGHT, 0.9), 0.9, true)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -73,31 +116,36 @@ func _most_missing(entry: Blueprint) -> int:
 	return worst
 
 
-## A conduit hugging the rim, with the goods sliding through it.
-func _draw_pipe(from: int, to: int) -> void:
-	var a := view.state.slots[from]
-	var b := view.state.slots[to]
-	var item := view.session.sim.economy.pipe_item(a, b)
-	if item < 0:
+## A conduit hugging the rim ...
+func _draw_tube(from: int, to: int) -> void:
+	if view.session.sim.economy.pipe_item(view.state.slots[from], view.state.slots[to]) < 0:
 		return
 	var step := TAU / view.state.slots.size()
 	var start := view.slot_angle(from) + step * 0.30
 	var end := view.slot_angle(from) + step * 0.70
 	var r := view.def.radius + 5.4
-	draw_arc(Vector2.ZERO, r, start, end, 12, Color(Art.INK, 0.8), 6.6, true)
-	draw_arc(Vector2.ZERO, r, start, end, 12, Art.GOLD, 5.0, true)
-	draw_arc(Vector2.ZERO, r + 0.9, start, end, 12, Color(Art.GOLD_LIGHT, 0.8), 1.2, true)
+	_tubes.draw_arc(Vector2.ZERO, r, start, end, 12, Color(Art.INK, 0.8), 6.6, true)
+	_tubes.draw_arc(Vector2.ZERO, r, start, end, 12, Art.GOLD, 5.0, true)
+	_tubes.draw_arc(Vector2.ZERO, r + 0.9, start, end, 12, Color(Art.GOLD_LIGHT, 0.8), 1.2, true)
 	for edge: float in [start, end]:
-		draw_circle(Vector2.from_angle(edge) * r, 3.9, Art.GOLD_DARK, true, -1.0, true)
-		draw_circle(Vector2.from_angle(edge) * r, 2.7, Art.GOLD_LIGHT, true, -1.0, true)
+		_tubes.draw_circle(Vector2.from_angle(edge) * r, 3.9, Art.GOLD_DARK, true, -1.0, true)
+		_tubes.draw_circle(Vector2.from_angle(edge) * r, 2.7, Art.GOLD_LIGHT, true, -1.0, true)
+
+
+## ... with the goods sliding through it.
+func _draw_good(from: int, to: int) -> void:
+	var a := view.state.slots[from]
+	var item := view.session.sim.economy.pipe_item(a, view.state.slots[to])
+	if item < 0:
+		return
+	var step := TAU / view.state.slots.size()
 	var forward := view.session.sim.economy.product_of(a) == item
 	var travel := fposmod(view.session.now() * 0.55 + from * 0.37, 1.0)
-	var angle := lerpf(start, end, travel if forward else 1.0 - travel)
-	var at := Vector2.from_angle(angle) * (r + 0.4)
-	draw_set_transform(at, angle + PI * 0.5, Vector2.ONE)
-	draw_circle(Vector2.ZERO, 4.6, Color(Art.INK, 0.85), true, -1.0, true)
-	draw_texture_rect(Art.item(item), Rect2(-3.9, -3.9, 7.8, 7.8), false)
-	draw_set_transform(Vector2.ZERO)
+	var angle := view.slot_angle(from) + step * lerpf(0.30, 0.70, travel if forward else 1.0 - travel)
+	_goods.draw_set_transform(Vector2.from_angle(angle) * (view.def.radius + 5.8), angle + PI * 0.5, Vector2.ONE)
+	_goods.draw_circle(Vector2.ZERO, 4.6, Color(Art.INK, 0.85), true, -1.0, true)
+	_goods.draw_texture_rect(Art.item(item), Rect2(-3.9, -3.9, 7.8, 7.8), false)
+	_goods.draw_set_transform(Vector2.ZERO)
 
 
 ## A world waiting to be claimed: a slowly turning dashed ring.

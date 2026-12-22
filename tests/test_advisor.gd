@@ -61,7 +61,7 @@ func _obey(sim: Sim, advice: Dictionary) -> void:
 		"clear":
 			sim.demolish(advice["world"], advice["slot"])
 		"cancel":
-			sim.cancel_blueprint(sim.queue.at_slot(advice["world"], advice["slot"]).id)
+			sim.cancel_blueprint(advice["id"])
 		"move":
 			sim.move(advice["world"], advice["from"], advice["to"])
 		"research":
@@ -95,7 +95,7 @@ func _objection(sim: Sim, advice: Dictionary) -> String:
 		"clear":
 			return "" if not sim.slot_at(advice["world"], advice["slot"]).is_empty() else "nothing to clear"
 		"cancel":
-			return "" if sim.queue.at_slot(advice["world"], advice["slot"]) != null else "no blueprint there"
+			return "" if sim.queue.entries.any(func(entry: Blueprint) -> bool: return entry.id == advice["id"]) else "no such blueprint"
 		"move":
 			return "" if sim.can_move(advice["world"], advice["from"], advice["to"]) else "cannot move"
 		"research":
@@ -141,7 +141,7 @@ func test_a_blueprint_that_would_take_ages_is_given_up() -> void:
 		sim.queue.entries[1].cost[item] = 1e7
 	var advice := Advisor.new(sim).advise()
 	assert_str(advice.get("do", "")).is_equal("cancel")
-	assert_int(advice["slot"]).is_equal(sim.queue.entries[1].slot)
+	assert_int(advice["id"]).is_equal(sim.queue.entries[1].id)
 	sim.dispose()
 
 
@@ -172,4 +172,87 @@ func test_a_full_research_queue_is_left_alone() -> void:
 	assert_int(sim.research.queue.size()).is_equal(sim.db.balance.research_queue)
 	sim.advance(5.0)
 	assert_str(Advisor.new(sim)._for_tech("deep_space").get("do", "")).is_not_equal("research")
+	sim.dispose()
+
+
+## A busy lane elsewhere is no reason to point away from the one that is short.
+func test_ships_go_to_the_thin_lane_on_the_way_of_the_goods() -> void:
+	var sim := Play.after(1500.0)
+	Play.unlock_all(sim)
+	var ids := ["haven", "pebble", "goliath", "frost"]
+	var worlds := ids.map(func(id: String) -> int: return sim.db.world(id).index)
+	for world: int in worlds:
+		sim.worlds[world].colonized = true
+	for pair: Array in [[0, 1], [0, 2], [2, 3]]:
+		if sim.fleet.find_link(worlds[pair[0]], worlds[pair[1]]) < 0:
+			sim.fleet.add_link(worlds[pair[0]], worlds[pair[1]])
+	var near := sim.fleet.find_link(worlds[0], worlds[1])
+	var middle := sim.fleet.find_link(worlds[0], worlds[2])
+	var far := sim.fleet.find_link(worlds[2], worlds[3])
+	assert_array(sim.fleet.route(worlds[3], worlds[0])).is_equal(PackedInt32Array([far, middle]))
+	for i in 3:
+		sim.fleet.add_ship(Sim.HOME, middle)
+	for i in 1:
+		sim.fleet.add_ship(Sim.HOME, far)
+	# Nobody can be spared elsewhere.
+	for link in sim.fleet.links:
+		link.fill = 0.9
+	sim.fleet.links[near].backlog = 20.0
+	sim.fleet.links[middle].backlog = 6.0
+	sim.fleet.links[far].backlog = 4.0
+	for item in sim.db.items:
+		sim.economy.refund(item.index, 5000.0)
+	var advice := Advisor.new(sim)._more_ships(worlds[3], worlds[0])
+	assert_int(advice.get("link", -1)).is_equal(far)
+	sim.dispose()
+
+
+## Three orders that all wait for what nobody makes used to close the tray for good.
+func test_a_tray_full_of_hopeless_ships_is_cleared() -> void:
+	var sim := Play.after(1500.0)
+	sim.queue.entries.clear()
+	var motor := sim.db.item("motor").index
+	for world in sim.worlds:
+		for i in world.slots.size():
+			if world.slots[i].recipe == "motor":
+				sim.demolish(world.index, i)
+		sim.economy.take(world.index, motor, 1e9)
+	sim.advance(5.0)
+	while not sim.queue.is_full():
+		assert_bool(sim.add_ship(0)).is_true()
+	# What was made a minute ago still shows in the average.
+	sim.economy.flow[motor] = 0.0
+	var advice := Advisor.new(sim).advise()
+	assert_str(advice.get("do", "")).is_equal("cancel")
+	_obey(sim, advice)
+	assert_bool(sim.queue.is_full()).is_false()
+	# Nor does it send the player round in circles.
+	var asked := {}
+	for i in 120:
+		advice = Advisor.new(sim).advise()
+		asked[advice.get("do", "")] = asked.get(advice.get("do", ""), 0) + 1
+		_obey(sim, advice)
+		sim.advance(5.0)
+	assert_int(asked.get("cancel", 0)).override_failure_message(str(asked)).is_less(6)
+	assert_float(sim.economy.flow[motor]).override_failure_message(str(asked)).is_greater(0.0)
+	sim.dispose()
+
+
+## A ship costs motors, motors need plates, and the plates wait for a ship.
+func test_a_lane_without_ships_gets_one_from_another() -> void:
+	var sim := Play.after(1500.0)
+	sim.queue.entries.clear()
+	var motor := sim.db.item("motor").index
+	for world in sim.worlds:
+		for i in world.slots.size():
+			if world.slots[i].recipe == "motor":
+				sim.demolish(world.index, i)
+		sim.economy.take(world.index, motor, 1e9)
+	sim.advance(5.0)
+	var empty := 1
+	for ship in sim.fleet.ships:
+		ship.link = 0
+	assert_int(sim.fleet.ships_on(0)).is_greater(1)
+	sim.economy.flow[motor] = 0.0
+	assert_dict(Advisor.new(sim)._order_ship(empty)).is_equal({"do": "recall", "link": 0})
 	sim.dispose()

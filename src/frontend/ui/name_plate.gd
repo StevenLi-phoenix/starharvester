@@ -43,7 +43,7 @@ func _draw() -> void:
 	var text := "%d / %d" % [roundi(demand), roundi(supply)]
 	var wide := UiTheme.numbers.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
 	# Light nobody needs drives the machines harder.
-	var beam := sim.economy.beam_bonus(world.index)
+	var beam := sim.economy.sphere_bonus(world.index)
 	var extra := "+%d%%" % roundi(beam * 100.0) if beam > 0.005 else ""
 	var extra_wide := UiTheme.numbers.get_string_size(extra, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 38.0 if extra != "" else 0.0
 	wide += extra_wide

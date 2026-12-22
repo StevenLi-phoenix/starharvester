@@ -75,7 +75,8 @@ func slot_at(point: Vector2) -> int:
 
 func refresh_slot(slot: int, what: String) -> void:
 	_sync_slots()
-	slots[slot].refresh(what)
+	# Out of sight it simply stands there when the player comes by.
+	slots[slot].refresh(what if visible else "")
 	for view in slots:
 		if view.slot != slot:
 			view.refresh()
@@ -110,7 +111,8 @@ func update(delta: float) -> void:
 	modulate = Color.WHITE.lerp(Color(0.34, 0.37, 0.56), back)
 	var unlocked := session.sim.is_world_unlocked(def.id)
 	reachable = state.colonized or unlocked
-	visible = reachable or def.parent == ""
+	visible = (reachable or def.parent == "") and is_on_screen()
+	# What nobody sees costs nothing.
 	if not visible:
 		return
 	_ground.visible = reachable
@@ -118,7 +120,7 @@ func update(delta: float) -> void:
 	_material.set_shader_parameter("light", sun)
 	_material.set_shader_parameter("reveal", _reveal)
 	_material.set_shader_parameter("flare", 1.0 if session.sim.events.sunlight() > 1.0 else 0.0)
-	var detail := rig.current_zoom() > 0.75 and rig.to_screen(position).length() < 6000.0
+	var detail := rig.current_zoom() > 0.75
 	# Several machines often lack the same thing: one says so, the others nod.
 	var said := {}
 	var most := ""
@@ -132,10 +134,14 @@ func update(delta: float) -> void:
 		view.quiet = view.lack() != most
 	for view in slots:
 		view.animate(delta, sun, detail)
-	_roots.detail = detail
-	_roots.queue_redraw()
-	_ground.detail = detail
-	_ground.queue_redraw()
+	_roots.update(detail)
+	_ground.update(detail)
+
+
+## With room for buildings, labels and effects around the planet.
+func is_on_screen() -> bool:
+	var reach := (def.radius * EXTENT + 160.0) * scale.x * rig.current_zoom()
+	return Rect2(Vector2.ZERO, rig.view_size()).grow(reach).has_point(rig.to_screen(position))
 
 
 func center_on_screen() -> Vector2:

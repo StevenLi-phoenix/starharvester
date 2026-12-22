@@ -17,6 +17,9 @@ var hud: Hud
 var dial: Dial
 var chart: TechChart
 var picker: DoctrinePicker
+## Escape right after a menu closed by itself was meant for the menu.
+const ESCAPE_GRACE := 900
+var _dial_closed_at: int = -ESCAPE_GRACE
 var toasts: Toasts
 var flying: FlyingItems
 var guide: Guide
@@ -49,6 +52,11 @@ func _ready() -> void:
 	_build_ui()
 	session.sim_changed.connect(_connect_sim)
 	space.ore_tapped.connect(_on_ore_tapped)
+	dial.closed.connect(func() -> void: _dial_closed_at = Time.get_ticks_msec())
+	space.backdrop.seeds.arrived.connect(_on_star)
+	space.backdrop.seeds.sang.connect(func(note: int) -> void:
+		if not on_title:
+			Sfx.play("panel", _note(note)))
 	show_title()
 
 
@@ -147,10 +155,11 @@ func _connect_sim(sim: Sim) -> void:
 	sim.ring_closed.connect(func(rings: int) -> void:
 		if time_lapse.visible:
 			return
-		Sfx.play("panel", pow(2.0, [0, 2, 4, 7, 9][rings % 5] / 12.0))
+		Sfx.play("panel", _note(rings % 5))
 		toasts.show_banner(Art.tex("ui/sphere"), "+%d%%" % roundi(sim.db.balance.ring_rate * 100.0), Art.GOLD_LIGHT))
+	sim.seed_launched.connect(_on_seed)
 	sim.sphere_completed.connect(func() -> void:
-		if not time_lapse.visible:
+		if not time_lapse.visible and not on_title:
 			finale.play())
 
 
@@ -177,12 +186,18 @@ func show_title() -> void:
 
 
 func _frame_title() -> void:
-	space.rig.system_zoom = 0.9
+	# Rings need room below the words.
+	space.rig.system_zoom = 0.9 if session.sim.dyson.rings == 0 else 0.72
 	space.rig.center_system(Vector2(0, -90))
 
 
 ## A living system to look at behind the title.
 func _demo() -> Sim:
+	# Whoever closed the sphere sees their own.
+	if session.store.exists() and int(session.store.about().get("panels", 0)) >= GameDB.shared().balance.dyson_panels:
+		var saved := session.store.load_latest()
+		if not saved.is_empty():
+			return saved["sim"]
 	if FileAccess.file_exists(DEMO_PATH):
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DEMO_PATH))
 		if data is Dictionary:
@@ -266,16 +281,30 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_pressed() or event.is_echo() or (event as InputEventKey).keycode != KEY_ESCAPE or on_title:
+	if not event.is_pressed() or event.is_echo() or on_title:
+		return
+	if (event as InputEventKey).keycode == KEY_U and not space.input_locked:
+		_upgrade_pointed()
+	if (event as InputEventKey).keycode != KEY_ESCAPE:
 		return
 	if space.aiming_surge:
 		space.aiming_surge = false
 	elif dial.is_open():
 		dial.close()
+		_dial_closed_at = -ESCAPE_GRACE
 	elif lanes.is_open():
 		lanes.close()
-	else:
+	elif Time.get_ticks_msec() - _dial_closed_at > ESCAPE_GRACE:
 		settings.open(true)
+
+
+## Upgrades the machine whose menu is open, or the one under the mouse.
+func _upgrade_pointed() -> void:
+	if dial.is_open():
+		if dial.page == Dial.Page.INSPECT:
+			dial.upgrade_now()
+	elif space.rig.focus >= 0 and space.hovered_slot >= 0:
+		Sfx.play("upgrade" if session.sim.upgrade(space.rig.focus, space.hovered_slot) != null else "deny")
 
 
 # --- moments ------------------------------------------------------------------
@@ -298,6 +327,29 @@ func _on_goal(_goal: GoalDef, reward: Dictionary) -> void:
 	hud.celebrate_goal()
 	_shower(reward, hud.goal_center())
 	Sfx.play("goal")
+
+
+func _on_seed(_number: int) -> void:
+	hud.celebrate_goal()
+	Sfx.play("launch")
+
+
+func _on_star(number: int) -> void:
+	if on_title:
+		return
+	var prize := "+%d%%" % roundi(session.sim.db.balance.star_rate * 100.0)
+	if not Voyages.closes_constellation(number):
+		Sfx.play("panel", 1.5)
+		toasts.show_banner(Art.tex("ui/star"), prize, Art.GOLD_LIGHT)
+		return
+	space.celebrate()
+	toasts.show_banner(Art.tex("ui/star"), "%s  %s" % [tr("CONSTELLATION_%d" % SeedSky.seat(number).x), prize], Art.GOLD_LIGHT)
+	flying.fly_to(Art.tex("ui/bolt"), Art.SURGE, space.backdrop.seeds.place(number), hud.surge_center, session.sim.surge.capacity())
+
+
+## A scale that never sounds wrong, going up.
+func _note(step: int) -> float:
+	return pow(2.0, [0, 2, 4, 7, 9][step % 5] / 12.0 + minf(floorf(step / 5.0), 2.0) * 0.5)
 
 
 func _on_tech(id: String) -> void:

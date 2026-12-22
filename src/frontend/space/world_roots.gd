@@ -5,6 +5,20 @@ extends Node2D
 
 var view: WorldView
 var detail: bool = true
+var _key: int = -1
+
+
+## Only bare ground glitters; what stands on it hides the rest.
+func update(p_detail: bool) -> void:
+	detail = p_detail
+	var key := 2 if detail else 1
+	var bare := false
+	for slot in view.state.slots:
+		key = hash([key, slot.deposit, slot.is_empty()])
+		bare = bare or slot.is_empty()
+	if bare or key != _key:
+		_key = key
+		queue_redraw()
 
 
 func _draw() -> void:

@@ -13,8 +13,10 @@ const MUTED := Color("8f9ac6")
 const TEAL := Color("45bca8")
 const CORAL := Color("f0705a")
 const SURGE := Color("b99bff")
+## Whatever is ordered or drawn but not paid for yet.
+const BLUEPRINT := Color("8fc4ff")
 const DAY := Color(1.0, 0.98, 0.95)
-const NIGHT := Color(0.52, 0.57, 0.90)
+const NIGHT := Color(0.66, 0.66, 0.92)
 
 ## Picture, then a small second glyph; "#" marks a numeral, "world:" a planet.
 const TECH_ICONS := {
@@ -161,6 +163,13 @@ static func rate_text(per_second: float) -> String:
 ## A countdown, or dashes when there is no telling.
 static func clock_text(seconds: float) -> String:
 	return "--:--" if seconds == INF else time_text(ceilf(seconds))
+
+
+## For guesses: whole minutes while it is still far off.
+static func about_text(seconds: float) -> String:
+	if seconds == INF or seconds < 150.0:
+		return clock_text(seconds)
+	return "≈%d:00" % roundi(seconds / 60.0)
 
 
 static func time_text(seconds: float) -> String:

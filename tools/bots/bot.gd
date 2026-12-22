@@ -112,7 +112,7 @@ func _follow_goal(even_while_building: bool = false) -> bool:
 		"clear":
 			return sim.demolish(advice["world"], advice["slot"])
 		"cancel":
-			return sim.cancel_blueprint(sim.queue.at_slot(advice["world"], advice["slot"]).id)
+			return sim.cancel_blueprint(advice["id"])
 	return false
 
 
@@ -135,6 +135,7 @@ func db_item(index: int) -> String:
 
 
 func _catch_events() -> void:
+	sim.launch_seed()
 	var chance := {"novice": 0.25, "normal": 0.6, "expert": 1.0}[style] as float
 	if not sim.events.comet.is_empty() and rng.randf() < chance:
 		sim.catch_comet()

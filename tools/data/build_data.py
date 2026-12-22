@@ -333,6 +333,7 @@ BALANCE = dict(
     dyson_power=15.0,           # supply added to every world per panel
     beam_rate=0.10,             # output per 100 of beamed power that nobody uses
     ring_rate=0.03,             # output added by every ring round the closed sphere
+    star_rate=0.02,             # output added by every star a seed ship has lit
     endless_growth=1.35,
     offline_limit=43200.0,
 )

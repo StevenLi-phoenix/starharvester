@@ -34,5 +34,6 @@ dyson_growth = 1.06
 dyson_power = 15.0
 beam_rate = 0.1
 ring_rate = 0.03
+star_rate = 0.02
 endless_growth = 1.35
 offline_limit = 43200.0

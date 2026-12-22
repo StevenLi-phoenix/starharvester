@@ -2,6 +2,8 @@ class_name SpaceView
 extends Node2D
 ## Everything in the sky, plus turning mouse input into intentions.
 
+## Aimed at a world that is still running on the last surge.
+signal surge_refused(world: int)
 signal slot_clicked(world: int, slot: int)
 signal lane_clicked(link: int)
 signal emptiness_clicked
@@ -48,6 +50,7 @@ func setup(p_session: GameSession) -> void:
 	session = p_session
 	backdrop = Backdrop.new()
 	add_child(backdrop)
+	backdrop.seeds.session = session
 	rig = CameraRig.new()
 	rig.session = session
 	add_child(rig)
@@ -71,6 +74,7 @@ func _rebuild(sim: Sim) -> void:
 	knobs = LaneKnobs.new()
 	boosts = BoostLayer.new()
 	knobs.lanes = lanes
+	lanes.boosts = boosts
 	for node: Node in [orbits, belt, beam, lanes, sun]:
 		add_child(node)
 		node.call("setup", session, rig)
@@ -79,7 +83,7 @@ func _rebuild(sim: Sim) -> void:
 		add_child(view)
 		view.setup(session, i, rig)
 		worlds.append(view)
-	for node: Node in [boosts, ships, knobs, sky]:
+	for node: Node in [ships, knobs, boosts, sky]:
 		add_child(node)
 		node.call("setup", session, rig)
 	hovered_world = -1
@@ -95,6 +99,9 @@ func _rebuild(sim: Sim) -> void:
 	sim.ring_closed.connect(func(_rings: int) -> void:
 		sun.flash_ring()
 		sun.send_wave(0.7))
+	backdrop.seeds.reset()
+	sim.seed_launched.connect(func(number: int) -> void:
+		backdrop.seeds.launch(number, rig.to_screen(rig.display_position(Sim.HOME))))
 	sim.meteor_popped.connect(func(world: int, index: int, _loot: Dictionary) -> void: _meteor_fx(world, index, true))
 	sim.meteor_hit.connect(_on_meteor_hit)
 	sim.surge_used.connect(_on_surge)
@@ -154,6 +161,7 @@ func _update_all(delta: float) -> void:
 	orbits.update()
 	belt.update()
 	beam.update(delta)
+	boosts.aiming = aiming_surge
 	boosts.update(delta)
 	for view in worlds:
 		view.update(delta)
@@ -357,9 +365,14 @@ func _finish(at: Vector2) -> void:
 func _click(point: Vector2) -> void:
 	if aiming_surge:
 		var aimed := rig.focus if rig.focus >= 0 else world_at(point)
-		if aimed >= 0 and session.sim.use_surge(aimed):
+		if aimed < 0:
 			aiming_surge = false
-			return
+		elif session.sim.use_surge(aimed):
+			aiming_surge = false
+		else:
+			boosts.refuse(aimed)
+			surge_refused.emit(aimed)
+		return
 	if rig.focus >= 0:
 		if _press_slot >= 0:
 			slot_clicked.emit(rig.focus, _press_slot)

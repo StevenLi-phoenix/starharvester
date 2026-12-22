@@ -38,6 +38,8 @@ signal goal_completed(goal: GoalDef, reward: Dictionary)
 signal dyson_panel_closed(panels: int)
 signal ring_closed(rings: int)
 signal sphere_completed
+## The how-many-th seed ship just left.
+signal seed_launched(number: int)
 
 var db: GameDB
 var tick: int = 0
@@ -52,6 +54,7 @@ var dyson: Dyson
 var surge: Surge
 var events: SkyEvents
 var goals: Goals
+var voyages: Voyages
 ## tier -> doctrine id
 var doctrines: Dictionary = {}
 var unlocked: Dictionary = {"building": {}, "recipe": {}, "world": {}}
@@ -76,6 +79,7 @@ func _init(p_db: GameDB = null, p_seed: int = 20260) -> void:
 	economy = Economy.new(self)
 	fleet = Fleet.new(self)
 	goals = Goals.new(self)
+	voyages = Voyages.new(self)
 	worlds[HOME].colonized = true
 	refresh_unlocks()
 	rebuild()
@@ -87,7 +91,7 @@ func dispose() -> void:
 	for signal_info in get_signal_list():
 		for connection in get_signal_connection_list(signal_info["name"]):
 			(connection["signal"] as Signal).disconnect(connection["callable"])
-	for module: RefCounted in [research, dyson, surge, events, queue, economy, fleet, goals]:
+	for module: RefCounted in [research, dyson, surge, events, queue, economy, fleet, goals, voyages]:
 		module.set("sim", null)
 
 
@@ -156,6 +160,7 @@ func _settle(seconds: float) -> void:
 	if rates_changed and not _dirty:
 		economy.refresh_rates()
 	goals.process()
+	voyages.process(seconds)
 
 
 # --- queries ------------------------------------------------------------------
@@ -430,6 +435,10 @@ func use_surge(world: int) -> bool:
 	economy.refresh_rates()
 	surge_used.emit(world)
 	return true
+
+
+func launch_seed() -> bool:
+	return voyages.launch()
 
 
 func catch_comet() -> bool:

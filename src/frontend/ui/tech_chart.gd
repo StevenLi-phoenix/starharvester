@@ -204,8 +204,8 @@ func _process(delta: float) -> void:
 		node.face = Color("4a3a22") if done else Color(Art.INK_PANEL, 0.98)
 		node.dimmed = not done and not ready and place < 0
 		node.enabled = not done
-		node.badge = str(place + 1) if place >= 0 else str(research.completed.get(tech.id, 0)) if tech.endless and research.completed.has(tech.id) else ""
-		node.badge_color = Art.TEAL
+		node.badge = str(place + 1) if place >= 0 else "+%d" % research.completed[tech.id] if tech.endless and research.completed.has(tech.id) else ""
+		node.badge_color = Art.TEAL if place >= 0 else Art.GOLD
 		node.calling = ready and research.queue.is_empty() and research.is_available(tech.id)
 		node.progress = research.progress_of(tech.id) if not done and research.progress_of(tech.id) > 0.0 else -1.0
 		node.caption_color = Art.GOLD_LIGHT if done else Art.CREAM if ready or place >= 0 else Color(Art.MUTED, 0.8)
@@ -242,8 +242,14 @@ func _free_spot(node: Medallion) -> Vector2:
 	for id: String in _nodes:
 		var other: Medallion = _nodes[id]
 		if other != node and other.visible:
-			taken.append(Rect2(other.global_position, other.size + Vector2(0, 24)))
-	return Placement.beside(Rect2(node.global_position, node.size + Vector2(0, 24)), _card.size, taken, Rect2(Vector2(16, 16), size - Vector2(32, 32)))
+			taken.append(_with_name(other))
+	return Placement.beside(_with_name(node), _card.size, taken, Rect2(Vector2(16, 16), size - Vector2(32, 32)))
+
+
+## A star and the name written under it.
+func _with_name(node: Medallion) -> Rect2:
+	var wide := maxf(node.size.x, UiTheme.numbers.get_string_size(node.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, node.caption_size).x)
+	return Rect2(node.global_position + Vector2((node.size.x - wide) * 0.5, 0), Vector2(wide, node.size.y + 26.0))
 
 
 func _clear_card() -> void:

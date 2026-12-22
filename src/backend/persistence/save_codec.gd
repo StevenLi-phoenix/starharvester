@@ -101,8 +101,7 @@ static func encode(sim: Sim) -> Dictionary:
 		"surge": {"charges": sim.surge.charges, "progress": sim.surge.charge_progress},
 		"events": sim.events.to_dict(),
 		"goal": sim.goals.active().id if sim.goals.active() != null else "",
-		"records": sim.goals.records.duplicate(),
-		"record": [sim.goals.record.condition["item"], sim.goals.record.condition["count"]] if sim.goals.record != null else [],
+		"voyages": _encode_voyages(sim),
 		"stats": sim.stats.duplicate(),
 		"won": sim.won_tick,
 		"flows": _encode_flows(sim),
@@ -196,10 +195,7 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 	sim.surge.charge_progress = float(data["surge"]["progress"])
 	sim.events.from_dict(data["events"])
 	sim.goals.current = _goal_index(db, data["goal"])
-	var record: Array = data.get("record", [])
-	if record.size() == 2 and db.item(record[0]) != null:
-		sim.goals.set_record(record[0], int(record[1]))
-	sim.goals.records = SaveCodec.ints(data.get("records", {}), data.get("records", {}).keys())
+	_decode_voyages(sim, data.get("voyages", {}))
 	for key: String in data["stats"]:
 		sim.stats[key] = int(data["stats"][key])
 
@@ -288,6 +284,41 @@ static func _decode_flows(sim: Sim, saved: Dictionary) -> Dictionary:
 		if key != "layout":
 			flows[key] = Marshalls.base64_to_raw(saved[key]).to_float64_array()
 	return flows
+
+
+static func _encode_voyages(sim: Sim) -> Dictionary:
+	var voyages := sim.voyages
+	var data := {"launched": voyages.launched, "cargo": {}, "loaded": {}}
+	for item: int in voyages.cargo:
+		var id := sim.db.items[item].id
+		data["cargo"][id] = voyages.cargo[item]
+		data["loaded"][id] = voyages.loaded.get(item, 0.0)
+	var exact := PackedFloat64Array()
+	for table: Dictionary in [voyages.loaded, voyages.best, voyages.steady]:
+		for id in Voyages.GOODS:
+			exact.append(table.get(sim.db.item(id).index, 0.0))
+	data["exact"] = Marshalls.raw_to_base64(exact.to_byte_array())
+	return data
+
+
+static func _decode_voyages(sim: Sim, data: Dictionary) -> void:
+	var voyages := sim.voyages
+	voyages.launched = int(data.get("launched", 0))
+	# In the order of the hold, which the text need not keep.
+	for id in Voyages.GOODS:
+		if data.get("cargo", {}).has(id) and float(data["cargo"][id]) > 0.0:
+			var item := sim.db.item(id).index
+			voyages.cargo[item] = float(data["cargo"][id])
+			voyages.loaded[item] = float(data["loaded"].get(id, 0.0))
+	var exact := Marshalls.base64_to_raw(data.get("exact", "")).to_float64_array()
+	if exact.size() != Voyages.GOODS.size() * 3:
+		return
+	for i in Voyages.GOODS.size():
+		var item := sim.db.item(Voyages.GOODS[i]).index
+		if voyages.cargo.has(item):
+			voyages.loaded[item] = exact[i]
+		voyages.best[item] = exact[Voyages.GOODS.size() + i]
+		voyages.steady[item] = exact[Voyages.GOODS.size() * 2 + i]
 
 
 static func _agrees(exact: PackedFloat64Array, readable: PackedFloat64Array) -> bool:

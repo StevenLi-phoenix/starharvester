@@ -95,6 +95,13 @@ func _process(delta: float) -> void:
 		_synced.set_sync_stream_volume(i, linear_to_db(maxf(_levels[i], 0.001)))
 
 
+## Every layer steps back now and then, on its own clock, so that hours of play
+## never settle into one mix.
+func _breath(layer: int) -> float:
+	var clock := Time.get_ticks_msec() * 0.001 / (170.0 + 46.0 * layer)
+	return clampf(0.72 + 0.65 * sin(TAU * clock + layer * 1.9), 0.12, 1.0)
+
+
 func _choose_layers() -> void:
 	if session == null or session.sim == null:
 		return
@@ -105,6 +112,8 @@ func _choose_layers() -> void:
 	_wanted[1] = clampf((machines - 2) / 6.0, 0.0, 1.0)
 	_wanted[2] = clampf((colonies - 1) / 2.0, 0.0, 1.0)
 	_wanted[3] = clampf((colonies - 3) / 3.0, 0.0, 1.0)
+	for i in range(1, 4):
+		_wanted[i] *= _breath(i)
 	_wanted[4] = 1.0 if not sim.events.aligned_worlds.is_empty() else clampf(sim.dyson.progress() * 1.5, 0.0, 1.0)
 	if session.paused:
 		for i in range(1, 5):

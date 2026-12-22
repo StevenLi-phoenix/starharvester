@@ -4,9 +4,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-### Changed
-- The macOS build of 0.2.0-alpha.3 is signed with a Developer ID and notarised by Apple; the release asset was replaced, the game data is the same
-
 ## [0.2.0-alpha.3] - 2026-12-22
 
 ### Added
@@ -28,6 +25,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - Pointing at a stock shows on which worlds the rest of it lies; holding the button on a vein keeps digging
 
 ### Changed
+- The macOS build is signed with a Developer ID and notarised by Apple (release asset replaced the same day, game data unchanged)
 - A new lane orders its first ship when none lies idle
 - Late in the game goods the store is full of step back in the strip on top; the pack research waits for has a red ring
 - The hand reaches in from the side instead of covering names, and does not change its mind while the player follows it

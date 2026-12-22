@@ -5,11 +5,14 @@ extends CaptureScenario
 ##   click X Y | right X Y | hold X Y SECONDS | drag X1 Y1 X2 Y2 | move X Y
 ##   scroll X Y STEPS | key NAME | wait SECONDS | shot NAME | load STATE | quit
 ##
+##   film NAME SECONDS   twelve pictures spread over that time, in <out>/NAME/
+##
 ## Coordinates are pixels of a picture that is --picture=1280 wide.
 ## Orders are read from <out>/orders.txt as they are appended; <out>/done.txt
 ## holds the number of orders carried out.
 
 const LONGEST_WAIT := 600.0
+const FILM_PICTURES := 12.0
 
 
 func play() -> void:
@@ -83,6 +86,12 @@ func _obey(words: PackedStringArray) -> void:
 			await stage.wait(1.0)
 		"shot":
 			await stage.shot(words[1])
+		"film":
+			var seconds := clampf(float(words[2]), 0.4, 60.0)
+			stage.film_fps = 60.0 * FILM_PICTURES * stage.get_process_delta_time() / seconds
+			stage.film(words[1])
+			await stage.wait(seconds)
+			stage.film("")
 		_:
 			print("unknown order: ", " ".join(words))
 

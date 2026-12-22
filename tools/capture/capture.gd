@@ -12,7 +12,7 @@ var main: Main
 var viewport: SubViewport
 var out: String = "user://captures"
 var states: String = ""
-var film_fps: int = 30
+var film_fps: float = 30.0
 var options := {"scenario": "opening", "lang": "zh", "size": "1920x1080"}
 
 ## Scenarios that check something set this; it becomes the exit code.

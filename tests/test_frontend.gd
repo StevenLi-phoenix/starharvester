@@ -87,3 +87,10 @@ func test_sphere_completion_plays_the_finale() -> void:
 		main.finale._process(0.15)
 	await _frames(2)
 	assert_bool(main.finale._struck).is_true()
+
+
+func test_a_panel_seen_from_the_edge_is_not_filled() -> void:
+	var flat := PackedVector2Array([Vector2(0, -80), Vector2(0.0001, -20), Vector2(0, 60), Vector2(0.0002, 90), Vector2(0, 100)])
+	assert_bool(SunView.has_area(flat)).is_false()
+	assert_bool(SunView.has_area(PackedVector2Array([Vector2.ZERO, Vector2(40, 0), Vector2(40, 40), Vector2(0, 40)]))).is_true()
+	assert_bool(SunView.has_area(PackedVector2Array([Vector2.ZERO, Vector2(0, 40), Vector2(40, 40), Vector2(40, 0)]))).is_true()

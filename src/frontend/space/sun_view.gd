@@ -169,6 +169,19 @@ func _stroke(layer: Node2D, front: bool, line: PackedVector2Array, color: Color,
 		layer.draw_polyline(line, Color(color.darkened(0.35), 0.8 * color.a), width, true)
 
 
+## A panel seen from the edge has no area, and nothing to fill.
+static func has_area(points: PackedVector2Array) -> bool:
+	var twice := 0.0
+	for i in points.size():
+		twice += points[i].cross(points[(i + 1) % points.size()])
+	return absf(twice) > 1.0
+
+
+func _fill(layer: Node2D, points: PackedVector2Array, color: Color) -> void:
+	if has_area(points):
+		layer.draw_colored_polygon(points, color)
+
+
 func _draw_panels(layer: Node2D, front: bool) -> void:
 	var sim := session.sim
 	var active := sim.is_building_unlocked("launcher") or sim.dyson.panels > 0
@@ -202,12 +215,12 @@ func _draw_panels(layer: Node2D, front: bool) -> void:
 			var facing := absf(center.z)
 			var tone := Color("8a4f16").lerp(Color("ffc95e"), pow(facing, 0.8)) if front else Color("4a2f1a")
 			tone = tone.lerp(Color.WHITE, maxf(_flash[i] * 0.85, 0.35 * _flare * breath))
-			layer.draw_colored_polygon(points, Color(tone, 0.90 if front else 1.0))
+			_fill(layer, points, Color(tone, 0.90 if front else 1.0))
 			var inner := PackedVector2Array()
 			var middle := Vector2(center.x, center.y) * radius
 			for p in points:
 				inner.append(middle + (p - middle) * 0.72)
-			layer.draw_colored_polygon(inner, Color(tone.lightened(0.10 + 0.22 * facing), 0.75))
+			_fill(layer, inner, Color(tone.lightened(0.10 + 0.22 * facing), 0.75))
 			if front:
 				layer.draw_polyline(closed, Color(1.0, 0.72, 0.28, 0.42 * press * breath), hairline * (2.0 + 5.0 * press), true)
 			layer.draw_polyline(closed, Color(seam, 0.95 if front else 0.5), hairline * (1.4 + 0.9 * press + 5.0 * _flash[i]), true)
@@ -218,7 +231,7 @@ func _draw_panels(layer: Node2D, front: bool) -> void:
 			for p in points:
 				partial.append(middle + (p - middle) * share)
 			if share > 0.02:
-				layer.draw_colored_polygon(partial, Color(Art.GOLD_LIGHT, 0.75))
+				_fill(layer, partial, Color(Art.GOLD_LIGHT, 0.75))
 			layer.draw_polyline(closed, Color(Art.GOLD_LIGHT, 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.005)), hairline * 1.6, true)
 		else:
 			layer.draw_polyline(closed, Color(Art.GOLD, (0.34 if active else 0.13) * (1.0 if front else 0.45)), hairline, true)

@@ -70,7 +70,9 @@ func play() -> void:
 				sim.queue.entries.size(), main.space.rig.focus, main.chart.visible, guide._still, guide._intention, guide._target, _stock(sim)])
 		elif sim.time() - goal_started < 1.0:
 			lost = 0
-		if String(stage.options.get("until", "")) == (sim.db.goals[sim.goals.current - 1].id if sim.goals.current > 0 else "-"):
+		# Several goals can fall at once, so look at all that lie behind.
+		var until: String = stage.options.get("until", "-")
+		if sim.db.goals.slice(0, sim.goals.current).any(func(done: GoalDef) -> bool: return done.id == until):
 			stage.failed = false
 			break
 	var file := FileAccess.open(stage.out + "/hand.json", FileAccess.WRITE)

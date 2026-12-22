@@ -64,6 +64,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - The finale clears the sky of instruments and frames the star with every settled world
 
 ### Fixed
+- Giving up a blueprint in the tray while the menu of its place was open broke that menu; it now offers what else could stand there
 - The countdown of the first panel started far too high
 - The late game drew every world, seen or not, and a dotted line far beyond the screen before each alignment: frames near a planet take half as long, those before an alignment less than half
 - The hand asks for ships on the lane the missing goods travel, not on the busiest one anywhere

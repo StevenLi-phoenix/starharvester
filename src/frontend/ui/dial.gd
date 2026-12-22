@@ -66,6 +66,14 @@ func open(p_world: int, p_slot: int) -> void:
 		_show(Page.INSPECT)
 
 
+## Where to go on when the slot has changed under the open menu. A blueprint can
+## be given up in the tray, and then there is nothing left to inspect.
+func _page_left() -> Page:
+	if session.sim.slot_at(world, slot).is_empty() and session.sim.queue.at_slot(world, slot) == null:
+		return Page.RECIPE if page == Page.RECIPE and _building != "" else Page.BUILD
+	return Page.INSPECT if page == Page.BUILD else page
+
+
 func close() -> void:
 	if page == Page.NONE:
 		return
@@ -519,7 +527,7 @@ func _process(delta: float) -> void:
 		if page == Page.BUILD and session.sim.queue.at_slot(world, slot) != null:
 			close()
 			return
-		_show(page if page != Page.BUILD else Page.INSPECT)
+		_show(_page_left())
 		_open = before
 	_open = move_toward(_open, 1.0, delta * 5.5)
 	var eased := 1.0 - pow(1.0 - _open, 3.0)

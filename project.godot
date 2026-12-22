@@ -6,7 +6,7 @@ config/name="StarHarvester"
 config/name_localized={
 "zh": "群星收割者"
 }
-config/version="0.1.0"
+config/version="0.2.0"
 config/icon="res://assets/icon.svg"
 run/main_scene="res://src/frontend/main.tscn"
 config/features=PackedStringArray("4.6")

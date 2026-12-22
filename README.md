@@ -2,44 +2,60 @@
 
 # StarHarvester (群星收割者)
 
-StarHarvester is a 2D space incremental (idle) game for Godot 4.6. You build a mining and manufacturing network across a simulated solar system: planets and asteroids follow N-body orbits, ships fly fuel-limited transfers between them, and production keeps running while you are away. There is no prestige reset; progress comes from the real growth of the factory.
+A small solar system that turns like an orrery. You build it into one machine, and at the end you close that machine around the star.
 
-The game logic is GDScript with two C++ GDExtensions: `gdextension/nbody` (an N-body orbit solver) and `gdextension/bulk_economy` (a batched economy solver). The full design is in [`plan.md`](plan.md) (written in Chinese).
+StarHarvester is a 2D incremental factory game made with Godot 4.6. Dig ore, smelt it, assemble it, research with it, and send ships between planets that never stand still. A first run takes a few hours and has an ending; after it you can keep going. There is no prestige reset. Chinese and English.
 
-## Status
+| | |
+| --- | --- |
+| ![Haven, the first world](docs/images/haven.jpg) | ![The whole system with its lanes](docs/images/system.jpg) |
+| ![Rust, two lanes and an alignment](docs/images/rust.jpg) | ![The sphere answers](docs/images/finale.jpg) |
 
-Early development, no playable build yet. The orbital, economy, logistics, ships, research, construction, events and persistence modules exist under `src/backend/`. The front end is a first star-map view with zoom, pan, body selection and time controls (`src/frontend/star_view`, `src/frontend/hud`); most front-end panels are still to come.
+## Play
 
-## Requirements
+Get a build from [Releases](../../releases). The macOS build is not notarised, so the first time open it with right click → Open (or allow it under System Settings → Privacy & Security).
 
-- Godot 4.6.2
-- Python 3 with [SCons](https://scons.org/) and a C++ compiler, to build the GDExtensions
-- Git, to fetch the `godot-cpp` submodule
+- Click a bare vein to dig, click any slot to build. Nothing is ever "too expensive": it becomes a blueprint that fills up as goods arrive.
+- Neighbours that feed each other connect with a pipe and both speed up. Drag buildings to rearrange them, free of charge.
+- Drag from one planet to another to open a lane. Ships work out what to carry.
+- Scroll or right click to zoom between a planet and the system. Space pauses.
 
-## Build and run
+## Build from source
+
+You need Godot 4.6.2, a C++ compiler and [SCons](https://scons.org/) (for example through [`uvx`](https://docs.astral.sh/uv/)).
 
 ```bash
-git submodule update --init --recursive      # fetches gdextension/godot-cpp
-
+git submodule update --init --recursive
 cd gdextension
-scons platform=macos arch=arm64 target=template_debug   # or: platform=linux arch=x86_64
+uvx scons platform=macos arch=arm64 target=template_debug build_profile="$PWD/build_profile.json"   # or platform=linux arch=x86_64
 cd ..
+godot --headless --import
+godot
 ```
 
-The libraries are written to `gdextension/nbody/bin/` and `gdextension/bulk_economy/bin/`. Then open the repository folder in the Godot editor and run the project; the main scene is `src/frontend/star_view/star_view.tscn`. The library paths Godot loads for macOS, Linux and Windows are listed in the two `.gdextension` files.
+For exported builds compile `target=template_release` as well, then use the presets in `export_presets.cfg`.
 
 ## Tests
 
-Tests use [GdUnit4](https://github.com/godot-gdunit-labs/gdUnit4) (vendored in `addons/gdUnit4`) and live in `tests/`, mirroring `src/`. CI (`.github/workflows/test.yml`) builds the GDExtensions on Linux x86_64 and macOS arm64, then runs the tests on Linux with `godot-gdunit-labs/gdUnit4-action` against Godot 4.6.2. To run them locally, build the extensions first, then use the GdUnit4 panel in the Godot editor.
+```bash
+godot --headless -s tools/dev/check_scripts.gd
+godot --headless -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -a res://tests
+godot --headless -s tools/bots/run_bots.gd -- --style=normal --seeds=3
+```
+
+The last line lets bots play whole games and reports milestones, idle spells and bottlenecks. CI runs all three.
 
 ## Layout
 
 | Path | What is in it |
 | --- | --- |
-| `src/backend/` | Game logic with no rendering: `orbital`, `economy`, `logistics`, `ships`, `research`, `construction`, `events`, `persistence` |
-| `src/frontend/` | Rendering and input: `star_view`, `hud`, `panels`, `placement`, `effects` |
-| `gdextension/` | C++ extensions `nbody` and `bulk_economy`, built with SCons against `godot-cpp` |
-| `data/` | Moddable `.tres` resources: recipes, technologies, buildings, ships, events, science packs, celestial presets |
-| `tests/` | GdUnit4 tests (`backend/`, `integration/`) |
-| `addons/` | GdUnit4, Godot ECS, GodotUtils, resource-based signal bus |
-| `plan.md` | Design and technical plan |
+| `src/backend/` | The simulation, without any rendering |
+| `src/frontend/` | Space view, interface, audio |
+| `gdextension/` | C++: `bulk_economy` (flow network and freight planning), `nbody` (asteroid belt) |
+| `data/` | Balance as `.tres` resources and `strings.json`, generated by `tools/data/build_data.py` |
+| `assets/` | Shaders, and art and audio generated by `tools/art` and `tools/audio` |
+| `tools/` | Generators, bots, off-screen capture, profiling |
+| `tests/` | GdUnit4 suites |
+| `docs/` | [Design](docs/DESIGN.md), [decisions](docs/DECISIONS.md), [progress](docs/PROGRESS.md) (in Chinese); `plan.md` is the original plan |
+
+Credits and licences of third-party parts: [CREDITS.md](CREDITS.md).

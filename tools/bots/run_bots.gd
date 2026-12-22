@@ -1,9 +1,9 @@
 extends SceneTree
-## godot --headless --path . -s tools/bots/run_bots.gd -- [--style=normal] [--seeds=1] [--hours=8] [--picks=a,b,c,d] [--out=dir] [--quiet] [--snapshots=dir]
+## godot --headless --path . -s tools/bots/run_bots.gd -- [--style=normal] [--seeds=1] [--hours=8] [--picks=a,b,c,d] [--out=dir] [--quiet] [--snapshots=dir] [--require-finish]
 
 const SAMPLE := 30.0
 
-var options := {"style": "all", "seeds": "1", "first_seed": "1", "hours": "8", "picks": "", "out": "", "quiet": "", "snapshots": ""}
+var options := {"style": "all", "seeds": "1", "first_seed": "1", "hours": "8", "picks": "", "out": "", "quiet": "", "snapshots": "", "require-finish": ""}
 
 ## Moments worth keeping as save files for screenshots and tests.
 const SNAPSHOT_TIMES := [60, 180, 360, 720, 1500, 2700, 5400, 7200, 9000, 10800, 12600]
@@ -15,6 +15,7 @@ func _initialize() -> void:
 		var parts := argument.trim_prefix("--").split("=", true, 1)
 		options[parts[0]] = parts[1] if parts.size() > 1 else "yes"
 	var styles: Array = ["novice", "normal", "expert"] if options["style"] == "all" else Array(String(options["style"]).split(","))
+	var unfinished := 0
 	for style: String in styles:
 		for i in int(options["seeds"]):
 			var report := play(style, int(options["first_seed"]) + i)
@@ -22,7 +23,9 @@ func _initialize() -> void:
 				var file := FileAccess.open("%s/%s_%d%s.json" % [options["out"], style, report["seed"], ("_" + String(options["picks"]).replace(",", "-")) if options["picks"] != "" else ""], FileAccess.WRITE)
 				file.store_string(JSON.stringify(report, "\t"))
 			_print_report(report)
-	quit()
+			if not report["finished"]:
+				unfinished += 1
+	quit(1 if unfinished > 0 and options["require-finish"] != "" else 0)
 
 
 func play(style: String, seed_value: int) -> Dictionary:

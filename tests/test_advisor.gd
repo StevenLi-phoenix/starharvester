@@ -13,9 +13,10 @@ func test_advice_is_sound_all_the_way_through() -> void:
 				bot.think()
 				sim.advance(1.0)
 			var advice := advisor.advise()
-			silent += 1 if advice.is_empty() else 0
+			# While something is being built, watching it is the right thing to do.
+			silent += 1 if advice.is_empty() and sim.queue.entries.is_empty() else 0
 			assert_str(_objection(sim, advice)).is_empty()
-		assert_int(silent).is_less(90)
+		assert_int(silent).override_failure_message("seed %d: nothing on order and no advice in %d of 100 minutes" % [seed_value, silent]).is_less(15)
 		bot.release()
 		sim.dispose()
 

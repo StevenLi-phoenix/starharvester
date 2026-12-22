@@ -39,7 +39,7 @@ func play() -> void:
 			await stage.click(stage.viewport.get_visible_rect().get_center(), 0.2)
 			clicks += 1
 			since_hand = 0.0
-		elif not guide._target.is_empty() and guide._alpha > 0.7:
+		elif not guide._target.is_empty() and not guide._target.has("wait") and guide._alpha > 0.7:
 			since_hand = 0.0
 			clicks += 1
 			var kind := "%s_%s" % [guide._intention.get("do", "leave"), guide._intention.get("building", "")]

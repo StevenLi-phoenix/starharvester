@@ -52,9 +52,9 @@ jobs:
         run: godot --headless -s tools/dev/check_scripts.gd
       - name: Tests
         run: godot --headless -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode --continue -a res://tests
-      - name: Following the pointing hand gets through the opening
+      - name: Following the pointing hand leads to six worlds
         run: |
-          godot --headless --fixed-fps 20 res://tools/capture/capture.tscn -- --scenario=hand --minutes=20 --until=green --out="$RUNNER_TEMP/hand"
+          godot --headless --fixed-fps 20 res://tools/capture/capture.tscn -- --scenario=hand --minutes=90 --until=six_worlds --out="$RUNNER_TEMP/hand"
       - name: Bots reach the finale
         run: godot --headless -s tools/bots/run_bots.gd -- --style=normal,novice --seeds=2 --hours=8 --require-finish
       - uses: actions/upload-artifact@v4

@@ -705,3 +705,32 @@ func test_the_last_star_of_all_makes_the_sky_sing() -> void:
 	assert_bool(main.chorus.visible).is_false()
 	assert_float(main.hud.modulate.a).is_equal(1.0)
 	assert_bool(main.space.lanes.visible).is_true()
+
+
+## Following must not keep a hint alive that an order has just used up.
+func test_a_used_up_hint_is_not_held() -> void:
+	var sim := Play.after(2400.0)
+	await _play(sim)
+	var guide := main.guide
+	guide._reconsider({"do": "upgrade", "world": 0, "slot": 1})
+	guide._alpha = 1.0
+	sim.links_changed.emit()
+	main.dial.open(Sim.HOME, 3)
+	guide._follow()
+	guide._reconsider({"do": "upgrade", "world": 0, "slot": 5})
+	assert_int(guide._intention["slot"]).is_equal(5)
+	# Nor may opening and closing menus keep one for ever.
+	var held := 0.0
+	while held < Guide.LONGEST + 2.0:
+		guide._held += 1.0
+		guide._adopted += 1.0
+		held += 1.0
+		if main.dial.is_open():
+			main.dial.close()
+		else:
+			main.dial.open(Sim.HOME, 3)
+		guide._alpha = 1.0
+		guide._follow()
+	guide._held += Guide.HOLD
+	guide._reconsider({"do": "upgrade", "world": 0, "slot": 7})
+	assert_int(guide._intention["slot"]).is_equal(7)

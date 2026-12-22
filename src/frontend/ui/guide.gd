@@ -9,6 +9,8 @@ const THINK_EVERY := 0.25
 const HOLD := 14.0
 ## Whoever follows the hand is led on for so long after every step.
 const LED := 5.0
+## But no hint outlives this, however busily somebody clicks.
+const LONGEST := 40.0
 const SUMMONED := 10.0
 
 var session: GameSession
@@ -21,7 +23,9 @@ var lanes: LanePanel
 var _advisor: Advisor
 var _intention: Dictionary = {}
 var _since_thought: float = 0.0
+## Seconds since the hint was given or last followed; INF: an order used it up.
 var _held: float = INF
+var _adopted: float = 0.0
 var _still: float = 0.0
 var _alpha: float = 0.0
 var _progress_key: String = ""
@@ -89,6 +93,7 @@ func _process(delta: float) -> void:
 	_still += delta
 	_summoned = maxf(0.0, _summoned - delta)
 	_held += delta
+	_adopted += delta
 	_follow()
 	_since_thought += delta
 	if _still > minf(_patience(), 9.0) or _summoned > 0.0:
@@ -114,6 +119,7 @@ func _reconsider(advice: Dictionary) -> void:
 		return
 	if advice != _intention:
 		_held = 0.0
+		_adopted = 0.0
 	_intention = advice
 
 
@@ -123,7 +129,7 @@ func _follow() -> void:
 	if step == _step:
 		return
 	_step = step
-	if _alpha > 0.0 and not _intention.is_empty():
+	if _alpha > 0.0 and not _intention.is_empty() and _held < HOLD and _adopted < LONGEST:
 		_held = 0.0
 		if _summoned > 0.0:
 			_summoned = maxf(_summoned, LED)

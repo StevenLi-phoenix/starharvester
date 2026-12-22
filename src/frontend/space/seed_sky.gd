@@ -13,6 +13,8 @@ const FLIGHT := 2.8
 const FLARE := 1.6
 ## Seconds from one singing star to the next, and how long each glows.
 const NOTE := 0.13
+## When the whole sky sings it takes its time.
+const SLOW_NOTE := 0.24
 const GLOW := 1.1
 ## Per constellation: where it hangs (share of the screen, beside a planet seen up
 ## close), its size in pixels, its stars inside that box and the lines between them.
@@ -39,6 +41,7 @@ var _flare: float = -1.0
 ## First and last star that sing, and for how long they have.
 var _choir: Vector2i = Vector2i.ZERO
 var _song: float = -1.0
+var _note: float = NOTE
 var _number: int = 0
 var _from: Vector2 = Vector2.ZERO
 var _shown: float = 0.0
@@ -72,18 +75,19 @@ func update(p_rig: CameraRig, delta: float) -> void:
 				var figure := seat(_number).x
 				_choir = Vector2i(1 if last == Voyages.total_stars() else last - Voyages.CONSTELLATIONS[figure] + 1, last)
 				_song = 0.0
+				_note = SLOW_NOTE if last == Voyages.total_stars() else NOTE
 			arrived.emit(_number)
 	if _flare >= 0.0:
 		_flare += delta / FLARE
 		if _flare >= 1.0:
 			_flare = -1.0
 	if _song >= 0.0:
-		var before := floori(_song / NOTE)
+		var before := floori(_song / _note)
 		_song += delta
-		for note in range(before, floori(_song / NOTE)):
+		for note in range(before, floori(_song / _note)):
 			if note <= _choir.y - _choir.x:
 				sang.emit(note)
-		if _song > NOTE * (_choir.y - _choir.x) + GLOW:
+		if _song > _note * (_choir.y - _choir.x) + GLOW:
 			_song = -1.0
 	visible = _shown > 0.0
 	if visible:
@@ -143,7 +147,7 @@ func _draw() -> void:
 				else:
 					var flash := 1.0 - _flare if _flare >= 0.0 and seat(_number) == Vector2i(figure, star) else 0.0
 					if _song >= 0.0 and number >= _choir.x and number <= _choir.y:
-						var sung := _song - NOTE * (number - _choir.x)
+						var sung := _song - _note * (number - _choir.x)
 						if sung >= 0.0:
 							flash = maxf(flash, 0.7 * maxf(0.0, 1.0 - sung / GLOW))
 					_draw_star(_at(figure, star), 1.55 + 0.25 * minf(passes - 1, 4.0), number, flash, time)

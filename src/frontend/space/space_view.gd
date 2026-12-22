@@ -109,6 +109,15 @@ func _rebuild(sim: Sim) -> void:
 	_update_all(0.0)
 
 
+## Clears the sky of instruments for a show, and brings them back.
+func set_bare(bare: bool) -> void:
+	knobs.hushed = bare
+	lanes.visible = not bare
+	boosts.visible = not bare
+	beam.visible = not bare
+	sky.quiet = bare
+
+
 ## A golden wave from the star, answered by every settled world.
 func celebrate() -> void:
 	sun.send_wave(1.0)
@@ -345,8 +354,12 @@ func _finish(at: Vector2) -> void:
 			Press.LANE:
 				var target := world_at(point)
 				lanes.draft = {}
-				if target >= 0 and target != _press_world and session.sim.connect_worlds(_press_world, target) >= 0:
+				var link := session.sim.connect_worlds(_press_world, target) if target >= 0 and target != _press_world else -1
+				if link >= 0:
 					Sfx.play("link")
+					# Nobody wants a lane without a ship: with none to spare, order one.
+					if session.sim.fleet.ships_on(link) == 0:
+						session.sim.add_ship(link)
 			Press.BUILDING:
 				var view := worlds[_press_world]
 				var over := view.slot_at(point - view.position)

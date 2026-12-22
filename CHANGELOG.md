@@ -7,7 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 ## [0.2.0-alpha.3] - 2026-12-22
 
 ### Added
-- Seed ships after the ending: each takes three kinds of goods from the home store, waits to be launched and lights another star, which adds 2 % to all output; twenty-six stars make four constellations, and the last one sings
+- A second ending: when the last constellation closes, every star sends its light into the sphere
+- Asking for help while there is nothing to order shows what is being waited for
+- Seed ships after the ending: each takes three kinds of goods from the home store, waits to be launched and lights another star, which adds 2 % to all output; twenty-six stars make four constellations
 - Coming back counts the faces, rings and technologies finished in the meantime, not only goods
 - Every blueprint in the tray can be given up, ships and new worlds too: a cross appears when the mouse is near
 - Holding the upgrade button goes on upgrading while it can be paid for; U upgrades the machine under the mouse
@@ -23,6 +25,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - Pointing at a stock shows on which worlds the rest of it lies; holding the button on a vein keeps digging
 
 ### Changed
+- A new lane orders its first ship when none lies idle
+- Late in the game goods the store is full of step back in the strip on top; the pack research waits for has a red ring
+- The hand reaches in from the side instead of covering names, and does not change its mind while the player follows it
+- Pointing at the countdowns of the alignment and the sphere tells what they are
 - The sphere turns the panel being built towards the player, and a closed one drops into its frame
 - Choosing a world for a surge marks the ones that can take it; one that is still running refuses and the choice stays open
 - What is not paid for has a blue rim; menus on small worlds are larger; upgrades hop and flash
@@ -58,6 +64,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - The finale clears the sky of instruments and frames the star with every settled world
 
 ### Fixed
+- The countdown of the first panel started far too high
 - The late game drew every world, seen or not, and a dotted line far beyond the screen before each alignment: frames near a planet take half as long, those before an alignment less than half
 - The hand asks for ships on the lane the missing goods travel, not on the busiest one anywhere
 - With a full tray the hand only shows what can be done; it no longer orders ships whose parts nobody makes, it moves one from another lane

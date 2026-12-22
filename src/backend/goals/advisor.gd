@@ -93,6 +93,28 @@ func advise() -> Dictionary:
 	return {}
 
 
+## With nothing to order: what the game is busy with, so that a question never
+## goes unanswered. "for" is blueprint{id}, research, world{world}, sphere, hold
+## or goal.
+func waiting_for() -> Dictionary:
+	var soonest: Blueprint = null
+	for entry in sim.queue.entries:
+		if soonest == null or _wait_to_finish(entry) < _wait_to_finish(soonest):
+			soonest = entry
+	if soonest != null:
+		return {"for": "blueprint", "id": soonest.id}
+	for world in sim.worlds:
+		if world.landing_tick >= 0:
+			return {"for": "world", "world": world.index}
+	var goal := sim.goals.active()
+	var type: String = goal.condition["type"] if goal != null else ""
+	if type == "dyson":
+		return {"for": "sphere"}
+	if type == "voyage":
+		return {"for": "hold"}
+	return {"for": "research"} if sim.research.is_running() else {"for": "goal"}
+
+
 # --- goals --------------------------------------------------------------------
 
 func _for_blueprints() -> Dictionary:
@@ -174,7 +196,7 @@ func _order_ship(link: int) -> Dictionary:
 	var fleet := sim.fleet
 	if fleet.idle_ships() > 0 or _wait_for(fleet.next_ship_cost()) <= TOO_DEAR:
 		return {"do": "ship", "link": link}
-	if fleet.ships_on(link) > 0:
+	if fleet.ships_on(link) > 0 or sim.queue.entries.any(func(entry: Blueprint) -> bool: return entry.kind == Blueprint.Kind.SHIP and entry.link == link):
 		return {}
 	var spare := -1
 	for i in fleet.links.size():

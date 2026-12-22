@@ -718,5 +718,13 @@
 	"FINALE_TITLE": {
 		"zh": "星光尽收",
 		"en": "The star is yours"
+	},
+	"CHORUS_TITLE": {
+		"zh": "群星收割者",
+		"en": "Star Harvester"
+	},
+	"ALIGN": {
+		"zh": "连珠",
+		"en": "Alignment"
 	}
 }

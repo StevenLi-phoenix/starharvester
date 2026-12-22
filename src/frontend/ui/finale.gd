@@ -47,11 +47,7 @@ func play() -> void:
 	_retreated = false
 	space.show_system()
 	space.rig.system_zoom = 0.95
-	space.knobs.hushed = true
-	space.lanes.visible = false
-	space.boosts.visible = false
-	space.beam.visible = false
-	space.sky.quiet = true
+	space.set_bare(true)
 	Sfx.play("dark")
 
 
@@ -61,11 +57,7 @@ func cancel() -> void:
 	visible = false
 	space.sun.dim = 0.0
 	space.rig.star_boost = 1.0
-	space.knobs.hushed = false
-	space.lanes.visible = true
-	space.boosts.visible = true
-	space.beam.visible = true
-	space.sky.quiet = false
+	space.set_bare(false)
 	for item in curtain:
 		item.modulate.a = 1.0
 
@@ -213,10 +205,14 @@ func _draw_stats(show: float) -> void:
 		draw_string(UiTheme.numbers, Vector2(x - 34, y - 10), tr(entries[i][1]), HORIZONTAL_ALIGNMENT_LEFT, 150, 21, Color(Art.MUTED, show))
 		draw_string(UiTheme.numbers, Vector2(x - 34, y + 26), entries[i][2], HORIZONTAL_ALIGNMENT_LEFT, 150, 35, Color(Art.CREAM, show))
 	if _since() > DONE:
-		var beat := 0.5 + 0.5 * sin(_age * 4.0)
-		var at := Vector2(size.x * 0.5 + (entries.size() * 0.5) * step + 26.0, y)
-		draw_circle(at, 46.0 + 5.0 * beat, Color(Art.GOLD, 0.22), true, -1.0, true)
-		draw_circle(at, 42.0, Art.INK_PANEL, true, -1.0, true)
-		draw_arc(at, 42.0, 0, TAU, 64, Art.GOLD, 3.0, true)
-		draw_texture_rect(Art.tex("ui/infinity"), Rect2(at - Vector2(29, 29), Vector2(58, 58)), false, Art.GOLD_LIGHT.lerp(Art.CREAM, beat))
-		draw_string(UiTheme.numbers, at + Vector2(-80, 68), tr("TITLE_CONTINUE"), HORIZONTAL_ALIGNMENT_CENTER, 160, 20, Art.CREAM)
+		draw_go_on(self, Vector2(size.x * 0.5 + (entries.size() * 0.5) * step + 26.0, y), _age)
+
+
+## The sign that it goes on from here.
+static func draw_go_on(on: Control, at: Vector2, time: float) -> void:
+	var beat := 0.5 + 0.5 * sin(time * 4.0)
+	on.draw_circle(at, 46.0 + 5.0 * beat, Color(Art.GOLD, 0.22), true, -1.0, true)
+	on.draw_circle(at, 42.0, Art.INK_PANEL, true, -1.0, true)
+	on.draw_arc(at, 42.0, 0, TAU, 64, Art.GOLD, 3.0, true)
+	on.draw_texture_rect(Art.tex("ui/infinity"), Rect2(at - Vector2(29, 29), Vector2(58, 58)), false, Art.GOLD_LIGHT.lerp(Art.CREAM, beat))
+	on.draw_string(UiTheme.numbers, at + Vector2(-80, 68), on.tr("TITLE_CONTINUE"), HORIZONTAL_ALIGNMENT_CENTER, 160, 20, Art.CREAM)

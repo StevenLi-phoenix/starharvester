@@ -7,6 +7,11 @@ extends Control
 const THINK_EVERY := 0.25
 ## A hint stays put this long unless the player gives an order.
 const HOLD := 14.0
+## Whoever follows the hand is led on for so long after every step.
+const LED := 5.0
+## But no hint outlives this, however busily somebody clicks.
+const LONGEST := 40.0
+const SUMMONED := 10.0
 
 var session: GameSession
 var space: SpaceView
@@ -18,7 +23,9 @@ var lanes: LanePanel
 var _advisor: Advisor
 var _intention: Dictionary = {}
 var _since_thought: float = 0.0
+## Seconds since the hint was given or last followed; INF: an order used it up.
 var _held: float = INF
+var _adopted: float = 0.0
 var _still: float = 0.0
 var _alpha: float = 0.0
 var _progress_key: String = ""
@@ -26,6 +33,8 @@ var _progress_key: String = ""
 var _target: Dictionary = {}
 var _shown_at: Vector2 = Vector2.ZERO
 var _summoned: float = 0.0
+## Where the player stands on the way to what the hand asks for.
+var _step: String = ""
 
 
 func setup(p_session: GameSession, p_space: SpaceView, p_dial: Dial, p_hud: Hud, p_chart: TechChart, p_lanes: LanePanel) -> void:
@@ -38,8 +47,12 @@ func setup(p_session: GameSession, p_space: SpaceView, p_dial: Dial, p_hud: Hud,
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.guide_to_goal.connect(func() -> void:
-		_summoned = 10.0
-		_since_thought = INF)
+		_summoned = SUMMONED
+		_since_thought = INF
+		_reconsider(_advisor.advise())
+		if _intention.is_empty():
+			# Nothing to order: say what is being waited for.
+			_awaited().celebrate())
 	session.sim_changed.connect(func(sim: Sim) -> void:
 		_advisor = Advisor.new(sim)
 		for order: Signal in [sim.building_changed, sim.blueprint_added, sim.blueprint_removed, sim.links_changed, sim.ship_added,
@@ -54,6 +67,8 @@ func setup(p_session: GameSession, p_space: SpaceView, p_dial: Dial, p_hud: Hud,
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		_since_thought = INF
+		if _alpha > 0.5 and not _target.has("wait") and event.position.distance_to(_shown_at) < 70.0:
+			_summoned = maxf(_summoned, LED)
 		if _summoned <= 0.0:
 			_still = 0.0
 
@@ -78,6 +93,8 @@ func _process(delta: float) -> void:
 	_still += delta
 	_summoned = maxf(0.0, _summoned - delta)
 	_held += delta
+	_adopted += delta
+	_follow()
 	_since_thought += delta
 	if _still > minf(_patience(), 9.0) or _summoned > 0.0:
 		if _since_thought > THINK_EVERY:
@@ -85,6 +102,9 @@ func _process(delta: float) -> void:
 			_reconsider(_advisor.advise())
 	if _still > _patience() or _summoned > 0.0:
 		_target = _show(_intention)
+		if _summoned > 0.0 and _intention.is_empty() and not chart.visible:
+			_target = _control(_awaited())
+			_target["wait"] = true
 	else:
 		_target = {}
 	_alpha = move_toward(_alpha, 1.0 if not _target.is_empty() else 0.0, delta * 4.0)
@@ -99,10 +119,39 @@ func _reconsider(advice: Dictionary) -> void:
 		return
 	if advice != _intention:
 		_held = 0.0
+		_adopted = 0.0
 	_intention = advice
 
 
+## A player on the way to what the hand showed is not sent back half way there.
+func _follow() -> void:
+	var step := "%d|%s|%d|%s" % [space.rig.focus, "%d %d %d" % [dial.world, dial.slot, dial.page] if dial.is_open() else "", lanes.link, chart.visible]
+	if step == _step:
+		return
+	_step = step
+	if _alpha > 0.0 and not _intention.is_empty() and _held < HOLD and _adopted < LONGEST:
+		_held = 0.0
+		if _summoned > 0.0:
+			_summoned = maxf(_summoned, LED)
+
+
 # --- from intention to a place on the screen ------------------------------------
+
+## The button that shows how far along the thing is that everything waits for.
+func _awaited() -> Medallion:
+	var wait := _advisor.waiting_for()
+	var button: Medallion = hud._goal
+	match wait["for"]:
+		"blueprint":
+			button = hud.blueprint_button(wait["id"])
+		"research":
+			button = hud._research
+		"world":
+			button = hud._world_buttons[wait["world"]]
+		"sphere":
+			button = hud._dyson
+	return button if button.is_visible_in_tree() else hud._goal
+
 
 func _show(intention: Dictionary) -> Dictionary:
 	if chart.visible:
@@ -212,7 +261,7 @@ func _way_to(world: int) -> Dictionary:
 
 
 func _control(control: Control) -> Dictionary:
-	return {"at": control.global_position + control.size * 0.5} if control.is_visible_in_tree() else {}
+	return {"at": control.global_position + control.size * 0.5, "radius": control.size.x * 0.5} if control.is_visible_in_tree() else {}
 
 
 func _slot(view: WorldView, slot: int, tapping: bool = false) -> Dictionary:
@@ -229,11 +278,29 @@ func _draw() -> void:
 	if _target.has("to"):
 		_draw_drag(time)
 		return
+	if _target.has("wait"):
+		_draw_wait(time)
+		return
 	var beat := fposmod(time * (2.6 if _target.get("fast", false) else 1.1), 1.0)
 	var push := maxf(0.0, sin(beat * PI)) * 12.0
 	draw_arc(_shown_at, 20.0 + beat * 34.0, 0, TAU, 48, Color(Art.GOLD_LIGHT, (1.0 - beat) * _alpha), 4.0, true)
-	var side := Vector2(-1.0 if _shown_at.x > size.x - 60.0 else 1.0, -1.0 if _from_above(_shown_at) else 1.0)
-	_draw_hand(_shown_at + (Vector2(6, 8) + Vector2(12, 14) * (1.0 - push / 12.0)) * side, _alpha)
+	_draw_hand(_shown_at, _alpha, Vector2(6, 8) + Vector2(12, 14) * (1.0 - push / 12.0))
+
+
+## No hand, for there is nothing to press: a clock beside what is on its way.
+func _draw_wait(time: float) -> void:
+	var radius: float = _target.get("radius", 40.0) + 9.0
+	for i in 3:
+		var from := time * 1.1 + TAU * i / 3.0
+		draw_arc(_shown_at, radius, from, from + TAU / 5.0, 20, Color(Art.GOLD_LIGHT, 0.85 * _alpha), 3.0, true)
+	# Names and prices stand below, so the clock goes above.
+	var out := Vector2(-1.0 if _shown_at.x > size.x * 0.5 else 1.0, -0.8).normalized()
+	var at := _shown_at + out * (radius + 12.0)
+	draw_circle(at, 19.0, Color(Art.INK, 0.95 * _alpha), true, -1.0, true)
+	draw_arc(at, 19.0, 0, TAU, 40, Color(Art.GOLD_LIGHT, _alpha), 2.6, true)
+	draw_line(at, at + Vector2.from_angle(time * 3.4) * 12.0, Color(Art.CREAM, _alpha), 2.6, true)
+	draw_line(at, at + Vector2.from_angle(time * 0.6) * 8.0, Color(Art.CREAM, _alpha), 3.2, true)
+	draw_circle(at, 2.4, Color(Art.CREAM, _alpha), true, -1.0, true)
 
 
 ## Press, pull along a dotted path, let go; over and over.
@@ -248,20 +315,33 @@ func _draw_drag(time: float) -> void:
 		draw_circle(from.lerp(to, t), 5.0 if t <= pull else 3.0, Color(Art.GOLD_LIGHT, (0.95 if t <= pull else 0.35) * _alpha), true, -1.0, true)
 	draw_arc(to, 34.0 + 5.0 * sin(time * 5.0), 0, TAU, 48, Color(Art.GOLD_LIGHT, 0.8 * _alpha), 4.0, true)
 	var lifted := Vector2(12, 14) if phase < 0.12 or phase > 0.84 else Vector2.ZERO
-	_draw_hand(from.lerp(to, pull) + Vector2(6, 8) + lifted, _alpha * smoothstep(0.0, 0.12, phase) * (1.0 - smoothstep(0.88, 1.0, phase)))
+	_draw_hand(from.lerp(to, pull), _alpha * smoothstep(0.0, 0.12, phase) * (1.0 - smoothstep(0.88, 1.0, phase)), Vector2(6, 8) + lifted)
 
 
 func _from_above(tip: Vector2) -> bool:
 	return tip.y > size.y - 90.0 or _target.get("above", false)
 
 
-## `tip` is where the finger touches. Near the lower or right edge the hand
-## reaches in from the other side instead of leaving the screen.
-func _draw_hand(tip: Vector2, alpha: float) -> void:
-	var flip := Vector2(-1.0 if tip.x > size.x - 60.0 else 1.0, -1.0 if _from_above(tip) else 1.0)
+## How the hand reaches a spot without lying on its name, on its neighbour or
+## outside the screen: turned by x, mirrored by (y, z).
+func _pose(tip: Vector2) -> Vector3:
+	if _from_above(tip):
+		return Vector3(0.0, -1.0 if tip.x > size.x - 60.0 else 1.0, -1.0)
+	if tip.x > size.x - 180.0:
+		return Vector3(PI * 0.5, 1.0, 1.0)
+	if tip.x < 90.0:
+		return Vector3(-PI * 0.5, -1.0, 1.0)
+	return Vector3(0.0, 1.0, 1.0)
+
+
+## `spot` is what the finger is meant for, `off` how far the tip stays from it.
+func _draw_hand(spot: Vector2, alpha: float, off: Vector2) -> void:
+	var pose := _pose(spot)
+	var flip := Vector2(pose.y, pose.z)
+	var tip := spot + (off * flip).rotated(pose.x)
 	var box := Rect2(Vector2(-29, -4), Vector2(68, 68))
-	draw_set_transform(tip + Vector2(2, 4), 0.0, flip)
+	draw_set_transform(tip + Vector2(2, 4), pose.x, flip)
 	draw_texture_rect(Art.tex("ui/hand"), box, false, Color(Art.INK, 0.6 * alpha))
-	draw_set_transform(tip, 0.0, flip)
+	draw_set_transform(tip, pose.x, flip)
 	draw_texture_rect(Art.tex("ui/hand"), box, false, Color(Art.CREAM, alpha))
 	draw_set_transform(Vector2.ZERO)

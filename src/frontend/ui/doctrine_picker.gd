@@ -26,11 +26,14 @@ func open() -> void:
 	if tiers.is_empty():
 		return
 	_tier = tiers[0]
+	# Leaving at once, or the new cards would share the row with the old ones.
 	for child in _row.get_children():
+		_row.remove_child(child)
 		child.queue_free()
 	for def in session.sim.db.doctrines:
 		if def.tier == _tier:
 			_row.add_child(_card(def))
+	_row.reset_size()
 	visible = true
 	_open = 0.0
 	Sfx.play("chart")

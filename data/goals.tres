@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=43 format=3]
+[gd_resource type="Resource" load_steps=57 format=3]
 
 [ext_resource type="Script" path="res://src/backend/defs/catalog.gd" id="1"]
 [ext_resource type="Script" path="res://src/backend/defs/goal_def.gd" id="2"]
@@ -129,6 +129,12 @@ id = "doctrine1"
 condition = {"type": "doctrine", "count": 1}
 reward = {"green_pack": 5}
 
+[sub_resource type="Resource" id="level3"]
+script = ExtResource("2")
+id = "level3"
+condition = {"type": "level", "level": 3, "count": 3}
+reward = {"plate": 40, "wire": 30}
+
 [sub_resource type="Resource" id="three_ships"]
 script = ExtResource("2")
 id = "three_ships"
@@ -165,6 +171,30 @@ id = "blue"
 condition = {"type": "recipe", "recipe": "blue_pack", "count": 1}
 reward = {"alloy": 20}
 
+[sub_resource type="Resource" id="level4"]
+script = ExtResource("2")
+id = "level4"
+condition = {"type": "level", "level": 4, "count": 2}
+reward = {"motor": 20, "circuit": 20}
+
+[sub_resource type="Resource" id="six_ships"]
+script = ExtResource("2")
+id = "six_ships"
+condition = {"type": "ships", "count": 6}
+reward = {"plate": 100, "motor": 10}
+
+[sub_resource type="Resource" id="amplifier"]
+script = ExtResource("2")
+id = "amplifier"
+condition = {"type": "building", "building": "amplifier", "count": 1}
+reward = {"glass": 60}
+
+[sub_resource type="Resource" id="tech_belt"]
+script = ExtResource("2")
+id = "tech_belt"
+condition = {"type": "tech", "tech": "belt"}
+reward = {"alloy": 20}
+
 [sub_resource type="Resource" id="belt"]
 script = ExtResource("2")
 id = "belt"
@@ -183,6 +213,24 @@ id = "violet"
 condition = {"type": "recipe", "recipe": "violet_pack", "count": 1}
 reward = {"core": 10, "frame": 5}
 
+[sub_resource type="Resource" id="six_worlds"]
+script = ExtResource("2")
+id = "six_worlds"
+condition = {"type": "colonies", "count": 6}
+reward = {"alloy": 60}
+
+[sub_resource type="Resource" id="level5"]
+script = ExtResource("2")
+id = "level5"
+condition = {"type": "level", "level": 5, "count": 6}
+reward = {"alloy": 60, "core": 10}
+
+[sub_resource type="Resource" id="fifteen_ships"]
+script = ExtResource("2")
+id = "fifteen_ships"
+condition = {"type": "ships", "count": 15}
+reward = {"motor": 40, "alloy": 40}
+
 [sub_resource type="Resource" id="tech_deep"]
 script = ExtResource("2")
 id = "tech_deep"
@@ -194,6 +242,24 @@ script = ExtResource("2")
 id = "goliath"
 condition = {"type": "colony", "world": "goliath"}
 reward = {"core": 20}
+
+[sub_resource type="Resource" id="fuel"]
+script = ExtResource("2")
+id = "fuel"
+condition = {"type": "recipe", "recipe": "fuel", "count": 1}
+reward = {"alloy": 60}
+
+[sub_resource type="Resource" id="frost"]
+script = ExtResource("2")
+id = "frost"
+condition = {"type": "colony", "world": "frost"}
+reward = {"core": 30}
+
+[sub_resource type="Resource" id="tech_fusion"]
+script = ExtResource("2")
+id = "tech_fusion"
+condition = {"type": "tech", "tech": "fusion"}
+reward = {"frame": 20}
 
 [sub_resource type="Resource" id="reactor"]
 script = ExtResource("2")
@@ -225,17 +291,35 @@ id = "panel4"
 condition = {"type": "dyson", "count": 4}
 reward = {"frame": 60}
 
+[sub_resource type="Resource" id="panel8"]
+script = ExtResource("2")
+id = "panel8"
+condition = {"type": "dyson", "count": 8}
+reward = {"sail": 120, "core": 60}
+
 [sub_resource type="Resource" id="panel12"]
 script = ExtResource("2")
 id = "panel12"
 condition = {"type": "dyson", "count": 12}
-reward = {"sail": 300}
+reward = {"sail": 200}
+
+[sub_resource type="Resource" id="panel17"]
+script = ExtResource("2")
+id = "panel17"
+condition = {"type": "dyson", "count": 17}
+reward = {"frame": 200}
 
 [sub_resource type="Resource" id="panel22"]
 script = ExtResource("2")
 id = "panel22"
 condition = {"type": "dyson", "count": 22}
-reward = {"sail": 600, "frame": 200}
+reward = {"sail": 400, "frame": 100}
+
+[sub_resource type="Resource" id="panel27"]
+script = ExtResource("2")
+id = "panel27"
+condition = {"type": "dyson", "count": 27}
+reward = {"sail": 500}
 
 [sub_resource type="Resource" id="sphere"]
 script = ExtResource("2")
@@ -245,4 +329,4 @@ reward = {}
 
 [resource]
 script = ExtResource("1")
-entries = [SubResource("first_miner"), SubResource("second_miner"), SubResource("copper"), SubResource("first_plate"), SubResource("first_wire"), SubResource("first_pack"), SubResource("first_lab"), SubResource("tech_solar"), SubResource("first_solar"), SubResource("pipes"), SubResource("upgrade"), SubResource("tech_rocketry"), SubResource("land_pebble"), SubResource("first_lane"), SubResource("mine_silica"), SubResource("first_glass"), SubResource("tech_electronics"), SubResource("motor"), SubResource("circuit"), SubResource("green"), SubResource("doctrine1"), SubResource("three_ships"), SubResource("new_world"), SubResource("tech_metallurgy"), SubResource("four_worlds"), SubResource("alloy"), SubResource("blue"), SubResource("belt"), SubResource("tech_computing"), SubResource("violet"), SubResource("tech_deep"), SubResource("goliath"), SubResource("reactor"), SubResource("gold"), SubResource("launcher"), SubResource("panel1"), SubResource("panel4"), SubResource("panel12"), SubResource("panel22"), SubResource("sphere")]
+entries = [SubResource("first_miner"), SubResource("second_miner"), SubResource("copper"), SubResource("first_plate"), SubResource("first_wire"), SubResource("first_pack"), SubResource("first_lab"), SubResource("tech_solar"), SubResource("first_solar"), SubResource("pipes"), SubResource("upgrade"), SubResource("tech_rocketry"), SubResource("land_pebble"), SubResource("first_lane"), SubResource("mine_silica"), SubResource("first_glass"), SubResource("tech_electronics"), SubResource("motor"), SubResource("circuit"), SubResource("green"), SubResource("doctrine1"), SubResource("level3"), SubResource("three_ships"), SubResource("new_world"), SubResource("tech_metallurgy"), SubResource("four_worlds"), SubResource("alloy"), SubResource("blue"), SubResource("level4"), SubResource("six_ships"), SubResource("amplifier"), SubResource("tech_belt"), SubResource("belt"), SubResource("tech_computing"), SubResource("violet"), SubResource("six_worlds"), SubResource("level5"), SubResource("fifteen_ships"), SubResource("tech_deep"), SubResource("goliath"), SubResource("fuel"), SubResource("frost"), SubResource("tech_fusion"), SubResource("reactor"), SubResource("gold"), SubResource("launcher"), SubResource("panel1"), SubResource("panel4"), SubResource("panel8"), SubResource("panel12"), SubResource("panel17"), SubResource("panel22"), SubResource("panel27"), SubResource("sphere")]

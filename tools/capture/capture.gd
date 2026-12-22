@@ -156,6 +156,9 @@ var _held: bool = false
 func press(button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	_held = button == MOUSE_BUTTON_LEFT
 	_push_button(button, true)
+	# A wheel step is a press and a release at once.
+	if button >= MOUSE_BUTTON_WHEEL_UP and button <= MOUSE_BUTTON_WHEEL_RIGHT:
+		_push_button(button, false)
 
 
 func release(button: MouseButton = MOUSE_BUTTON_LEFT) -> void:

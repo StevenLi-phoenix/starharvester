@@ -10,9 +10,9 @@ const MAX_TICKS_PER_FRAME := 20
 var sim: Sim
 var store: SaveStore
 var paused: bool = false
-## True while a menu that hides the game is open.
 ## The system only serves as a backdrop: no hints, no counters.
 var scenery: bool = false
+## True while a menu that hides the game is open.
 var held: bool = true
 var saving_enabled: bool = true
 

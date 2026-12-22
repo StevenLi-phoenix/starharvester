@@ -10,6 +10,7 @@ signal guide_to_goal
 var session: GameSession
 var space: SpaceView
 var stock: StockStrip
+var local: WorldStock
 
 var colony_card: ColonyCard
 
@@ -38,6 +39,9 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+	local = WorldStock.new()
+	add_child(local)
+	local.setup(session)
 	stock = StockStrip.new()
 	add_child(stock)
 	stock.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -74,7 +78,7 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	add_child(_doctrine)
 
 	_queue = HBoxContainer.new()
-	_queue.add_theme_constant_override("separation", 12)
+	_queue.add_theme_constant_override("separation", 22)
 	_queue.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_queue)
 
@@ -112,8 +116,6 @@ func _rebuild(sim: Sim) -> void:
 		var button := PlanetButton.create(session, def.index, 66.0)
 		button.pressed.connect(func() -> void: space.rig.focus_on(def.index))
 		button.key_hint = str(def.index + 1)
-		button.caption = tr("WORLD_" + def.id)
-		button.caption_side = SIDE_RIGHT
 		_worlds.add_child(button)
 		_world_buttons.append(button)
 	_pack_key = "?"
@@ -125,8 +127,6 @@ func _rebuild(sim: Sim) -> void:
 func rename() -> void:
 	for pair: Array in [[_doctrine, "DOCTRINE"], [_surge, "SURGE"], [_dyson, "SPHERE"], [_system, "SYSTEM"], [_gear, "TITLE_SETTINGS"]]:
 		(pair[0] as Medallion).caption = tr(pair[1])
-	for button in _world_buttons:
-		button.caption = tr("WORLD_" + GameDB.shared().worlds[button.world].id)
 	_queue_key = "?"
 
 
@@ -201,6 +201,7 @@ func _process(delta: float) -> void:
 		button.mark = Art.tex("ui/bolt") if world.surge_until > sim.tick else null
 		button.mark_tint = Art.SURGE
 	_worlds.visible = sim.colony_count() > 1 or _any_unlocked(sim)
+	_update_local()
 	_update_research(sim)
 	_update_goal(sim)
 	_update_queue(sim)
@@ -210,7 +211,8 @@ func _process(delta: float) -> void:
 	_surge.badge_color = Art.SURGE
 	_surge.dimmed = sim.surge.charges == 0
 	_surge.progress = sim.surge.charge_progress if sim.surge.charges < sim.surge.capacity() else 1.0
-	_surge.calling = space.aiming_surge
+	# Full charges go to waste: ask for a target.
+	_surge.calling = space.aiming_surge or (sim.surge.capacity() > 0 and sim.surge.charges >= sim.surge.capacity())
 	_dyson.visible = sim.is_building_unlocked("launcher") or sim.dyson.panels > 0
 	_dyson.progress = sim.dyson.progress()
 	_dyson.badge = str(sim.dyson.panels) if sim.dyson.panels > 0 else ""
@@ -235,6 +237,22 @@ func _draw() -> void:
 	draw_rect(frame, Color(Art.GOLD, 0.55 * _dusk), false, 2.0)
 
 
+## The stock of the world being looked at or pointed at. The strip on top is the
+## home stockpile, which pays for everything; elsewhere only this list tells.
+func _update_local() -> void:
+	var shown := space.rig.focus if space.rig.focus != Sim.HOME else -1
+	for button in _world_buttons:
+		if button.visible and button._is_hover and button.world != Sim.HOME:
+			shown = button.world
+	local.world = shown if shown >= 0 and session.sim.worlds[shown].colonized and _worlds.visible else -1
+	for button in _world_buttons:
+		button.caption_side = SIDE_RIGHT
+		button.caption = "" if button.world == local.world or local.world >= 0 else tr("WORLD_" + session.sim.db.worlds[button.world].id)
+		button.key_hint = str(button.world + 1) if local.world < 0 else ""
+		if button.world == local.world:
+			local.anchor = button.global_position + Vector2(button.size.x + 14.0, button.size.y * 0.5)
+
+
 func _layout(view: Vector2) -> void:
 	# Containers grow by themselves but never shrink again.
 	for box: Control in [_worlds, _packs, _queue]:
@@ -245,7 +263,7 @@ func _layout(view: Vector2) -> void:
 	_packs.position = Vector2(minf(view.x - 82 - _packs.size.x * 0.5, view.x - _packs.size.x - 14), 138)
 	_goal.position = Vector2(view.x - 128, 192)
 	_doctrine.position = Vector2(view.x - 122, 334)
-	_queue.position = Vector2(26, view.y - 114)
+	_queue.position = Vector2(34, view.y - 120)
 	_surge.position = Vector2(view.x * 0.5 - 44 + (296 if space.rig.focus >= 0 else 0), view.y - 126)
 	_dyson.position = Vector2(view.x - 122, view.y - 212)
 	(get_node("Gear") as Control).position = Vector2(view.x - 92, view.y - 98)
@@ -410,6 +428,8 @@ func goal_name(sim: Sim, condition: Dictionary) -> String:
 			return tr("TECH_" + condition["tech"])
 		"colony":
 			return tr("WORLD_" + condition["world"])
+		"level":
+			return tr("GOAL_level") % condition["level"]
 	return tr("GOAL_" + condition["type"])
 
 
@@ -433,7 +453,9 @@ func _update_queue(sim: Sim) -> void:
 			var button := Medallion.make(icon, 76.0)
 			button.icon_scale = 0.72
 			button.set_meta("entry", entry)
-			button.caption = tr("WORLD_" + sim.db.worlds[entry.world].id) if entry.kind == Blueprint.Kind.COLONY else tr("FINALE_SHIPS") if entry.kind == Blueprint.Kind.SHIP else tr("BUILDING_" + entry.building)
+			button.caption_stays = true
+			button.caption_size = 18
+			button.caption_color = Art.CORAL
 			if entry.kind == Blueprint.Kind.UPGRADE:
 				button.mark = Art.tex("ui/upgrade")
 			button.pressed.connect(func() -> void:
@@ -442,4 +464,8 @@ func _update_queue(sim: Sim) -> void:
 			_queue.add_child(button)
 	for button in _queue.get_children():
 		if button.has_meta("entry"):
-			(button as Medallion).progress = (button.get_meta("entry") as Blueprint).progress()
+			var entry: Blueprint = button.get_meta("entry")
+			var lacking := Bill.scarcest(entry)
+			(button as Medallion).progress = entry.progress()
+			(button as Medallion).caption = Bill.state(entry, lacking) if lacking >= 0 else ""
+			(button as Medallion).caption_icon = Art.item(lacking) if lacking >= 0 else null

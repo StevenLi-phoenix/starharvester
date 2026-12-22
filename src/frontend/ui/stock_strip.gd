@@ -12,11 +12,17 @@ var _pulse: PackedFloat32Array = []
 var _shown: PackedFloat64Array = []
 var _hover: int = -1
 var _order: Array[int] = []
+var _owner_face: Medallion
 
 
 func setup(p_session: GameSession) -> void:
 	session = p_session
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	# The home world's face tells whose stock this is.
+	_owner_face = Medallion.make(null, 44.0)
+	_owner_face.world_face = Sim.HOME
+	_owner_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_owner_face)
 	session.sim_changed.connect(_reset)
 
 
@@ -39,9 +45,9 @@ func chip_center(item: int) -> Vector2:
 
 
 func _rect_of(position_in_row: int) -> Rect2:
-	var scale_x := minf(1.0, (size.x - 8.0) / maxf(CHIP.x * _order.size(), 1.0))
+	var scale_x := minf(1.0, (size.x - 56.0) / maxf(CHIP.x * _order.size(), 1.0))
 	var width := CHIP.x * scale_x
-	var left := (size.x - width * _order.size()) * 0.5
+	var left := (size.x - width * _order.size()) * 0.5 + 20.0
 	return Rect2(left + width * position_in_row, 0, width, CHIP.y)
 
 
@@ -68,6 +74,9 @@ func _process(delta: float) -> void:
 	for i in _order.size():
 		if _rect_of(i).has_point(mouse):
 			_hover = _order[i]
+	_owner_face.visible = not _order.is_empty()
+	if not _order.is_empty():
+		_owner_face.position = Vector2(_rect_of(0).position.x - 50.0, 3.0)
 	queue_redraw()
 
 
@@ -79,7 +88,7 @@ func _draw() -> void:
 	var cap := sim.economy.capacity(Sim.HOME)
 	var first := _rect_of(0)
 	var last := _rect_of(_order.size() - 1)
-	var bar := Rect2(first.position.x - 16, -14, last.end.x - first.position.x + 32, CHIP.y + 20)
+	var bar := Rect2(first.position.x - 60, -14, last.end.x - first.position.x + 72, CHIP.y + 20)
 	draw_style_box(_bar_style(), bar)
 	var wanted := {}
 	for entry in sim.queue.entries:
@@ -87,6 +96,10 @@ func _draw() -> void:
 			if entry.missing(item) > 0.0:
 				wanted[item] = true
 	var tier := -1
+	# Late in the game twenty kinds share the strip: tighten up, never cut a number.
+	var dense := first.size.x < CHIP.x - 1.0
+	var picture := 25.0 if dense else 30.0
+	var text_x := 30.0 if dense else 40.0
 	for i in _order.size():
 		var item := _order[i]
 		var rect := _rect_of(i)
@@ -95,15 +108,15 @@ func _draw() -> void:
 				draw_line(Vector2(rect.position.x, 6), Vector2(rect.position.x, CHIP.y - 12), Color(Art.GOLD, 0.28), 1.5, true)
 			tier = sim.db.items[item].tier
 		var grow := 1.0 + 0.28 * sin(_pulse[item] * PI)
-		var icon_size := 30.0 * grow
-		var icon_at := Vector2(rect.position.x + 22, 23)
+		var icon_size := picture * grow
+		var icon_at := Vector2(rect.position.x + text_x - 3.0 - picture * 0.5, 23)
 		draw_texture_rect(Art.item(item), Rect2(icon_at - Vector2.ONE * icon_size * 0.5, Vector2.ONE * icon_size), false)
 		var color := Art.CREAM
 		if wanted.has(item):
 			color = Art.CORAL
 		elif _pulse[item] > 0.0:
 			color = Art.CREAM.lerp(Art.GOLD_LIGHT, _pulse[item])
-		draw_string(font, Vector2(rect.position.x + 40, 30), Art.short_number(_shown[item]), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 40, 21, color)
+		draw_string(font, Vector2(rect.position.x + text_x, 30), Art.short_number(_shown[item]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20 if dense else 21, color)
 		var line := Rect2(rect.position.x + 8, CHIP.y - 13, rect.size.x - 18, 3)
 		draw_rect(line, Color(Art.INK, 0.9))
 		draw_rect(Rect2(line.position, Vector2(line.size.x * clampf(_shown[item] / cap, 0, 1), 3)), Color(Art.item_color(item), 0.95))

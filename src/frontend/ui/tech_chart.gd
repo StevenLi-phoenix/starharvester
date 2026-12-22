@@ -57,6 +57,7 @@ func _rebuild(sim: Sim) -> void:
 		var node := Medallion.make(null, NODE)
 		node.caption = tr("TECH_" + tech.id)
 		node.caption_stays = true
+		node.caption_clamped = false
 		node.caption_size = 18
 		Hud._apply_tech_icon(node, Art.TECH_ICONS.get(tech.id, ["ui/chart"]))
 		node.pressed.connect(_choose.bind(tech.id, node))
@@ -117,10 +118,12 @@ func _choose(id: String, node: Medallion) -> void:
 		# The first few times there is nothing else to do here: lead back.
 		if research.queue.size() == 1 and research.completed.size() < 3:
 			_leaving = 0.9
-	elif research.is_available(id) and research.prioritise(id):
-		Sfx.play("queue")
 	else:
 		node.refuse()
+		if research.can_queue(id):
+			# The queue is full: shake what fills it.
+			for waiting in research.queue:
+				(_nodes[waiting] as Medallion).refuse()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -203,6 +206,7 @@ func _free_spot(node: Medallion) -> Vector2:
 func _describe(id: String) -> void:
 	_hovered = id
 	for child in _card_body.get_children():
+		_card_body.remove_child(child)
 		child.queue_free()
 	_card.visible = id != ""
 	if id == "":
@@ -244,7 +248,7 @@ func _effect(effect: Dictionary) -> HBoxContainer:
 	row.add_child(UiTheme.icon(Art.tex(icon), 38, Color.WHITE if not icon.begins_with("ui/") else Art.GOLD_LIGHT))
 	row.add_child(UiTheme.label(tr("EFFECT_" + effect["key"]), 24))
 	var value := float(effect["value"])
-	row.add_child(UiTheme.label("×%s" % String.num(value, 2) if effect["op"] == "mul" else "+%d" % int(value), 27, Art.TEAL))
+	row.add_child(UiTheme.label("×%s" % Art.factor(value) if effect["op"] == "mul" else "+%d" % int(value), 27, Art.TEAL))
 	return row
 
 

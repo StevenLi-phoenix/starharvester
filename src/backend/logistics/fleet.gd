@@ -294,6 +294,11 @@ func items_between(from: int, to: int) -> PackedInt32Array:
 	return _manifest.get(from * 64 + to, PackedInt32Array())
 
 
+## Does anything want to travel along this lane?
+func has_freight(link: int) -> bool:
+	return not items_between(links[link].a, links[link].b).is_empty() or not items_between(links[link].b, links[link].a).is_empty()
+
+
 func target(world: int, item: int) -> float:
 	return _target[world * db.items.size() + item]
 

@@ -31,6 +31,22 @@ func test_following_advice_alone_plays_the_opening() -> void:
 	sim.dispose()
 
 
+## Whoever only ever does what the hand shows must not get stuck for good.
+func test_following_advice_alone_finishes_the_game() -> void:
+	var sim := Sim.new(null, 3)
+	var advisor := Advisor.new(sim)
+	var bot := Bot.new(sim, "normal", 3)
+	while sim.time() < 6.0 * 3600.0 and not sim.dyson.is_complete():
+		var advice := advisor.advise()
+		if advice.get("do", "") == "doctrine":
+			bot._pick_doctrine()
+		_obey(sim, advice)
+		sim.advance(5.0)
+	assert_bool(sim.dyson.is_complete()).is_true()
+	bot.release()
+	sim.dispose()
+
+
 func _obey(sim: Sim, advice: Dictionary) -> void:
 	match advice.get("do", ""):
 		"tap":
@@ -88,3 +104,33 @@ func _objection(sim: Sim, advice: Dictionary) -> String:
 		"doctrine":
 			return "" if not sim.open_doctrine_tiers().is_empty() else "no choice open"
 	return "unknown advice %s" % advice
+
+
+func test_a_level_above_the_cap_leads_to_research() -> void:
+	var sim := Play.after(900.0)
+	sim.queue.entries.clear()
+	sim.research.queue.clear()
+	for tech in sim.db.techs:
+		if tech.id.begins_with("refit"):
+			sim.research.completed.erase(tech.id)
+	sim.refresh_unlocks()
+	for world in sim.worlds:
+		for slot in world.slots:
+			slot.level = sim.level_cap() if not slot.is_empty() else slot.level
+	var advice := Advisor.new(sim)._for_level(sim.level_cap() + 1)
+	assert_str(advice["do"]).is_equal("research")
+	assert_str(advice["tech"]).is_equal("refit1")
+	sim.dispose()
+
+
+func test_a_full_research_queue_is_left_alone() -> void:
+	var sim := Play.after(900.0)
+	sim.queue.entries.clear()
+	sim.research.queue.clear()
+	for tech in sim.db.techs:
+		if tech.id != "deep_space" and sim.research.queue.size() < sim.db.balance.research_queue:
+			sim.research.enqueue(tech.id)
+	assert_int(sim.research.queue.size()).is_equal(sim.db.balance.research_queue)
+	sim.advance(5.0)
+	assert_str(Advisor.new(sim)._for_tech("deep_space").get("do", "")).is_not_equal("research")
+	sim.dispose()

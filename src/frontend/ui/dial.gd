@@ -133,17 +133,18 @@ func _place(button: Medallion, angle: float, distance: float) -> void:
 	_buttons.append(button)
 
 
-func _fan(buttons: Array[Medallion]) -> void:
+## Everything keeps its place on the ring for the whole game, so hands can learn
+## it; what is not known yet leaves a gap.
+func _ring(buttons: Array[Medallion], places: Array[int], count: int) -> void:
 	var distance := face_radius() * 0.69
-	var step := minf(TAU / maxf(buttons.size(), 1), deg_to_rad(50.0))
-	var start := -PI * 0.5 - step * (buttons.size() - 1) * 0.5
+	var step := TAU / count
 	# As large as the fan allows.
 	var diameter := clampf(2.0 * distance * sin(step * 0.5) - 12.0, 60.0, LAUNCH_ROOM * _fit())
 	for button in buttons:
 		button.custom_minimum_size = Vector2.ONE * diameter
 		button.size = Vector2.ONE * diameter
 	for i in buttons.size():
-		_place(buttons[i], start + step * i, distance)
+		_place(buttons[i], -PI * 0.5 + step * places[i], distance)
 
 
 func _build_page() -> void:
@@ -160,7 +161,14 @@ func _build_page() -> void:
 			_describe(tr("BUILDING_" + def.id) if inside else "", cost if inside else {}, []))
 		_refreshers.append(func() -> void: button.progress = _coverage(cost))
 		buttons.append(button)
-	_fan(buttons)
+	var ring: Array[String] = []
+	for def in sim.db.buildings:
+		if (def.id == "miner") == (sim.slot_at(world, slot).deposit >= 0):
+			ring.append(def.id)
+	var places: Array[int] = []
+	for def in options:
+		places.append(ring.find(def.id))
+	_ring(buttons, places, maxi(ring.size(), 6))
 
 
 func _pick_building(id: String) -> void:
@@ -196,7 +204,29 @@ func _recipe_page() -> void:
 			_preview(id if inside and not changing else "")
 			_describe_recipe(recipe if inside else null))
 		buttons.append(button)
-	_fan(buttons)
+	var ring := _recipe_order(id)
+	var places: Array[int] = []
+	for recipe in session.sim.recipes_for(id):
+		places.append(ring.find(recipe.id))
+	_ring(buttons, places, maxi(ring.size(), 6))
+
+
+## All recipes of a building in the order research reveals them.
+func _recipe_order(building: String) -> Array[String]:
+	var db := session.sim.db
+	var ranked := []
+	for recipe: RecipeDef in db.recipes_of(building):
+		var column := -1.0
+		for tech in db.techs:
+			for effect: Dictionary in tech.effects:
+				if effect["op"] == "unlock" and effect["kind"] == "recipe" and effect["id"] == recipe.id:
+					column = tech.chart.y
+		ranked.append([column, ranked.size(), recipe.id])
+	ranked.sort()
+	var order: Array[String] = []
+	for entry: Array in ranked:
+		order.append(entry[2])
+	return order
 
 
 func _would_pipe(building: String, recipe: String) -> bool:
@@ -246,6 +276,13 @@ func _inspect_page() -> void:
 		upgrade.enabled = false
 		upgrade.dimmed = true
 		upgrade.mark = Art.tex("ui/lock")
+		# Not the end: a technology lifts the cap.
+		for tech in sim.db.techs:
+			if not sim.research.is_done(tech.id) and tech.effects.any(func(effect: Dictionary) -> bool: return effect.get("key", "") == "level_cap"):
+				upgrade.caption = tr("TECH_" + tech.id)
+				upgrade.caption_icon = Art.tex("ui/chart")
+				upgrade.caption_stays = true
+				break
 	else:
 		_refreshers.append(func() -> void: upgrade.progress = _coverage(cost))
 		upgrade.pressed.connect(func() -> void:
@@ -393,7 +430,7 @@ func _describe_machine(state: SlotState) -> void:
 			made.add_theme_color_override("font_color", Art.CREAM if share > 0.6 else Art.CORAL))
 	elif state.building == "solar":
 		var supply := sim.db.building("solar").power_supply * state.level * sim.worlds[world].def.solar * sim.mods.mul("solar") * state.boost
-		column.add_child(_badge_row([["ui/sun", "×%s" % String.num(sim.worlds[world].def.solar, 2)], ["ui/bolt", "+%d" % roundi(supply)]], _font(34)))
+		column.add_child(_badge_row([["ui/sun", "×%s" % Art.factor(sim.worlds[world].def.solar)], ["ui/bolt", "+%d" % roundi(supply)]], _font(34)))
 	elif state.building == "amplifier":
 		column.add_child(_badge_row([["ui/upgrade", "+%d%%" % roundi(sim.economy.amplifier_bonus(state.level) * 100.0)]], _font(38)))
 	elif state.building == "depot":

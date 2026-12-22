@@ -1,0 +1,99 @@
+name: Package
+
+# Windows and Linux builds, started by hand. The macOS build is made and signed
+# on a Mac; attach the artifacts of this run to the same release.
+on:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.6.2"
+
+jobs:
+  solvers:
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-22.04, platform: linux }
+          - { runner: windows-latest, platform: windows }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+      - name: Build the native solvers
+        working-directory: gdextension
+        shell: bash
+        run: |
+          for target in template_debug template_release; do
+            uvx scons -j4 platform=${{ matrix.platform }} arch=x86_64 target=$target build_profile=build_profile.json
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solvers-${{ matrix.platform }}
+          path: |
+            gdextension/*/bin/*.so
+            gdextension/*/bin/*.dll
+
+  export:
+    needs: solvers
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: solvers-*
+          path: gdextension
+          merge-multiple: true
+      - name: Install Godot and its export templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mv "$RUNNER_TEMP"/godot/Godot_v* "$RUNNER_TEMP/godot/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          templates="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates"
+          curl -fsSL -o "$RUNNER_TEMP/templates.tpz" "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q -j "$RUNNER_TEMP/templates.tpz" 'templates/linux_*' 'templates/windows_*' -d "$templates"
+      - name: Export
+        run: |
+          find gdextension -name '*.so' -o -name '*.dll'
+          godot --headless --import || godot --headless --import
+          mkdir -p out/windows out/linux
+          godot --headless --export-release Windows "$PWD/out/windows/StarHarvester.exe"
+          godot --headless --export-release Linux "$PWD/out/linux/StarHarvester.x86_64"
+          ls -la out/*
+      - name: The Linux build starts
+        run: |
+          ./out/linux/StarHarvester.x86_64 --headless --quit-after 300 2>&1 | tee run.log
+          ! grep -E "SCRIPT ERROR|Can't open dynamic library" run.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StarHarvester-windows-x86_64
+          path: out/windows/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StarHarvester-linux-x86_64
+          path: out/linux/
+
+  windows-check:
+    needs: export
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: StarHarvester-windows-x86_64
+          path: game
+      - name: The Windows build starts
+        shell: bash
+        run: |
+          ls -la game
+          ./game/StarHarvester.exe --headless --quit-after 300 > run.log 2>&1 || (cat run.log; exit 1)
+          cat run.log
+          ! grep -E "SCRIPT ERROR|Can't open dynamic library" run.log

@@ -1,0 +1,140 @@
+[gd_resource type="Resource" load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://src/backend/defs/catalog.gd" id="1"]
+[ext_resource type="Script" path="res://src/backend/defs/item_def.gd" id="2"]
+
+[sub_resource type="Resource" id="iron_ore"]
+script = ExtResource("2")
+id = "iron_ore"
+tier = 0
+color = Color(0.5608, 0.6510, 0.7490, 1)
+
+[sub_resource type="Resource" id="copper_ore"]
+script = ExtResource("2")
+id = "copper_ore"
+tier = 0
+color = Color(0.9098, 0.5294, 0.2902, 1)
+
+[sub_resource type="Resource" id="silica"]
+script = ExtResource("2")
+id = "silica"
+tier = 0
+color = Color(0.6549, 0.5451, 0.9804, 1)
+
+[sub_resource type="Resource" id="titanium"]
+script = ExtResource("2")
+id = "titanium"
+tier = 0
+color = Color(0.3098, 0.7647, 0.6588, 1)
+
+[sub_resource type="Resource" id="ice"]
+script = ExtResource("2")
+id = "ice"
+tier = 0
+color = Color(0.4980, 0.8471, 0.9608, 1)
+
+[sub_resource type="Resource" id="hydrogen"]
+script = ExtResource("2")
+id = "hydrogen"
+tier = 0
+color = Color(0.9569, 0.6039, 0.7569, 1)
+
+[sub_resource type="Resource" id="plate"]
+script = ExtResource("2")
+id = "plate"
+tier = 1
+color = Color(0.7255, 0.7961, 0.8667, 1)
+
+[sub_resource type="Resource" id="wire"]
+script = ExtResource("2")
+id = "wire"
+tier = 1
+color = Color(0.9490, 0.6314, 0.3725, 1)
+
+[sub_resource type="Resource" id="glass"]
+script = ExtResource("2")
+id = "glass"
+tier = 1
+color = Color(0.7765, 0.7020, 1.0000, 1)
+
+[sub_resource type="Resource" id="alloy"]
+script = ExtResource("2")
+id = "alloy"
+tier = 1
+color = Color(0.3882, 0.8510, 0.7412, 1)
+
+[sub_resource type="Resource" id="fuel"]
+script = ExtResource("2")
+id = "fuel"
+tier = 1
+color = Color(0.3686, 0.7843, 0.9412, 1)
+
+[sub_resource type="Resource" id="motor"]
+script = ExtResource("2")
+id = "motor"
+tier = 2
+color = Color(0.8510, 0.6275, 0.4000, 1)
+
+[sub_resource type="Resource" id="circuit"]
+script = ExtResource("2")
+id = "circuit"
+tier = 2
+color = Color(0.5490, 0.7961, 0.3686, 1)
+
+[sub_resource type="Resource" id="core"]
+script = ExtResource("2")
+id = "core"
+tier = 3
+color = Color(1.0000, 0.4980, 0.6902, 1)
+
+[sub_resource type="Resource" id="frame"]
+script = ExtResource("2")
+id = "frame"
+tier = 3
+color = Color(0.3020, 0.7137, 0.6510, 1)
+
+[sub_resource type="Resource" id="sail"]
+script = ExtResource("2")
+id = "sail"
+tier = 3
+color = Color(1.0000, 0.8392, 0.4196, 1)
+
+[sub_resource type="Resource" id="cell"]
+script = ExtResource("2")
+id = "cell"
+tier = 3
+color = Color(1.0000, 0.6196, 0.8235, 1)
+
+[sub_resource type="Resource" id="red_pack"]
+script = ExtResource("2")
+id = "red_pack"
+tier = 4
+color = Color(0.9412, 0.3765, 0.3020, 1)
+
+[sub_resource type="Resource" id="green_pack"]
+script = ExtResource("2")
+id = "green_pack"
+tier = 4
+color = Color(0.4235, 0.7647, 0.4157, 1)
+
+[sub_resource type="Resource" id="blue_pack"]
+script = ExtResource("2")
+id = "blue_pack"
+tier = 4
+color = Color(0.3059, 0.6078, 0.9412, 1)
+
+[sub_resource type="Resource" id="violet_pack"]
+script = ExtResource("2")
+id = "violet_pack"
+tier = 4
+color = Color(0.6588, 0.4196, 0.9098, 1)
+
+[sub_resource type="Resource" id="gold_pack"]
+script = ExtResource("2")
+id = "gold_pack"
+tier = 4
+color = Color(0.9608, 0.7529, 0.2902, 1)
+
+[resource]
+script = ExtResource("1")
+entries = [SubResource("iron_ore"), SubResource("copper_ore"), SubResource("silica"), SubResource("titanium"), SubResource("ice"), SubResource("hydrogen"), SubResource("plate"), SubResource("wire"), SubResource("glass"), SubResource("alloy"), SubResource("fuel"), SubResource("motor"), SubResource("circuit"), SubResource("core"), SubResource("frame"), SubResource("sail"), SubResource("cell"), SubResource("red_pack"), SubResource("green_pack"), SubResource("blue_pack"), SubResource("violet_pack"), SubResource("gold_pack")]

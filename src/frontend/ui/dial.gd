@@ -1,0 +1,440 @@
+class_name Dial
+extends Control
+## The menu lives on the face of the planet itself: choose a slot on the rim and
+## its options appear in the middle, always upright and always the same distance
+## from the cursor.
+
+signal closed
+
+enum Page { NONE, BUILD, RECIPE, INSPECT }
+
+const OPTION := 66.0
+
+var session: GameSession
+var space: SpaceView
+var page: Page = Page.NONE
+var world: int = -1
+var slot: int = -1
+
+var _building: String = ""
+var _open: float = 0.0
+var _buttons: Array[Medallion] = []
+var _center: Control
+var _hint: Control
+var _costs: Array[CostRow] = []
+var _refreshers: Array[Callable] = []
+var _signature: String = ""
+
+
+func setup(p_session: GameSession, p_space: SpaceView) -> void:
+	session = p_session
+	space = p_space
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_center = Control.new()
+	_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_center)
+	space.slot_clicked.connect(open)
+	space.emptiness_clicked.connect(close)
+	space.rig.focus_changed.connect(func(_w: int) -> void: close())
+	session.sim_changed.connect(func(_s: Sim) -> void: close())
+
+
+func is_open() -> bool:
+	return page != Page.NONE
+
+
+func open(p_world: int, p_slot: int) -> void:
+	var state := session.sim.slot_at(p_world, p_slot)
+	if is_open() and world == p_world and slot == p_slot:
+		close()
+		return
+	world = p_world
+	slot = p_slot
+	_building = ""
+	_open = 0.0
+	Sfx.play("open")
+	if state.is_empty() and session.sim.queue.at_slot(world, slot) == null:
+		_show(Page.BUILD)
+	else:
+		_show(Page.INSPECT)
+
+
+func close() -> void:
+	if page == Page.NONE:
+		return
+	if world >= 0 and world < space.worlds.size():
+		space.worlds[world].preview_slot = -1
+		space.worlds[world].preview_building = ""
+		space.worlds[world].selected_slot = -1
+	page = Page.NONE
+	_clear()
+	closed.emit()
+
+
+func _clear() -> void:
+	for child in _center.get_children():
+		child.queue_free()
+	_buttons.clear()
+	_costs.clear()
+	_refreshers.clear()
+	_hint = null
+
+
+func _show(p_page: Page) -> void:
+	_clear()
+	page = p_page
+	var view := space.worlds[world]
+	view.selected_slot = slot
+	view.preview_slot = -1
+	view.preview_building = ""
+	_hint = Control.new()
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_center.add_child(_hint)
+	match page:
+		Page.BUILD:
+			_build_page()
+		Page.RECIPE:
+			_recipe_page()
+		Page.INSPECT:
+			_inspect_page()
+	_signature = _state_signature()
+
+
+## Rebuild the page when what it describes has changed underneath it.
+func _state_signature() -> String:
+	var sim := session.sim
+	var state := sim.slot_at(world, slot)
+	var pending := sim.queue.at_slot(world, slot)
+	return "%s|%d|%s|%d|%d|%s" % [state.building, state.level, state.recipe, pending.id if pending != null else -1, sim.level_cap(), str(state.pipes)]
+
+
+func face_radius() -> float:
+	return space.worlds[world].def.radius * space.rig.target_zoom()
+
+
+# --- pages --------------------------------------------------------------------
+
+func _place(button: Medallion, angle: float, distance: float) -> void:
+	button.set_meta("angle", angle)
+	button.set_meta("distance", distance)
+	_center.add_child(button)
+	_buttons.append(button)
+
+
+func _fan(buttons: Array[Medallion]) -> void:
+	var distance := clampf(face_radius() * 0.70, 108.0, 168.0)
+	var step := minf(TAU / maxf(buttons.size(), 1), deg_to_rad(52.0))
+	var start := -PI * 0.5 - step * (buttons.size() - 1) * 0.5
+	for i in buttons.size():
+		_place(buttons[i], start + step * i, distance)
+
+
+func _build_page() -> void:
+	var sim := session.sim
+	var options := sim.buildable(world, slot)
+	var buttons: Array[Medallion] = []
+	for def in options:
+		var button := Medallion.make(Art.building(def.id), OPTION)
+		button.icon_scale = 0.74
+		var cost := sim.build_cost(def.id)
+		button.pressed.connect(_pick_building.bind(def.id))
+		button.hovered.connect(func(inside: bool) -> void:
+			_preview(def.id if inside else "")
+			_describe(tr("BUILDING_" + def.id) if inside else "", cost if inside else {}, []))
+		_refreshers.append(func() -> void: button.progress = _coverage(cost))
+		buttons.append(button)
+	_fan(buttons)
+
+
+func _pick_building(id: String) -> void:
+	var options := session.sim.recipes_for(id)
+	if options.size() > 1:
+		_building = id
+		_show(Page.RECIPE)
+	else:
+		_order_build(id, options[0].id if not options.is_empty() else "")
+
+
+func _recipe_page() -> void:
+	var changing := not session.sim.slot_at(world, slot).is_empty()
+	var id := session.sim.slot_at(world, slot).building if changing else _building
+	var buttons: Array[Medallion] = []
+	for recipe in session.sim.recipes_for(id):
+		var button := Medallion.make(Art.item(recipe.main_output()), OPTION)
+		button.icon_scale = 0.66
+		button.face = Color(Art.INK_PANEL.lerp(Art.item_color(recipe.main_output()), 0.16), 0.97)
+		if changing and session.sim.slot_at(world, slot).recipe == recipe.id:
+			button.rim = Art.GOLD_LIGHT
+			button.dimmed = true
+		if _would_pipe(id, recipe.id):
+			button.mark = Art.tex("ui/pipe")
+		button.pressed.connect(func() -> void:
+			if changing:
+				if session.sim.set_recipe(world, slot, recipe.id):
+					Sfx.play("recipe")
+				close()
+			else:
+				_order_build(id, recipe.id))
+		button.hovered.connect(func(inside: bool) -> void:
+			_preview(id if inside and not changing else "")
+			_describe_recipe(recipe if inside else null))
+		buttons.append(button)
+	_fan(buttons)
+
+
+func _would_pipe(building: String, recipe: String) -> bool:
+	var state := space.worlds[world].state
+	var probe := SlotState.new()
+	probe.building = building
+	probe.recipe = recipe
+	for n: int in [state.left_of(slot), state.right_of(slot)]:
+		if n != slot and not state.slots[n].is_empty() and session.sim.economy.pipe_item(probe, state.slots[n]) >= 0:
+			return true
+	return false
+
+
+func _order_build(id: String, recipe: String) -> void:
+	var entry := session.sim.build(world, slot, id, recipe)
+	if entry != null:
+		Sfx.play("place")
+		close()
+	else:
+		for button in _buttons:
+			button.refuse()
+
+
+func _inspect_page() -> void:
+	var sim := session.sim
+	var state := sim.slot_at(world, slot)
+	var pending := sim.queue.at_slot(world, slot)
+	var distance := clampf(face_radius() * 0.66, 100.0, 158.0)
+	if pending != null:
+		var cancel := Medallion.make(Art.tex("ui/close"), 74.0, func() -> void:
+			sim.cancel_blueprint(pending.id)
+			Sfx.play("pick", 0.8)
+			close())
+		cancel.tint = Art.CORAL
+		_place(cancel, PI * 0.5, distance)
+		_describe_pending(pending)
+		return
+	_describe_machine(state)
+
+	var cost := sim.upgrade_cost(world, slot)
+	var upgrade := Medallion.make(Art.tex("ui/upgrade"), 92.0)
+	upgrade.tint = Art.GOLD_LIGHT
+	upgrade.badge = str(state.level)
+	upgrade.badge_color = Art.GOLD
+	if cost.is_empty():
+		upgrade.enabled = false
+		upgrade.dimmed = true
+		upgrade.mark = Art.tex("ui/lock")
+	else:
+		_refreshers.append(func() -> void: upgrade.progress = _coverage(cost))
+		upgrade.pressed.connect(func() -> void:
+			if sim.upgrade(world, slot) != null:
+				Sfx.play("upgrade")
+			else:
+				upgrade.refuse())
+	_place(upgrade, -PI * 0.5, distance)
+	if not cost.is_empty():
+		var row := CostRow.make(cost, sim, 24.0)
+		row.set_meta("anchor", Vector2(0, -distance + 64.0))
+		_center.add_child(row)
+		_costs.append(row)
+
+	if sim.recipes_for(state.building).size() > 1:
+		var recipe := Medallion.make(Art.tex("ui/recipe"), OPTION, func() -> void: _show(Page.RECIPE))
+		recipe.hovered.connect(func(_inside: bool) -> void: pass)
+		_place(recipe, PI * 0.80, distance)
+	var remove := Medallion.make(Art.tex("ui/remove"), OPTION)
+	remove.tint = Art.CORAL
+	remove.pressed.connect(func() -> void:
+		sim.demolish(world, slot)
+		Sfx.play("remove")
+		close())
+	_place(remove, PI * 0.20, distance)
+
+
+# --- centre read-outs ---------------------------------------------------------
+
+func _preview(building: String) -> void:
+	space.worlds[world].preview_slot = slot if building != "" else -1
+	space.worlds[world].preview_building = building
+
+
+func _coverage(cost: Dictionary) -> float:
+	var total := 0.0
+	for item: int in cost:
+		total += clampf(session.sim.economy.home_stock(item) / cost[item], 0.0, 1.0)
+	return total / maxf(cost.size(), 1.0)
+
+
+func _reset_hint() -> VBoxContainer:
+	if _hint == null:
+		return VBoxContainer.new()
+	for child in _hint.get_children():
+		child.queue_free()
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 6)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint.add_child(column)
+	column.set_meta("centered", true)
+	return column
+
+
+func _describe(text: String, cost: Dictionary, _extra: Array) -> void:
+	var column := _reset_hint()
+	if text == "":
+		return
+	var title := UiTheme.title(text, 26)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+	if not cost.is_empty():
+		column.add_child(CostRow.make(cost, session.sim, 24.0))
+
+
+## inputs -> product, all in icons.
+func _describe_recipe(recipe: RecipeDef) -> void:
+	var column := _reset_hint()
+	if recipe == null:
+		return
+	var title := UiTheme.title(tr("ITEM_" + session.sim.db.items[recipe.main_output()].id), 24)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+	column.add_child(_formula(recipe.input_items, recipe.main_output(), 1.0, false))
+
+
+func _formula(inputs: Dictionary, output: int, scale_by: float, as_rate: bool) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 7)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for item: int in inputs:
+		row.add_child(UiTheme.icon(Art.item(item), 28))
+		var amount: float = inputs[item] * scale_by
+		row.add_child(UiTheme.label(Art.rate_text(amount) if as_rate else "×%d" % int(amount), 19, Art.MUTED))
+	if output >= 0:
+		if not inputs.is_empty():
+			var arrow := UiTheme.icon(Art.tex("ui/play"), 15, Art.GOLD)
+			row.add_child(arrow)
+		row.add_child(UiTheme.icon(Art.item(output), 36))
+	return row
+
+
+func _describe_pending(entry: Blueprint) -> void:
+	var column := _reset_hint()
+	var ring := Medallion.make(Art.building(entry.building), 92.0)
+	ring.icon_scale = 0.74
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(ring)
+	_refreshers.append(func() -> void: ring.progress = entry.progress())
+	for item: int in entry.cost:
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 6)
+		row.add_child(UiTheme.icon(Art.item(item), 24))
+		var text := UiTheme.label("", 20)
+		row.add_child(text)
+		column.add_child(row)
+		_refreshers.append(func() -> void:
+			var left := entry.missing(item)
+			text.text = "%s / %s" % [Art.short_number(entry.cost[item] - left), Art.short_number(entry.cost[item])]
+			text.add_theme_color_override("font_color", Art.CORAL if left > 0.0 else Art.TEAL))
+
+
+func _describe_machine(state: SlotState) -> void:
+	var sim := session.sim
+	var column := _reset_hint()
+	var product := sim.economy.product_of(state)
+	var inputs := sim.economy.inputs_of(state)
+	var rate := sim.economy.nominal_rate(world, state)
+	if product >= 0 or not inputs.is_empty():
+		var out := 1.0
+		if state.recipe != "" and product >= 0:
+			out = sim.db.recipe(state.recipe).output_items[product]
+		column.add_child(_formula(inputs, product, rate, true))
+		var made := UiTheme.label("", 34, Art.CREAM)
+		made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(made)
+		_refreshers.append(func() -> void:
+			var share := session.utilization[state.machine] if state.machine >= 0 and state.machine < session.utilization.size() else 0.0
+			made.text = "%s%s" % [Art.rate_text(sim.economy.nominal_rate(world, state) * out * share), tr("PER_MINUTE")]
+			made.add_theme_color_override("font_color", Art.CREAM if share > 0.6 else Art.CORAL))
+	elif state.building == "solar":
+		var supply := sim.db.building("solar").power_supply * state.level * sim.worlds[world].def.solar * sim.mods.mul("solar") * state.boost
+		column.add_child(_badge_row([["ui/sun", "×%s" % String.num(sim.worlds[world].def.solar, 2)], ["ui/bolt", "+%d" % roundi(supply)]], 30))
+	elif state.building == "amplifier":
+		column.add_child(_badge_row([["ui/upgrade", "+%d%%" % roundi(sim.economy.amplifier_bonus(state.level) * 100.0)]], 32))
+	elif state.building == "depot":
+		column.add_child(_badge_row([["ui/crate", Art.short_number(sim.economy.capacity(world))]], 32))
+	var notes := []
+	if not state.pipes.is_empty():
+		notes.append(["ui/pipe", "+%d%%" % roundi(state.pipes.size() * sim.db.balance.adjacency_bonus * sim.mods.mul("adjacency") * 100.0)])
+	var draw := sim.db.building(state.building).power_draw * state.level * sim.mods.mul("power.draw")
+	if draw > 0.0:
+		notes.append(["ui/power", str(roundi(draw))])
+	if not notes.is_empty():
+		column.add_child(_badge_row(notes, 19))
+
+
+func _badge_row(entries: Array, size: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	for entry: Array in entries:
+		row.add_child(UiTheme.icon(Art.tex(entry[0]), size * 1.05, Art.GOLD))
+		row.add_child(UiTheme.label(entry[1], size, Art.CREAM))
+	return row
+
+
+# --- layout -------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if page == Page.NONE or session.sim == null:
+		_open = move_toward(_open, 0.0, delta * 8.0)
+		queue_redraw()
+		return
+	if _state_signature() != _signature:
+		var before := _open
+		if page == Page.BUILD and session.sim.queue.at_slot(world, slot) != null:
+			close()
+			return
+		_show(page if page != Page.BUILD else Page.INSPECT)
+		_open = before
+	_open = move_toward(_open, 1.0, delta * 5.5)
+	var eased := 1.0 - pow(1.0 - _open, 3.0)
+	_center.position = space.worlds[world].center_on_screen()
+	for button in _buttons:
+		var direction := Vector2.from_angle(button.get_meta("angle"))
+		button.position = direction * float(button.get_meta("distance")) * (0.55 + 0.45 * eased) - button.size * 0.5
+		button.modulate.a = eased
+	for refresher in _refreshers:
+		refresher.call()
+	for row in _costs:
+		row.refresh(session.sim)
+		row.position = row.get_meta("anchor") - Vector2(row.size.x * 0.5, 0)
+	if _hint != null:
+		for child: Control in _hint.get_children():
+			child.position = -child.size * 0.5
+			child.position.y += 14.0 if page == Page.INSPECT else 0.0
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _open <= 0.0 or world < 0 or world >= space.worlds.size():
+		return
+	var center := space.worlds[world].center_on_screen()
+	var radius := space.worlds[world].def.radius * space.rig.current_zoom()
+	var eased := 1.0 - pow(1.0 - _open, 3.0)
+	draw_circle(center, radius * (0.90 + 0.085 * eased), Color(Art.INK, 0.80 * eased), true, -1.0, true)
+	draw_arc(center, radius * 0.965, 0, TAU, 128, Color(Art.GOLD, 0.65 * eased), 2.0, true)
+	for i in 60:
+		var direction := Vector2.from_angle(TAU * i / 60.0)
+		draw_line(center + direction * radius * (0.925 if i % 5 == 0 else 0.942), center + direction * radius * 0.958, Color(Art.GOLD, (0.6 if i % 5 == 0 else 0.3) * eased), 1.6, true)
+	if page != Page.NONE:
+		# The needle: which slot these options belong to.
+		var needle := Vector2.from_angle(space.worlds[world].slot_angle(slot))
+		var side := needle.orthogonal()
+		draw_colored_polygon(PackedVector2Array([center + needle * radius * 0.995, center + needle * radius * 0.90 + side * 12.0, center + needle * radius * 0.90 - side * 12.0]), Color(Art.GOLD_LIGHT, eased))

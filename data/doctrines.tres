@@ -1,0 +1,92 @@
+[gd_resource type="Resource" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://src/backend/defs/catalog.gd" id="1"]
+[ext_resource type="Script" path="res://src/backend/defs/doctrine_def.gd" id="2"]
+
+[sub_resource type="Resource" id="tight_weld"]
+script = ExtResource("2")
+id = "tight_weld"
+tier = 0
+unlocked_by = "electronics"
+effects = [{"op": "mul", "key": "adjacency", "value": 2.0}]
+
+[sub_resource type="Resource" id="swift_fleet"]
+script = ExtResource("2")
+id = "swift_fleet"
+tier = 0
+unlocked_by = "electronics"
+effects = [{"op": "mul", "key": "ship.speed", "value": 1.6}, {"op": "mul", "key": "ship.cost", "value": 0.6}]
+
+[sub_resource type="Resource" id="deep_bore"]
+script = ExtResource("2")
+id = "deep_bore"
+tier = 0
+unlocked_by = "electronics"
+effects = [{"op": "mul", "key": "rate.miner", "value": 1.6}]
+
+[sub_resource type="Resource" id="specialist"]
+script = ExtResource("2")
+id = "specialist"
+tier = 1
+unlocked_by = "metallurgy"
+effects = [{"op": "add", "key": "specialist", "value": 0.1}]
+
+[sub_resource type="Resource" id="all_trades"]
+script = ExtResource("2")
+id = "all_trades"
+tier = 1
+unlocked_by = "metallurgy"
+effects = [{"op": "add", "key": "all_trades", "value": 0.08}]
+
+[sub_resource type="Resource" id="hot_grid"]
+script = ExtResource("2")
+id = "hot_grid"
+tier = 1
+unlocked_by = "metallurgy"
+effects = [{"op": "mul", "key": "solar", "value": 1.6}, {"op": "mul", "key": "power.draw", "value": 0.8}]
+
+[sub_resource type="Resource" id="syzygy_cult"]
+script = ExtResource("2")
+id = "syzygy_cult"
+tier = 2
+unlocked_by = "deep_space"
+effects = [{"op": "add", "key": "syzygy.width", "value": 8.0}, {"op": "add", "key": "syzygy.power", "value": 1.0}]
+
+[sub_resource type="Resource" id="stormcallers"]
+script = ExtResource("2")
+id = "stormcallers"
+tier = 2
+unlocked_by = "deep_space"
+effects = [{"op": "add", "key": "surge.max", "value": 2}, {"op": "mul", "key": "surge.recharge", "value": 2.0}]
+
+[sub_resource type="Resource" id="trawlers"]
+script = ExtResource("2")
+id = "trawlers"
+tier = 2
+unlocked_by = "deep_space"
+effects = [{"op": "mul", "key": "comet.yield", "value": 3.0}, {"op": "add", "key": "auto_catch", "value": 1}]
+
+[sub_resource type="Resource" id="sunbathers"]
+script = ExtResource("2")
+id = "sunbathers"
+tier = 3
+unlocked_by = "launcher"
+effects = [{"op": "add", "key": "dyson.rate", "value": 0.015}]
+
+[sub_resource type="Resource" id="sail_makers"]
+script = ExtResource("2")
+id = "sail_makers"
+tier = 3
+unlocked_by = "launcher"
+effects = [{"op": "mul", "key": "dyson.parts", "value": 0.75}]
+
+[sub_resource type="Resource" id="wide_ring"]
+script = ExtResource("2")
+id = "wide_ring"
+tier = 3
+unlocked_by = "launcher"
+effects = [{"op": "add", "key": "extra_slots", "value": 1}]
+
+[resource]
+script = ExtResource("1")
+entries = [SubResource("tight_weld"), SubResource("swift_fleet"), SubResource("deep_bore"), SubResource("specialist"), SubResource("all_trades"), SubResource("hot_grid"), SubResource("syzygy_cult"), SubResource("stormcallers"), SubResource("trawlers"), SubResource("sunbathers"), SubResource("sail_makers"), SubResource("wide_ring")]

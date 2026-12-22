@@ -1,7 +1,5 @@
 # Godot
 .godot/
-*.import
-export_presets.cfg
 *.translation
 
 # GDExtension build artifacts
@@ -30,3 +28,11 @@ Thumbs.db
 .sconsign.dblite
 *.pyc
 __pycache__/
+
+# Test reports
+reports/
+
+# Local task notes
+.task/
+
+*.os

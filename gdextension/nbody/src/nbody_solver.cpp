@@ -2,10 +2,6 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <cmath>
 
-#ifdef __ARM_NEON__
-#include <arm_neon.h>
-#endif
-
 namespace godot {
 
 void NBodySolver::_bind_methods() {
@@ -18,6 +14,9 @@ void NBodySolver::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_total_energy"), &NBodySolver::get_total_energy);
     ClassDB::bind_method(D_METHOD("get_body_count"), &NBodySolver::get_body_count);
     ClassDB::bind_method(D_METHOD("clear"), &NBodySolver::clear);
+    ClassDB::bind_method(D_METHOD("set_body_state", "id", "pos", "vel"), &NBodySolver::set_body_state);
+    ClassDB::bind_method(D_METHOD("get_particle_count"), &NBodySolver::get_particle_count);
+    ClassDB::bind_method(D_METHOD("write_particle_origins", "buffer", "stride"), &NBodySolver::write_particle_origins);
     ClassDB::bind_method(D_METHOD("set_gravitational_constant", "g"), &NBodySolver::set_gravitational_constant);
     ClassDB::bind_method(D_METHOD("get_gravitational_constant"), &NBodySolver::get_gravitational_constant);
 }
@@ -206,6 +205,33 @@ int NBodySolver::get_body_count() const {
 void NBodySolver::clear() {
     major_bodies.clear();
     test_particles.clear();
+}
+
+void NBodySolver::set_body_state(int id, Vector2 pos, Vector2 vel) {
+    for (auto &b : major_bodies) {
+        if (b.id == id) {
+            b.pos_x = pos.x;
+            b.pos_y = pos.y;
+            b.vel_x = vel.x;
+            b.vel_y = vel.y;
+            return;
+        }
+    }
+}
+
+int NBodySolver::get_particle_count() const {
+    return static_cast<int>(test_particles.size());
+}
+
+PackedFloat32Array NBodySolver::write_particle_origins(PackedFloat32Array buffer, int stride) const {
+    ERR_FAIL_COND_V_MSG(stride < 8, buffer, "A 2D MultiMesh transform needs at least 8 floats");
+    ERR_FAIL_COND_V(buffer.size() < (int64_t)test_particles.size() * stride, buffer);
+    float *out = buffer.ptrw();
+    for (size_t i = 0; i < test_particles.size(); i++) {
+        out[i * stride + 3] = static_cast<float>(test_particles[i].pos_x);
+        out[i * stride + 7] = static_cast<float>(test_particles[i].pos_y);
+    }
+    return buffer;
 }
 
 void NBodySolver::set_gravitational_constant(double g) {

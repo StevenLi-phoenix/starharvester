@@ -1,0 +1,53 @@
+class_name Dyson
+extends RefCounted
+## The sphere: panels close one after another as launchers deliver parts.
+
+var sim: Sim
+var panels: int = 0
+
+
+func _init(p_sim: Sim) -> void:
+	sim = p_sim
+
+
+func total_panels() -> int:
+	return sim.db.balance.dyson_panels
+
+
+func is_complete() -> bool:
+	return panels >= total_panels()
+
+
+func parts_needed() -> float:
+	if is_complete():
+		return 0.0
+	var balance := sim.db.balance
+	return ceilf(balance.dyson_base_parts * pow(balance.dyson_growth, panels) * sim.mods.mul("dyson.parts"))
+
+
+func parts_done() -> float:
+	return sim.economy.native.get_stock(sim.economy.dyson_cell)
+
+
+## 0..1 over the whole sphere, including the panel under construction.
+func progress() -> float:
+	if is_complete():
+		return 1.0
+	return (panels + parts_done() / parts_needed()) / total_panels()
+
+
+func power_per_world() -> float:
+	return panels * sim.db.balance.dyson_power * sim.mods.mul("dyson.power")
+
+
+func process() -> void:
+	if is_complete() or parts_done() < parts_needed() - 1e-6:
+		return
+	sim.stats["sails"] = sim.stats.get("sails", 0) + int(parts_done())
+	sim.economy.native.take_stock(sim.economy.dyson_cell, parts_done())
+	panels += 1
+	sim.mark_dirty()
+	sim.dyson_panel_closed.emit(panels)
+	if is_complete():
+		sim.won_tick = sim.tick
+		sim.sphere_completed.emit()

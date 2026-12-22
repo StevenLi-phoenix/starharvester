@@ -5,54 +5,58 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   GODOT_VERSION: "4.6.2"
 
 jobs:
-  build-gdextension:
-    strategy:
-      matrix:
-        include:
-          - os: ubuntu-latest
-            platform: linux
-            arch: x86_64
-          - os: macos-latest
-            platform: macos
-            arch: arm64
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install scons
-      - name: Build GDExtension
-        working-directory: gdextension
-        run: scons platform=${{ matrix.platform }} arch=${{ matrix.arch }} target=template_debug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: gdextension-${{ matrix.platform }}-${{ matrix.arch }}
-          path: |
-            gdextension/nbody/bin/
-            gdextension/bulk_economy/bin/
-
   test:
-    needs: build-gdextension
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: actions/download-artifact@v4
+      - uses: astral-sh/setup-uv@v6
         with:
-          name: gdextension-linux-x86_64
-          path: gdextension/
-      - name: Run GdUnit4 tests
-        uses: godot-gdunit-labs/gdUnit4-action@v1
+          enable-cache: false
+      - name: Generated data and art are up to date
+        run: |
+          uv run --no-project python tools/data/build_data.py --check
+          uv run --no-project python tools/art/build_art.py --check
+      - uses: actions/cache@v4
         with:
-          godot-version: ${{ env.GODOT_VERSION }}
-          paths: tests/
-          report-name: test-results
+          path: |
+            gdextension/godot-cpp/bin
+            gdextension/godot-cpp/gen
+            gdextension/godot-cpp/src/**/*.o
+            gdextension/.sconsign.dblite
+          key: godot-cpp-linux-${{ hashFiles('gdextension/build_profile.json', 'gdextension/SConstruct', '.gitmodules') }}
+      - name: Build the native solvers
+        working-directory: gdextension
+        run: uvx scons -j"$(nproc)" platform=linux arch=x86_64 target=template_debug build_profile="$PWD/build_profile.json"
+      - name: Install Godot
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mv "$RUNNER_TEMP"/godot/Godot_v* "$RUNNER_TEMP/godot/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+      - name: Import assets
+        run: godot --headless --import || godot --headless --import
+      - name: Every script compiles
+        run: godot --headless -s tools/dev/check_scripts.gd
+      - name: Tests
+        run: godot --headless -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode --continue -a res://tests
+      - name: Bots reach the finale
+        run: godot --headless -s tools/bots/run_bots.gd -- --style=normal,novice --seeds=2 --hours=8 --require-finish
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-report
+          path: reports/
+          if-no-files-found: ignore

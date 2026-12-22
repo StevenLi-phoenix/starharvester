@@ -1,0 +1,144 @@
+[gd_resource type="Resource" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://src/backend/defs/catalog.gd" id="1"]
+[ext_resource type="Script" path="res://src/backend/defs/world_def.gd" id="2"]
+
+[sub_resource type="Resource" id="haven"]
+script = ExtResource("2")
+id = "haven"
+parent = ""
+orbit_radius = 1000.0
+period = 0.0
+phase = 0.0
+radius = 104.0
+solar = 1.0
+base_power = 20.0
+slots = ["iron_ore", "", "iron_ore", "", "", "", "copper_ore", "", "copper_ore", "", "", ""]
+richness = 1.0
+traits = {}
+cost = {}
+at_start = true
+kind = "ocean"
+
+[sub_resource type="Resource" id="pebble"]
+script = ExtResource("2")
+id = "pebble"
+parent = "haven"
+orbit_radius = 265.0
+period = 150.0
+phase = 0.9
+radius = 56.0
+solar = 1.0
+base_power = 8.0
+slots = ["silica", "", "silica", "", "", ""]
+richness = 1.0
+traits = {}
+cost = {"plate": 40, "wire": 30}
+at_start = false
+kind = "moon"
+
+[sub_resource type="Resource" id="cinder"]
+script = ExtResource("2")
+id = "cinder"
+parent = ""
+orbit_radius = 600.0
+period = 0.0
+phase = 2.4
+radius = 66.0
+solar = 4.0
+base_power = 10.0
+slots = ["copper_ore", "", "", "", "", "", ""]
+richness = 1.0
+traits = {"smelter": 1.5, "launcher": 2.0}
+cost = {"plate": 150, "motor": 15, "circuit": 15}
+at_start = false
+kind = "lava"
+
+[sub_resource type="Resource" id="rust"]
+script = ExtResource("2")
+id = "rust"
+parent = ""
+orbit_radius = 1520.0
+period = 0.0
+phase = 0.7
+radius = 78.0
+solar = 0.6
+base_power = 20.0
+slots = ["titanium", "", "titanium", "", "iron_ore", "", "", ""]
+richness = 1.0
+traits = {"assembler": 1.5}
+cost = {"plate": 180, "motor": 20, "circuit": 20}
+at_start = false
+kind = "desert"
+
+[sub_resource type="Resource" id="anvil"]
+script = ExtResource("2")
+id = "anvil"
+parent = ""
+orbit_radius = 1950.0
+period = 0.0
+phase = 0.2
+radius = 44.0
+solar = 0.35
+base_power = 15.0
+slots = ["iron_ore", "", "copper_ore", ""]
+richness = 3.0
+traits = {}
+cost = {"alloy": 60, "motor": 40, "circuit": 40}
+at_start = false
+kind = "asteroid"
+
+[sub_resource type="Resource" id="prism"]
+script = ExtResource("2")
+id = "prism"
+parent = ""
+orbit_radius = 1950.0
+period = 0.0
+phase = 2.3
+radius = 44.0
+solar = 0.35
+base_power = 15.0
+slots = ["silica", "", "titanium", ""]
+richness = 3.0
+traits = {}
+cost = {"alloy": 60, "motor": 40, "circuit": 40}
+at_start = false
+kind = "asteroid"
+
+[sub_resource type="Resource" id="goliath"]
+script = ExtResource("2")
+id = "goliath"
+parent = ""
+orbit_radius = 2450.0
+period = 0.0
+phase = 1.3
+radius = 165.0
+solar = 0.1
+base_power = 40.0
+slots = ["hydrogen", "", "hydrogen", "", "hydrogen", "", "", ""]
+richness = 2.0
+traits = {"reactor": 1.5}
+cost = {"alloy": 200, "motor": 80, "core": 20}
+at_start = false
+kind = "gas"
+
+[sub_resource type="Resource" id="frost"]
+script = ExtResource("2")
+id = "frost"
+parent = "goliath"
+orbit_radius = 350.0
+period = 260.0
+phase = 3.6
+radius = 58.0
+solar = 0.1
+base_power = 20.0
+slots = ["ice", "", "ice", "", "", ""]
+richness = 2.0
+traits = {}
+cost = {"alloy": 150, "motor": 60, "circuit": 80}
+at_start = false
+kind = "ice"
+
+[resource]
+script = ExtResource("1")
+entries = [SubResource("haven"), SubResource("pebble"), SubResource("cinder"), SubResource("rust"), SubResource("anvil"), SubResource("prism"), SubResource("goliath"), SubResource("frost")]

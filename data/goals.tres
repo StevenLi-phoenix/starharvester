@@ -1,0 +1,230 @@
+[gd_resource type="Resource" load_steps=40 format=3]
+
+[ext_resource type="Script" path="res://src/backend/defs/catalog.gd" id="1"]
+[ext_resource type="Script" path="res://src/backend/defs/goal_def.gd" id="2"]
+
+[sub_resource type="Resource" id="first_miner"]
+script = ExtResource("2")
+id = "first_miner"
+condition = {"type": "building", "building": "miner", "count": 1}
+reward = {}
+
+[sub_resource type="Resource" id="second_miner"]
+script = ExtResource("2")
+id = "second_miner"
+condition = {"type": "building", "building": "miner", "count": 2}
+reward = {"iron_ore": 10}
+
+[sub_resource type="Resource" id="copper"]
+script = ExtResource("2")
+id = "copper"
+condition = {"type": "mine", "item": "copper_ore", "count": 1}
+reward = {"iron_ore": 15}
+
+[sub_resource type="Resource" id="first_plate"]
+script = ExtResource("2")
+id = "first_plate"
+condition = {"type": "recipe", "recipe": "plate", "count": 1}
+reward = {"copper_ore": 15}
+
+[sub_resource type="Resource" id="first_wire"]
+script = ExtResource("2")
+id = "first_wire"
+condition = {"type": "recipe", "recipe": "wire", "count": 1}
+reward = {"plate": 5}
+
+[sub_resource type="Resource" id="first_pack"]
+script = ExtResource("2")
+id = "first_pack"
+condition = {"type": "recipe", "recipe": "red_pack", "count": 1}
+reward = {"plate": 10, "wire": 5}
+
+[sub_resource type="Resource" id="first_lab"]
+script = ExtResource("2")
+id = "first_lab"
+condition = {"type": "building", "building": "lab", "count": 1}
+reward = {"red_pack": 3}
+
+[sub_resource type="Resource" id="tech_solar"]
+script = ExtResource("2")
+id = "tech_solar"
+condition = {"type": "tech", "tech": "solar"}
+reward = {"plate": 10, "wire": 10}
+
+[sub_resource type="Resource" id="first_solar"]
+script = ExtResource("2")
+id = "first_solar"
+condition = {"type": "building", "building": "solar", "count": 1}
+reward = {"plate": 15}
+
+[sub_resource type="Resource" id="pipes"]
+script = ExtResource("2")
+id = "pipes"
+condition = {"type": "pipes", "count": 3}
+reward = {"red_pack": 5}
+
+[sub_resource type="Resource" id="upgrade"]
+script = ExtResource("2")
+id = "upgrade"
+condition = {"type": "level", "level": 2, "count": 3}
+reward = {"plate": 20, "wire": 15}
+
+[sub_resource type="Resource" id="tech_rocketry"]
+script = ExtResource("2")
+id = "tech_rocketry"
+condition = {"type": "tech", "tech": "rocketry"}
+reward = {"plate": 20, "wire": 20}
+
+[sub_resource type="Resource" id="land_pebble"]
+script = ExtResource("2")
+id = "land_pebble"
+condition = {"type": "colony", "world": "pebble"}
+reward = {"iron_ore": 60}
+
+[sub_resource type="Resource" id="mine_silica"]
+script = ExtResource("2")
+id = "mine_silica"
+condition = {"type": "mine", "item": "silica", "count": 1}
+reward = {"plate": 20}
+
+[sub_resource type="Resource" id="first_glass"]
+script = ExtResource("2")
+id = "first_glass"
+condition = {"type": "recipe", "recipe": "glass", "count": 1}
+reward = {"wire": 30}
+
+[sub_resource type="Resource" id="tech_electronics"]
+script = ExtResource("2")
+id = "tech_electronics"
+condition = {"type": "tech", "tech": "electronics"}
+reward = {"plate": 30, "wire": 30}
+
+[sub_resource type="Resource" id="green"]
+script = ExtResource("2")
+id = "green"
+condition = {"type": "recipe", "recipe": "green_pack", "count": 1}
+reward = {"motor": 5, "circuit": 5}
+
+[sub_resource type="Resource" id="doctrine1"]
+script = ExtResource("2")
+id = "doctrine1"
+condition = {"type": "doctrine", "count": 1}
+reward = {"green_pack": 5}
+
+[sub_resource type="Resource" id="three_ships"]
+script = ExtResource("2")
+id = "three_ships"
+condition = {"type": "ships", "count": 3}
+reward = {"plate": 60}
+
+[sub_resource type="Resource" id="new_world"]
+script = ExtResource("2")
+id = "new_world"
+condition = {"type": "colonies", "count": 3}
+reward = {"motor": 10, "circuit": 10}
+
+[sub_resource type="Resource" id="tech_metallurgy"]
+script = ExtResource("2")
+id = "tech_metallurgy"
+condition = {"type": "tech", "tech": "metallurgy"}
+reward = {"motor": 15, "circuit": 15}
+
+[sub_resource type="Resource" id="four_worlds"]
+script = ExtResource("2")
+id = "four_worlds"
+condition = {"type": "colonies", "count": 4}
+reward = {"motor": 20, "circuit": 20}
+
+[sub_resource type="Resource" id="alloy"]
+script = ExtResource("2")
+id = "alloy"
+condition = {"type": "recipe", "recipe": "alloy", "count": 1}
+reward = {"plate": 200}
+
+[sub_resource type="Resource" id="blue"]
+script = ExtResource("2")
+id = "blue"
+condition = {"type": "recipe", "recipe": "blue_pack", "count": 1}
+reward = {"alloy": 20}
+
+[sub_resource type="Resource" id="belt"]
+script = ExtResource("2")
+id = "belt"
+condition = {"type": "colonies", "count": 5}
+reward = {"alloy": 40}
+
+[sub_resource type="Resource" id="tech_computing"]
+script = ExtResource("2")
+id = "tech_computing"
+condition = {"type": "tech", "tech": "computing"}
+reward = {"circuit": 60}
+
+[sub_resource type="Resource" id="violet"]
+script = ExtResource("2")
+id = "violet"
+condition = {"type": "recipe", "recipe": "violet_pack", "count": 1}
+reward = {"core": 10, "frame": 5}
+
+[sub_resource type="Resource" id="tech_deep"]
+script = ExtResource("2")
+id = "tech_deep"
+condition = {"type": "tech", "tech": "deep_space"}
+reward = {"alloy": 100}
+
+[sub_resource type="Resource" id="goliath"]
+script = ExtResource("2")
+id = "goliath"
+condition = {"type": "colony", "world": "goliath"}
+reward = {"core": 20}
+
+[sub_resource type="Resource" id="reactor"]
+script = ExtResource("2")
+id = "reactor"
+condition = {"type": "building", "building": "reactor", "count": 1}
+reward = {"alloy": 200}
+
+[sub_resource type="Resource" id="gold"]
+script = ExtResource("2")
+id = "gold"
+condition = {"type": "recipe", "recipe": "gold_pack", "count": 1}
+reward = {"cell": 10, "sail": 20}
+
+[sub_resource type="Resource" id="launcher"]
+script = ExtResource("2")
+id = "launcher"
+condition = {"type": "building", "building": "launcher", "count": 1}
+reward = {"sail": 60, "frame": 20}
+
+[sub_resource type="Resource" id="panel1"]
+script = ExtResource("2")
+id = "panel1"
+condition = {"type": "dyson", "count": 1}
+reward = {"core": 60}
+
+[sub_resource type="Resource" id="panel4"]
+script = ExtResource("2")
+id = "panel4"
+condition = {"type": "dyson", "count": 4}
+reward = {"frame": 60}
+
+[sub_resource type="Resource" id="panel12"]
+script = ExtResource("2")
+id = "panel12"
+condition = {"type": "dyson", "count": 12}
+reward = {"sail": 300}
+
+[sub_resource type="Resource" id="panel22"]
+script = ExtResource("2")
+id = "panel22"
+condition = {"type": "dyson", "count": 22}
+reward = {"sail": 600, "frame": 200}
+
+[sub_resource type="Resource" id="sphere"]
+script = ExtResource("2")
+id = "sphere"
+condition = {"type": "dyson", "count": 32}
+reward = {}
+
+[resource]
+script = ExtResource("1")
+entries = [SubResource("first_miner"), SubResource("second_miner"), SubResource("copper"), SubResource("first_plate"), SubResource("first_wire"), SubResource("first_pack"), SubResource("first_lab"), SubResource("tech_solar"), SubResource("first_solar"), SubResource("pipes"), SubResource("upgrade"), SubResource("tech_rocketry"), SubResource("land_pebble"), SubResource("mine_silica"), SubResource("first_glass"), SubResource("tech_electronics"), SubResource("green"), SubResource("doctrine1"), SubResource("three_ships"), SubResource("new_world"), SubResource("tech_metallurgy"), SubResource("four_worlds"), SubResource("alloy"), SubResource("blue"), SubResource("belt"), SubResource("tech_computing"), SubResource("violet"), SubResource("tech_deep"), SubResource("goliath"), SubResource("reactor"), SubResource("gold"), SubResource("launcher"), SubResource("panel1"), SubResource("panel4"), SubResource("panel12"), SubResource("panel22"), SubResource("sphere")]

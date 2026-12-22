@@ -6,7 +6,8 @@ extends RefCounted
 ## An intention is a Dictionary with "do" and what it needs:
 ##   tap{world,slot}  build{world,building,recipe,item}  upgrade{world,slot}
 ##   recipe{world,slot,recipe}  clear{world,slot}  move{world,from,to}
-##   research{tech}  colonize{world}  lane{from,to}  ship{link}  doctrine{}
+##   research{tech}  colonize{world}  lane{from,to}  ship{link}  recall{link}
+##   doctrine{}
 ## Empty means: nothing to do but watch.
 
 const LIMIT_INPUT := 1
@@ -71,7 +72,8 @@ func advise() -> Dictionary:
 func _for_blueprints() -> Dictionary:
 	for entry in sim.queue.entries:
 		for item: int in entry.cost:
-			if entry.missing(item) > 0.5:
+			# Digging by hand only helps while machines are slow.
+			if entry.missing(item) > 0.5 and _made_everywhere(item) < 1.0:
 				var vein := _bare_vein(Sim.HOME, item)
 				if vein >= 0:
 					return {"do": "tap", "world": Sim.HOME, "slot": vein}
@@ -247,12 +249,28 @@ func _need(item: int, world: int, new_machine: bool = false) -> Dictionary:
 				return deeper
 		LIMIT_OUTPUT:
 			# Plenty there, too little here: the way between them is too thin.
-			var link := _busiest_link()
-			return {"do": "ship", "link": link} if best_world != world and link >= 0 else {}
+			return _more_ships() if best_world != world else {}
 	var position := sim.worlds[best_world].slots.find(best)
 	if not sim.upgrade_cost(best_world, position).is_empty():
 		return {"do": "upgrade", "world": best_world, "slot": position}
 	return _start_making(item)
+
+
+## A ship for the busiest lane; one that idles elsewhere is cheaper than a new one.
+func _more_ships() -> Dictionary:
+	var busiest := -1
+	var laziest := -1
+	var fleet := sim.fleet
+	for i in fleet.links.size():
+		if busiest < 0 or fleet.links[i].backlog > fleet.links[busiest].backlog:
+			busiest = i
+		if fleet.ships_on(i) >= 3 and fleet.links[i].fill < 0.3 and (laziest < 0 or fleet.links[i].fill < fleet.links[laziest].fill):
+			laziest = i
+	if busiest < 0 or fleet.links[busiest].backlog < 1.0:
+		return {}
+	if laziest >= 0 and laziest != busiest and fleet.idle_ships() == 0:
+		return {"do": "recall", "link": laziest}
+	return {"do": "ship", "link": busiest}
 
 
 func _start_making(item: int) -> Dictionary:
@@ -386,10 +404,3 @@ func _connected(from: int, to: int) -> bool:
 					frontier.append(next)
 	return false
 
-
-func _busiest_link() -> int:
-	var best := -1
-	for i in sim.fleet.links.size():
-		if best < 0 or sim.fleet.links[i].backlog > sim.fleet.links[best].backlog:
-			best = i
-	return best

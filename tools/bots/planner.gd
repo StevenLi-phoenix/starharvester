@@ -48,8 +48,20 @@ func wait_for(cost: Dictionary) -> float:
 			lacking += entry.missing(item)
 		if lacking > 0.0:
 			var rate := sim.economy.made[sim.economy.cell(Sim.HOME, item)] + _arriving(item)
+			# Machines that rest because the store is full will start again.
+			if sim.economy.home_stock(item) > sim.economy.capacity(Sim.HOME) * 0.9:
+				rate = maxf(rate, potential(item))
 			longest = maxf(longest, lacking / maxf(rate, 0.001))
 	return longest
+
+
+func potential(item: int) -> float:
+	var total := 0.0
+	for world in sim.worlds:
+		for slot in world.slots:
+			if sim.economy.product_of(slot) == item:
+				total += sim.economy.nominal_rate(world.index, slot) * (1.0 if slot.building == "miner" else float(db.recipe(slot.recipe).output_items[item]))
+	return total * 0.5
 
 
 func _arriving(item: int) -> float:

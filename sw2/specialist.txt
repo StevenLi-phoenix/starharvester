@@ -1,0 +1,8 @@
+== normal seed 1: FINISHED at 1:58:45, 864 actions, 3214 ms
+== normal seed 2: FINISHED at 2:04:05, 930 actions, 2741 ms
+== normal seed 3: FINISHED at 1:51:25, 841 actions, 2714 ms
+== normal seed 4: FINISHED at 2:36:40, 1087 actions, 4758 ms
+== normal seed 5: FINISHED at 2:03:29, 885 actions, 3716 ms
+== normal seed 6: FINISHED at 2:36:28, 896 actions, 3970 ms
+== normal seed 7: FINISHED at 1:59:26, 753 actions, 4500 ms
+== normal seed 8: FINISHED at 1:58:55, 851 actions, 4121 ms

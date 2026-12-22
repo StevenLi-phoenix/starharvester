@@ -238,7 +238,7 @@ func _update_bubble(delta: float) -> void:
 		_starved_for += delta
 	else:
 		_starved_for = 0.0
-	var show := _starved_for > (6.0 if kind == "full" else 1.2) and not dragged
+	var show := _starved_for > (6.0 if kind == "full" else 1.2) and not dragged and not session.scenery
 	if show:
 		_bubble_kind = kind
 		_bubble_item = item

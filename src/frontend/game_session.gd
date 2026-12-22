@@ -11,6 +11,8 @@ var sim: Sim
 var store: SaveStore
 var paused: bool = false
 ## True while a menu that hides the game is open.
+## The system only serves as a backdrop: no hints, no counters.
+var scenery: bool = false
 var held: bool = true
 var saving_enabled: bool = true
 

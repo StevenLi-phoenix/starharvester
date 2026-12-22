@@ -83,7 +83,7 @@ func play(style: String, seed_value: int) -> Dictionary:
 	report["doctrines"] = sim.doctrines.duplicate()
 	report["wall_ms"] = Time.get_ticks_msec() - started
 	report["state"] = describe(sim)
-	bot.plan.sim = null
+	bot.release()
 	sim.dispose()
 	return report
 

@@ -3,6 +3,7 @@ extends Control
 ## Three cards, keep one. Permanent, so each gets a big picture and one line.
 
 signal closed
+signal chosen(id: String)
 
 var session: GameSession
 var _row: HBoxContainer
@@ -51,7 +52,8 @@ func _card(def: DoctrineDef) -> Control:
 	card.chosen.connect(func() -> void:
 		if session.sim.choose_doctrine(def.id):
 			Sfx.play("doctrine")
-			close())
+			close()
+			chosen.emit(def.id))
 	return card
 
 

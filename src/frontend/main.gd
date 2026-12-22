@@ -108,6 +108,9 @@ func _build_ui() -> void:
 	hud.chart_requested.connect(chart.toggle)
 	hud.doctrine_requested.connect(picker.open)
 	chart.doctrine_requested.connect(picker.open)
+	picker.chosen.connect(func(id: String) -> void:
+		toasts.show_banner(Art.tex(Art.DOCTRINE_ICONS[id]), tr("DOCTRINE_" + id), Art.GOLD_LIGHT)
+		space.celebrate())
 	hud.settings_requested.connect(func() -> void: settings.open(true))
 	title.continue_requested.connect(continue_game)
 	title.new_requested.connect(new_game)
@@ -140,7 +143,7 @@ func _connect_sim(sim: Sim) -> void:
 		if panels < sim.dyson.total_panels():
 			Sfx.play("panel", pow(2.0, [0, 2, 4, 7, 9][panels % 5] / 12.0))
 		if sim.db.doctrines.any(func(def: DoctrineDef) -> bool: return def.unlocked_by == "" and def.unlocked_panels == panels):
-			toasts.show_banner(Art.tex("ui/star"), tr("DOCTRINE_PICK"), Art.GOLD_LIGHT))
+			toasts.show_banner(Art.tex("ui/ways"), tr("DOCTRINE_PICK"), Art.GOLD_LIGHT))
 	sim.ring_closed.connect(func(rings: int) -> void:
 		if time_lapse.visible:
 			return

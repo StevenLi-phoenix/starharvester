@@ -208,7 +208,7 @@ TECHS = {
 ENDLESS = {
     "endless_industry": (E5, 100, ["launcher"], [mul("rate.all", 1.1)], (5, 14), "无尽工业", "Endless industry"),
     "endless_fleet": (E5, 100, ["engines2"], [mul("ship.capacity", 1.15)], (8, 14), "无尽舰队", "Endless fleet"),
-    "endless_light": (E5, 100, ["beaming"], [mul("dyson.power", 1.15)], (6, 14), "无尽星光", "Endless light"),
+    "endless_light": (E5, 100, ["beaming"], [mul("dyson.power", 1.15)], (6.5, 14), "无尽星光", "Endless light"),
 }
 
 # --- doctrines: six picks, one of three each ----------------------------------
@@ -246,7 +246,7 @@ GOALS = [
     ("first_miner", {"type": "building", "building": "miner", "count": 1}, {}),
     ("second_miner", {"type": "building", "building": "miner", "count": 2}, {"iron_ore": 10}),
     ("copper", {"type": "mine", "item": "copper_ore", "count": 1}, {"iron_ore": 15}),
-    ("first_plate", {"type": "recipe", "recipe": "plate", "count": 1}, {"copper_ore": 15}),
+    ("first_plate", {"type": "recipe", "recipe": "plate", "count": 1}, {"iron_ore": 25}),
     ("first_wire", {"type": "recipe", "recipe": "wire", "count": 1}, {"plate": 5}),
     ("first_pack", {"type": "recipe", "recipe": "red_pack", "count": 1}, {"plate": 10, "wire": 5}),
     ("first_lab", {"type": "building", "building": "lab", "count": 1}, {"red_pack": 3}),
@@ -331,6 +331,7 @@ BALANCE = dict(
     dyson_base_parts=20.0,
     dyson_growth=1.06,
     dyson_power=15.0,           # supply added to every world per panel
+    beam_rate=0.10,             # output per 100 of beamed power that nobody uses
     ring_rate=0.03,             # output added by every ring round the closed sphere
     endless_growth=1.35,
     offline_limit=43200.0,

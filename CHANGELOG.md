@@ -18,8 +18,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - Pointing at a stock shows on which worlds the rest of it lies; holding the button on a vein keeps digging
 
 ### Changed
+- Buttons that cannot be paid for yet look like a blueprint filling up, not like something switched off: clicking always works
+- Power from the sphere that a world does not need drives its machines harder, up to 10 % per 100 units; the name plate shows it
+- Home also ships what it hoards to worlds that need it and cannot make it
+- Records pay one surge charge and no goods, which only clogged the stores
+- The first plate pays the ore for the second furnace
+- The time left for a panel follows the average pace of the launchers and stands still while paused
+- The sphere's button shows the system from further away, clear of the buttons
 - Endless research opens with the launcher and costs half as much; idle labs no longer hoard packs
 - The hand weighs price against gain: no upgrade or ship that takes minutes to pay for, no clearing of a machine others lean on, and it gives up a blueprint that would take ages
+- Light presses through the seams of the sphere as it closes; a closed panel, a ring or a chosen doctrine sends a wave through the system
+- Worlds nobody has reached are dark planets instead of flat discs; from afar only surges carry a label
+- Doctrines, records and panels have pictures of their own; a record says what it counts
+- The beams of the ending leave the shell, and its clock stands still
 - Surge and alignment buttons moved to the right edge, off the planets; price tags fill up with what is in stock
 - The hand stays with one hint until the player acts; output shown in a machine's menu is averaged over a few seconds
 - Small planets are drawn smoothly; the comet has a proper head and tails; removing a grown machine asks first
@@ -38,6 +49,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - The finale clears the sky of instruments and frames the star with every settled world
 
 ### Fixed
+- Recipes no longer cover each other on the faces of small worlds
 - Someone who fills every slot early, or who only follows the hand, can no longer get stuck short of the ending
 - Two quick clicks on "New system" no longer put a finished game out of reach
 - Goods left on a world that no longer makes or uses them are shipped to where they are wanted

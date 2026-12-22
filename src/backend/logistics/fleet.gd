@@ -227,7 +227,9 @@ func rebuild(restoring: bool = false) -> void:
 			var cell := sink * item_count + item
 			_target[cell] = maxf(_target[cell], sinks[sink])
 			var sources := producers[item].duplicate()
-			if sources.is_empty():
+			# Gifts, refunds and what passed through pile up at home: they are for
+			# those who cannot make it themselves.
+			if sources.is_empty() or (_build_items.has(item) and not sources.has(sink) and not sources.has(Sim.HOME)):
 				sources.append(Sim.HOME)
 			for source in sources:
 				_mark_route(source, sink, item, next_hop, ship_load, item_count)

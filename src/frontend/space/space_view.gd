@@ -88,13 +88,27 @@ func _rebuild(sim: Sim) -> void:
 	sim.building_changed.connect(func(world: int, slot: int, what: String) -> void: worlds[world].refresh_slot(slot, what))
 	sim.world_changed.connect(func(world: int) -> void: worlds[world].refresh())
 	sim.colony_landed.connect(_on_landed)
-	sim.dyson_panel_closed.connect(func(panels: int) -> void: sun.flash_panel(panels - 1))
-	sim.ring_closed.connect(func(_rings: int) -> void: sun.flash_ring())
+	sim.dyson_panel_closed.connect(func(panels: int) -> void:
+		sun.flash_panel(panels - 1)
+		sun.send_wave(1.0)
+		rig.shake(0.22))
+	sim.ring_closed.connect(func(_rings: int) -> void:
+		sun.flash_ring()
+		sun.send_wave(0.7))
 	sim.meteor_popped.connect(func(world: int, index: int, _loot: Dictionary) -> void: _meteor_fx(world, index, true))
 	sim.meteor_hit.connect(_on_meteor_hit)
 	sim.surge_used.connect(_on_surge)
 	sim.cargo_delivered.connect(_on_cargo)
 	_update_all(0.0)
+
+
+## A golden wave from the star, answered by every settled world.
+func celebrate() -> void:
+	sun.send_wave(1.0)
+	rig.shake(0.25)
+	for view in worlds:
+		if view.state.colonized:
+			view.fx.ring(Vector2.ZERO, view.def.radius, view.def.radius + 150.0, Art.GOLD_LIGHT, 1.1)
 
 
 ## Radius that contains every world the player can reach.
@@ -153,7 +167,7 @@ func world_at(point: Vector2) -> int:
 	var best := -1
 	var best_gap := INF
 	for view in worlds:
-		if not view.visible:
+		if not view.reachable:
 			continue
 		var reach := maxf((view.def.radius + 40.0) * view.scale.x, 34.0 / rig.current_zoom())
 		var gap := view.position.distance_to(point)

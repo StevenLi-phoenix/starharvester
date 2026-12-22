@@ -152,6 +152,52 @@ func test_nobody_stocks_up_for_labs_that_are_done() -> void:
 	sim.dispose()
 
 
+## Rewards and refunds land at home; the way from the makers may lead past it.
+func test_home_sends_what_it_hoards_to_those_who_cannot_make_it() -> void:
+	var sim := Play.rich(100.0)
+	Play.unlock_all(sim)
+	for id: String in ["cinder", "rust"]:
+		var world := sim.db.world(id).index
+		sim.worlds[world].colonized = true
+	var cinder := sim.db.world("cinder").index
+	var rust := sim.db.world("rust").index
+	sim.worlds[rust].slots[1].building = "assembler"
+	sim.worlds[rust].slots[1].recipe = "frame"
+	sim.worlds[rust].slots[1].level = 1
+	sim.worlds[cinder].slots[1].building = "launcher"
+	sim.worlds[cinder].slots[1].recipe = "launch"
+	sim.worlds[cinder].slots[1].level = 1
+	sim.mark_dirty()
+	sim.connect_worlds(rust, cinder)
+	sim.connect_worlds(Sim.HOME, cinder)
+	sim.advance(1.0)
+	var frame := sim.db.item("frame").index
+	assert_array(Array(sim.fleet.items_between(Sim.HOME, cinder))).contains([frame])
+	assert_array(Array(sim.fleet.items_between(rust, cinder))).contains([frame])
+	sim.dispose()
+
+
+func test_spare_beamed_power_drives_machines_harder() -> void:
+	var sim := Play.rich(100.0)
+	Play.unlock_all(sim)
+	sim.build(Sim.HOME, 1, "smelter", "plate")
+	sim.advance(1.0)
+	var plain := sim.economy.static_rate(sim.slot_at(Sim.HOME, 1))
+	assert_float(sim.economy.beam_bonus(Sim.HOME)).is_equal(0.0)
+	sim.dyson.panels = 10
+	sim.mark_dirty()
+	sim.advance(1.0)
+	var bonus := sim.economy.beam_bonus(Sim.HOME)
+	assert_float(bonus).is_equal_approx(sim.db.balance.beam_rate * sim.dyson.power_per_world() / 100.0, 0.001)
+	assert_float(sim.economy.static_rate(sim.slot_at(Sim.HOME, 1))).is_equal_approx(plain * (1.0 + bonus), 0.001)
+	# A hungry world keeps less of it.
+	sim.slot_at(Sim.HOME, 1).level = 80
+	sim.mark_dirty()
+	sim.advance(1.0)
+	assert_float(sim.economy.beam_bonus(Sim.HOME)).is_less(bonus)
+	sim.dispose()
+
+
 func test_records_follow_the_last_goal() -> void:
 	var sim := Play.after(2400.0)
 	sim.goals.current = sim.db.goals.size()

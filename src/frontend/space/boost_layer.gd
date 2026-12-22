@@ -41,7 +41,7 @@ func _draw() -> void:
 		var world := session.sim.worlds[index]
 		var alpha: float = _shown[index]
 		var at := rig.display_position(index)
-		var radius := (world.def.radius + 72.0) * rig.world_scale()
+		var radius := (world.def.radius + lerpf(46.0, 72.0, rig.closeness())) * rig.world_scale()
 		var left := clampf((world.surge_until - session.now_ticks()) * Sim.STEP / session.sim.surge.duration(), 0.0, 1.0)
 		var color := Art.SURGE if left > 0.0 else Art.GOLD_LIGHT
 		var share := left if left > 0.0 else 1.0
@@ -50,6 +50,9 @@ func _draw() -> void:
 		draw_arc(at, radius, -PI * 0.5, tip, 96, Color(color, 0.95 * alpha), (5.0 if left > 0.0 else 3.0) * pixel, true)
 		if left > 0.0:
 			draw_circle(at + Vector2.from_angle(tip) * radius, 6.0 * pixel, Color(Art.CREAM, alpha), true, -1.0, true)
+		# From afar the line and its button already say what an alignment does.
+		if left <= 0.0 and rig.focus < 0:
+			continue
 		# Between two machines, where neither has a word to say.
 		var step := TAU / world.slots.size()
 		var gap := (roundf(PI * 0.25 / step - 0.5) + 0.5) * step - PI * 0.5

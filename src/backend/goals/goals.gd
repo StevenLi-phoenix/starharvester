@@ -7,8 +7,6 @@ extends RefCounted
 const RECORD_STEP := 1.5
 const RECORD_AGAIN := 1.1
 const RECORD_FLOOR := 30.0
-## Seconds of the item's flow paid out for a record.
-const RECORD_REWARD := 60.0
 
 var sim: Sim
 var current: int = 0
@@ -47,12 +45,11 @@ func _process_record() -> void:
 	elif is_met(record.condition):
 		var beaten := record
 		var item := sim.db.item(beaten.condition["item"]).index
-		var reward := {item: roundf(sim.economy.flow[item] * RECORD_REWARD)}
-		sim.economy.refund(item, reward[item])
+		# Goods would only clog the line that has just broken the record.
 		sim.surge.grant(1)
 		records[beaten.condition["item"]] = beaten.condition["count"]
 		_next_record(item)
-		sim.goal_completed.emit(beaten, reward)
+		sim.goal_completed.emit(beaten, {})
 
 
 ## The records go round everything that is made for its own sake.

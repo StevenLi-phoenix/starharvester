@@ -5,6 +5,8 @@ extends Node2D
 const EXTENT := 1.7
 ## An unsettled world shows this much of its colours.
 const HINT := 0.5
+## One nobody can reach yet.
+const RUMOUR := 0.34
 
 var session: GameSession
 var index: int
@@ -19,6 +21,7 @@ var _material: ShaderMaterial
 var _roots: WorldRoots
 var _ground: WorldGround
 var _reveal: float = 0.0
+var reachable: bool = false
 ## Slot whose ghost building is previewed by the menu.
 var preview_slot: int = -1
 var preview_building: String = ""
@@ -44,7 +47,7 @@ func setup(p_session: GameSession, p_index: int, p_rig: CameraRig) -> void:
 	_ground.view = self
 	add_child(_ground)
 	fx = FxLayer.new()
-	_reveal = 1.0 if state.colonized else HINT
+	_reveal = 1.0 if state.colonized else HINT if session.sim.is_world_unlocked(def.id) else RUMOUR
 	_sync_slots()
 	add_child(fx)
 
@@ -106,10 +109,12 @@ func update(delta: float) -> void:
 	var back := rig.closeness() if rig.focus >= 0 and rig.focus != index else 0.0
 	modulate = Color.WHITE.lerp(Color(0.34, 0.37, 0.56), back)
 	var unlocked := session.sim.is_world_unlocked(def.id)
-	visible = state.colonized or unlocked
+	reachable = state.colonized or unlocked
+	visible = reachable or def.parent == ""
 	if not visible:
 		return
-	_reveal = move_toward(_reveal, 1.0 if state.colonized else HINT, delta * 0.8)
+	_ground.visible = reachable
+	_reveal = move_toward(_reveal, 1.0 if state.colonized else HINT if unlocked else RUMOUR, delta * 0.8)
 	_material.set_shader_parameter("light", sun)
 	_material.set_shader_parameter("reveal", _reveal)
 	_material.set_shader_parameter("flare", 1.0 if session.sim.events.sunlight() > 1.0 else 0.0)

@@ -29,6 +29,7 @@ extends Resource
 @export var dyson_base_parts: float = 20.0
 @export var dyson_growth: float = 1.06
 @export var dyson_power: float = 15.0
+@export var beam_rate: float = 0.10
 @export var ring_rate: float = 0.03
 @export var endless_growth: float = 1.35
 @export var offline_limit: float = 43200.0

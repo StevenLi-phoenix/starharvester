@@ -68,14 +68,14 @@ func think() -> void:
 		last_action = sim.time()
 
 
-## All blueprints wait, and for a good while nothing has come in for them.
+## Something is on order, and for a good while nothing has come in for it.
 func _is_stuck() -> bool:
 	var missing := 0.0
 	for entry in sim.queue.entries:
 		for item: int in entry.cost:
 			missing += entry.missing(item)
-	if not sim.queue.is_full() or missing < _missing - 1.0:
-		_missing = missing if sim.queue.is_full() else INF
+	if sim.queue.entries.is_empty() or absf(missing - _missing) > 1.0:
+		_missing = missing
 		_moving_at = sim.time()
 	return sim.time() - _moving_at > 90.0
 

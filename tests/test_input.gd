@@ -436,8 +436,12 @@ func test_the_goal_button_calls_the_hand() -> void:
 func test_the_title_shows_a_finished_sphere_as_its_own() -> void:
 	var sim := Play.after(900.0)
 	sim.dyson.panels = sim.dyson.total_panels()
+	sim.goals.current = sim.db.goals.size()
 	sim.advance(1.0)
+	sim.voyages.cargo = {sim.db.item("circuit").index: 100.0}
 	await _play(sim)
+	await _frames(5)
+	assert_bool(main.hud._hold.visible).is_true()
 	main.session.saving_enabled = true
 	main.session.save()
 	main.show_title()

@@ -6,16 +6,16 @@ extends Node2D
 
 const FLIGHT := 2.8
 const FLARE := 1.6
-## Per constellation: where it hangs (share of the screen), its size in pixels,
-## its stars inside that box and the lines between them.
+## Per constellation: where it hangs (share of the screen, beside a planet seen up
+## close), its size in pixels, its stars inside that box and the lines between them.
 const FIGURES := [
-	{"at": Vector2(0.105, 0.135), "size": Vector2(330, 260),
+	{"at": Vector2(0.085, 0.135), "size": Vector2(330, 260),
 		"stars": [Vector2(0.98, 0.98), Vector2(0.72, 0.70), Vector2(0.86, 0.30), Vector2(0.50, 0.04), Vector2(0.05, 0.22)],
 		"lines": [[0, 1], [1, 2], [2, 3], [3, 4]]},
-	{"at": Vector2(0.700, 0.130), "size": Vector2(300, 260),
+	{"at": Vector2(0.718, 0.130), "size": Vector2(300, 260),
 		"stars": [Vector2(0.08, 0.92), Vector2(0.22, 0.44), Vector2(0.62, 0.05), Vector2(0.98, 0.22), Vector2(0.84, 0.64), Vector2(0.46, 0.80)],
 		"lines": [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [1, 5]]},
-	{"at": Vector2(0.200, 0.640), "size": Vector2(300, 270),
+	{"at": Vector2(0.085, 0.600), "size": Vector2(300, 270),
 		"stars": [Vector2(0.02, 0.98), Vector2(0.24, 0.72), Vector2(0.18, 0.36), Vector2(0.52, 0.66), Vector2(0.50, 0.28), Vector2(0.80, 0.42), Vector2(0.94, 0.04)],
 		"lines": [[0, 1], [1, 2], [1, 3], [1, 4], [4, 5], [4, 6], [5, 6]]},
 ]

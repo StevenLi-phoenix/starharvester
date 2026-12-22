@@ -178,7 +178,8 @@ func show_title() -> void:
 
 
 func _frame_title() -> void:
-	space.rig.system_zoom = 0.9
+	# Rings need room below the words.
+	space.rig.system_zoom = 0.9 if session.sim.dyson.rings == 0 else 0.72
 	space.rig.center_system(Vector2(0, -90))
 
 

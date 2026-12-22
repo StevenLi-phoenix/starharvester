@@ -425,7 +425,7 @@ static func _apply_tech_icon(button: Medallion, icons: Array) -> void:
 func _update_goal(sim: Sim) -> void:
 	var goal := sim.goals.active()
 	_goal.visible = goal != null
-	_hold.voyages = sim.voyages
+	_hold.session = session
 	_hold.visible = goal != null and goal.condition["type"] == "voyage"
 	if goal == null:
 		return

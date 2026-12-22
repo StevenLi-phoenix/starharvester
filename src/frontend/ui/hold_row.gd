@@ -5,7 +5,7 @@ extends Control
 
 const SEAT := 48.0
 
-var voyages: Voyages
+var session: GameSession
 var _hover: float = 0.0
 
 
@@ -15,15 +15,17 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible or voyages == null:
+	if not visible:
 		return
 	_hover = move_toward(_hover, 1.0 if Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()) else 0.0, delta * 8.0)
 	queue_redraw()
 
 
 func _draw() -> void:
-	if voyages == null or voyages.cargo.is_empty():
+	# Asked for every time: leaving for the title throws the old game away.
+	if session == null or session.sim == null or session.sim.voyages.cargo.is_empty():
 		return
+	var voyages := session.sim.voyages
 	var font := UiTheme.numbers
 	var left := (size.x - SEAT * voyages.cargo.size()) * 0.5
 	var i := 0

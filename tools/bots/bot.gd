@@ -135,6 +135,7 @@ func db_item(index: int) -> String:
 
 
 func _catch_events() -> void:
+	sim.launch_seed()
 	var chance := {"novice": 0.25, "normal": 0.6, "expert": 1.0}[style] as float
 	if not sim.events.comet.is_empty() and rng.randf() < chance:
 		sim.catch_comet()

@@ -43,7 +43,7 @@ func setup(p_session: GameSession, p_space: SpaceView, p_dial: Dial, p_hud: Hud,
 	session.sim_changed.connect(func(sim: Sim) -> void:
 		_advisor = Advisor.new(sim)
 		for order: Signal in [sim.building_changed, sim.blueprint_added, sim.blueprint_removed, sim.links_changed, sim.ship_added,
-				sim.research_changed, sim.doctrine_chosen, sim.goal_completed, sim.colony_launched, sim.colony_landed]:
+				sim.research_changed, sim.doctrine_chosen, sim.goal_completed, sim.seed_launched, sim.colony_launched, sim.colony_landed]:
 			order.connect(func(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void: _held = INF)
 		_intention = {}
 		_target = {}
@@ -120,6 +120,8 @@ func _show(intention: Dictionary) -> Dictionary:
 			return _control(hud._research)
 		"doctrine":
 			return _control(hud._doctrine)
+		"launch":
+			return _control(hud._goal)
 		"colonize":
 			var world: int = intention["world"]
 			if space.rig.focus != world:

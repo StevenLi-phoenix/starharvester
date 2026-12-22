@@ -184,6 +184,8 @@ func _on_surge() -> void:
 
 
 func _on_goal() -> void:
+	if session.sim.goals.active().condition["type"] == "voyage" and session.sim.launch_seed():
+		return
 	guide_to_goal.emit()
 
 
@@ -484,6 +486,14 @@ func _update_goal(sim: Sim) -> void:
 	if condition["type"] == "voyage" and sim.voyages.launched > 0:
 		_goal.badge = str(sim.voyages.launched)
 	_goal.badge_color = Art.TEAL
+	# A loaded ship asks to be sent.
+	var ready: bool = condition["type"] == "voyage" and sim.voyages.is_ready()
+	if ready and not _goal.calling:
+		Sfx.play("goal")
+		_goal.celebrate()
+	_goal.calling = ready
+	if ready:
+		_goal.caption = tr("LAUNCH_SEED")
 
 
 ## As few words as will do: usually just the thing itself.

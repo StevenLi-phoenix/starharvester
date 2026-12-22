@@ -5,7 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
-- Seed ships after the ending: each takes three kinds of goods from the home store, leaves for another star and lights it; eighteen stars make three constellations
+- Seed ships after the ending: each takes three kinds of goods from the home store, waits to be launched and lights another star; eighteen stars make three constellations
+- Coming back counts the faces, rings and technologies finished in the meantime, not only goods
 - Holding the upgrade button goes on upgrading while it can be paid for; U upgrades the machine under the mouse
 - Worlds away from home list what lies there and how it changes; the strip on top says it counts the home world
 - A launch and every blueprint show what they still lack; machines at the level cap name the technology that lifts it

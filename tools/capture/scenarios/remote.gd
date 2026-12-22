@@ -5,6 +5,7 @@ extends CaptureScenario
 ##   click X Y | right X Y | hold X Y SECONDS | drag X1 Y1 X2 Y2 | move X Y
 ##   scroll X Y STEPS | key NAME | wait SECONDS | shot NAME | load STATE | quit
 ##
+##   away SECONDS   as if the game had been closed for so long
 ##   sky comet|meteors|flare   brings one on right away
 ##   film NAME SECONDS   twelve pictures spread over that time, in <out>/NAME/
 ##
@@ -87,6 +88,8 @@ func _obey(words: PackedStringArray) -> void:
 			if stage.load_state(words[1]):
 				stage.main.session.saving_enabled = true
 			await stage.wait(1.0)
+		"away":
+			stage.main.time_lapse.run(float(words[1]))
 		"sky":
 			var events := stage.main.session.sim.events
 			var now := stage.main.session.sim.tick

@@ -437,6 +437,10 @@ func use_surge(world: int) -> bool:
 	return true
 
 
+func launch_seed() -> bool:
+	return voyages.launch()
+
+
 func catch_comet() -> bool:
 	return events.catch_comet()
 

@@ -258,6 +258,10 @@ func test_a_seed_ship_loads_from_full_stores_and_leaves() -> void:
 		sim.economy.refund(circuit, 20.0)
 		sim.economy.refund(motor, 20.0)
 		sim.advance(1.0)
+		if i < 100:
+			assert_int(sim.voyages.launched).is_equal(0)
+		else:
+			sim.launch_seed()
 	assert_array(sim.voyages.cargo.keys()).is_equal([circuit, motor])
 	assert_array(sent).contains([1])
 	assert_int(sim.voyages.launched).is_equal(sent.size())

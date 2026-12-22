@@ -587,6 +587,10 @@
 		"zh": "种子船",
 		"en": "Seed ship"
 	},
+	"LAUNCH_SEED": {
+		"zh": "发射",
+		"en": "Launch"
+	},
 	"STAR_LIT": {
 		"zh": "点亮第 %d 颗星",
 		"en": "Star %d lit"

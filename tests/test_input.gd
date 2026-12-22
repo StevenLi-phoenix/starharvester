@@ -433,6 +433,26 @@ func test_the_goal_button_calls_the_hand() -> void:
 	assert_dict(main.guide._target).is_not_empty()
 
 
+func test_a_loaded_seed_ship_leaves_when_it_is_told_to() -> void:
+	var sim := Play.after(900.0)
+	sim.dyson.panels = sim.dyson.total_panels()
+	sim.goals.current = sim.db.goals.size()
+	sim.advance(1.0)
+	var circuit := sim.db.item("circuit").index
+	sim.voyages.cargo = {circuit: 100.0}
+	sim.voyages.loaded = {circuit: 99.0}
+	await _play(sim)
+	await _click(_middle(main.hud._goal))
+	assert_int(sim.voyages.launched).override_failure_message("the hold is not full").is_equal(0)
+	sim.voyages.loaded = {circuit: 100.0}
+	await _frames(5)
+	assert_bool(main.hud._goal.calling).is_true()
+	assert_int(sim.voyages.launched).is_equal(0)
+	await _click(_middle(main.hud._goal))
+	assert_int(sim.voyages.launched).is_equal(1)
+	assert_bool(main.hud._goal.calling).is_false()
+
+
 func test_the_title_shows_a_finished_sphere_as_its_own() -> void:
 	var sim := Play.after(900.0)
 	sim.dyson.panels = sim.dyson.total_panels()

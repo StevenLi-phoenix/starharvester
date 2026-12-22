@@ -32,6 +32,7 @@
 	"SURGE": {"zh": "脉冲", "en": "Surge"},
 	"SURGE_AIM": {"zh": "点一颗星球", "en": "Pick a world"},
 	"GOAL_voyage": {"zh": "种子船", "en": "Seed ship"},
+	"LAUNCH_SEED": {"zh": "发射", "en": "Launch"},
 	"STAR_LIT": {"zh": "点亮第 %d 颗星", "en": "Star %d lit"},
 	"CONSTELLATION_0": {"zh": "镰刀座", "en": "The Sickle"},
 	"CONSTELLATION_1": {"zh": "方舟座", "en": "The Ark"},

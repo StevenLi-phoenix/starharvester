@@ -83,6 +83,8 @@ func advise() -> Dictionary:
 		"dyson":
 			return _for_sphere()
 		"voyage":
+			if sim.voyages.is_ready():
+				return {"do": "launch"}
 			var lacking := sim.voyages.scarcest()
 			var found := _need(lacking, Sim.HOME) if lacking >= 0 and sim.economy.home_stock(lacking) < sim.voyages.cargo[lacking] * 0.1 else {}
 			return found if not found.is_empty() else _for_sphere()

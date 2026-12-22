@@ -10,7 +10,9 @@ const SECONDS_ON_SCREEN := 5.0
 var session: GameSession
 var _total: int = 0
 var _before: PackedFloat64Array = []
-var _gains: Dictionary = {}
+## [icon, tint, how many more], what matters most first.
+var _gains: Array[Array] = []
+var _marks_before: PackedInt32Array = []
 var _age: float = 0.0
 var _away: float = 0.0
 var _done: bool = false
@@ -30,7 +32,8 @@ func run(seconds: float) -> void:
 	session.pending = _total
 	_age = 0.0
 	_done = false
-	_gains = {}
+	_gains = []
+	_marks_before = _marks()
 	_before = session.sim.economy.native.get_produced()
 	visible = true
 	session.held = true
@@ -57,9 +60,20 @@ func cancel() -> void:
 	session.pending = 0
 
 
+## Stars lit, faces and rings of the sphere, technologies.
+func _marks() -> PackedInt32Array:
+	var sim := session.sim
+	return [sim.voyages.launched, sim.dyson.panels + sim.dyson.rings, sim.research.completed.values().reduce(func(a: int, b: int) -> int: return a + b, 0)]
+
+
 func _collect() -> void:
 	_done = true
 	_age = 0.0
+	var marks := _marks()
+	var icons := ["ships/seed", "ui/sphere", "ui/chart"]
+	for i in marks.size():
+		if marks[i] > _marks_before[i]:
+			_gains.append([Art.tex(icons[i]), Color.WHITE if i == 0 else Art.GOLD_LIGHT, float(marks[i] - _marks_before[i])])
 	var after: PackedFloat64Array = session.sim.economy.native.get_produced()
 	var totals := {}
 	for c in session.sim.economy.research_cell:
@@ -70,7 +84,7 @@ func _collect() -> void:
 		return session.sim.db.items[a].tier * 1e9 + totals[a] > session.sim.db.items[b].tier * 1e9 + totals[b])
 	for item: int in ranked:
 		if totals[item] >= 1.0 and _gains.size() < 8:
-			_gains[item] = totals[item]
+			_gains.append([Art.item(item), Color.WHITE, totals[item]])
 	Sfx.play("goal")
 
 
@@ -99,13 +113,15 @@ func _draw() -> void:
 		return
 	var i := 0
 	var columns := mini(_gains.size(), 4)
-	for item: int in _gains:
+	for gain in _gains:
 		var show := clampf(_age * 5.0 - i * 0.5, 0.0, 1.0)
 		var row := i / 4
 		var x := center.x + (i % 4 - (columns - 1) * 0.5) * 190.0
 		var y := center.y + row * 118.0
-		draw_texture_rect(Art.item(item), Rect2(x - 32, y - 42, 64, 64), false, Color(1, 1, 1, show))
-		draw_string(UiTheme.numbers, Vector2(x - 80, y + 54), "+" + Art.short_number(_gains[item] * show), HORIZONTAL_ALIGNMENT_CENTER, 160, 27, Color(Art.CREAM, show))
+		var icon: Texture2D = gain[0]
+		var fit := icon.get_size() * 64.0 / maxf(icon.get_width(), icon.get_height())
+		draw_texture_rect(icon, Rect2(Vector2(x, y - 10) - fit * 0.5, fit), false, Color(gain[1], show))
+		draw_string(UiTheme.numbers, Vector2(x - 80, y + 54), "+" + Art.short_number(gain[2] * show), HORIZONTAL_ALIGNMENT_CENTER, 160, 27, Color(Art.CREAM, show))
 		i += 1
 	var pulse := 0.5 + 0.5 * sin(_age * 4.0)
 	draw_circle(Vector2(center.x, size.y - 150), 42 + 4 * pulse, Color(Art.TEAL, 0.25), true, -1.0, true)

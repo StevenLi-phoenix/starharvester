@@ -1,7 +1,7 @@
 class_name Voyages
 extends RefCounted
 ## After the ending: seed ships. Each takes three kinds of goods from the home
-## store, leaves for another star and lights it. The sky fills up star by star,
+## store, waits for the word to go, leaves for another star and lights it. The sky fills up star by star,
 ## and every finished constellation refills the surges.
 
 ## Stars per constellation.
@@ -92,17 +92,23 @@ func process(seconds: float) -> void:
 		var most := minf(cargo[item] - loaded.get(item, 0.0), cargo[item] * seconds / LOADING)
 		# Machines at home keep at least as much as the ship takes.
 		loaded[item] = loaded.get(item, 0.0) + sim.economy.take(Sim.HOME, item, minf(most, sim.economy.home_stock(item) * 0.5))
-	if cargo.keys().all(func(item: int) -> bool: return loaded.get(item, 0.0) >= cargo[item] - 0.001):
-		_launch()
 
 
-func _launch() -> void:
+func is_ready() -> bool:
+	return not cargo.is_empty() and cargo.keys().all(func(item: int) -> bool: return loaded.get(item, 0.0) >= cargo[item] - 0.001)
+
+
+## The ship waits for the player: a sky that fills by itself is nobody's sky.
+func launch() -> bool:
+	if not is_open() or not is_ready():
+		return false
 	launched += 1
 	cargo = {}
 	loaded = {}
 	sim.surge.grant(sim.surge.capacity() if closes_constellation(launched) else 1)
 	_plan()
 	sim.seed_launched.emit(launched)
+	return true
 
 
 ## Was this the last star of a constellation?

@@ -439,8 +439,13 @@ func _describe_machine(state: SlotState) -> void:
 		var made := UiTheme.label("", _font(44), Art.CREAM)
 		made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(made)
+		var steady := [-1.0]
 		_refreshers.append(func() -> void:
 			var share := session.utilization[state.machine] if state.machine >= 0 and state.machine < session.utilization.size() else 0.0
+			# Goods come by the shipload; show the average of a few seconds.
+			if steady[0] >= 0.0 and session.is_running():
+				share = lerpf(steady[0], share, 1.0 - exp(-get_process_delta_time() / 3.0))
+			steady[0] = share
 			made.text = "%s%s" % [Art.rate_text(sim.economy.nominal_rate(world, state) * out * share), tr("PER_MINUTE")]
 			made.add_theme_color_override("font_color", Art.CREAM if share > 0.6 else Art.CORAL))
 	elif state.building == "solar":

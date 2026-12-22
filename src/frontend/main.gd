@@ -4,6 +4,8 @@ extends Node
 
 ## Coming back sooner than this is not worth a time-lapse.
 const AWAY_THRESHOLD := 60.0
+## Seconds after which a game is put aside rather than replaced by a new one.
+const WORTH_KEEPING := 90.0
 const DEMO_PATH := "res://data/title_demo.json"
 
 ## Tools point this somewhere else so they never touch a player's saves.
@@ -105,9 +107,13 @@ func _build_ui() -> void:
 
 	hud.chart_requested.connect(chart.toggle)
 	hud.doctrine_requested.connect(picker.open)
+	chart.doctrine_requested.connect(picker.open)
 	hud.settings_requested.connect(func() -> void: settings.open(true))
 	title.continue_requested.connect(continue_game)
 	title.new_requested.connect(new_game)
+	title.earlier_requested.connect(func(stamp: String) -> void:
+		session.store.take_back(stamp, _stamp())
+		continue_game())
 	title.settings_requested.connect(func() -> void: settings.open(false))
 	title.quit_requested.connect(quit)
 	settings.title_requested.connect(func() -> void:
@@ -132,7 +138,9 @@ func _connect_sim(sim: Sim) -> void:
 	sim.queue_refused.connect(func() -> void: hud.refuse_queue())
 	sim.dyson_panel_closed.connect(func(panels: int) -> void:
 		if panels < sim.dyson.total_panels():
-			Sfx.play("panel", pow(2.0, [0, 2, 4, 7, 9][panels % 5] / 12.0)))
+			Sfx.play("panel", pow(2.0, [0, 2, 4, 7, 9][panels % 5] / 12.0))
+		if sim.db.doctrines.any(func(def: DoctrineDef) -> bool: return def.unlocked_by == "" and def.unlocked_panels == panels):
+			toasts.show_banner(Art.tex("ui/star"), tr("DOCTRINE_PICK"), Art.GOLD_LIGHT))
 	sim.sphere_completed.connect(func() -> void:
 		if not time_lapse.visible:
 			finale.play())
@@ -147,6 +155,8 @@ func show_title() -> void:
 	session.saving_enabled = false
 	_game_ui.visible = false
 	title.can_continue = session.store.exists()
+	title.current = session.store.about()
+	title.earlier = session.store.shelf()
 	title.refresh()
 	title.visible = true
 	space.input_locked = true
@@ -175,14 +185,19 @@ func _demo() -> Sim:
 
 
 func new_game() -> void:
-	if session.store.exists():
-		session.store.archive(Time.get_datetime_string_from_system().replace(":", "-"))
+	# A start that led nowhere is not worth a place on the shelf.
+	if session.store.exists() and session.store.about().get("seconds", INF) > WORTH_KEEPING:
+		session.store.archive(_stamp())
 	_enter(Sim.new(null, randi()))
 	space.rig.system_zoom = space.rig.fit_radius(900.0)
 	space.rig.center_system()
 	get_tree().create_timer(0.7).timeout.connect(func() -> void:
 		if not on_title:
 			space.rig.focus_on(Sim.HOME))
+
+
+func _stamp() -> String:
+	return Time.get_datetime_string_from_system().replace(":", "-")
 
 
 func continue_game() -> void:

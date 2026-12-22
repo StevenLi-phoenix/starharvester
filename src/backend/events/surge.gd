@@ -16,6 +16,11 @@ func capacity() -> int:
 	return int(sim.mods.add("surge.max"))
 
 
+## Seconds one charge lasts.
+func duration() -> float:
+	return sim.db.balance.surge_duration * sim.mods.mul("surge.duration")
+
+
 func grant(amount: int) -> void:
 	charges = mini(charges + amount, capacity())
 

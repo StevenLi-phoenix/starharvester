@@ -5,6 +5,8 @@ extends Control
 ## by clicking the goal.
 
 const THINK_EVERY := 0.25
+## A hint stays put this long unless the player gives an order.
+const HOLD := 14.0
 
 var session: GameSession
 var space: SpaceView
@@ -16,6 +18,7 @@ var lanes: LanePanel
 var _advisor: Advisor
 var _intention: Dictionary = {}
 var _since_thought: float = 0.0
+var _held: float = INF
 var _still: float = 0.0
 var _alpha: float = 0.0
 var _progress_key: String = ""
@@ -39,6 +42,9 @@ func setup(p_session: GameSession, p_space: SpaceView, p_dial: Dial, p_hud: Hud,
 		_since_thought = INF)
 	session.sim_changed.connect(func(sim: Sim) -> void:
 		_advisor = Advisor.new(sim)
+		for order: Signal in [sim.building_changed, sim.blueprint_added, sim.blueprint_removed, sim.links_changed, sim.ship_added,
+				sim.research_changed, sim.doctrine_chosen, sim.goal_completed, sim.colony_launched, sim.colony_landed]:
+			order.connect(func(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void: _held = INF)
 		_intention = {}
 		_target = {}
 		_summoned = 0.0
@@ -71,11 +77,12 @@ func _process(delta: float) -> void:
 		_still = 0.0
 	_still += delta
 	_summoned = maxf(0.0, _summoned - delta)
+	_held += delta
 	_since_thought += delta
 	if _still > minf(_patience(), 9.0) or _summoned > 0.0:
 		if _since_thought > THINK_EVERY:
 			_since_thought = 0.0
-			_intention = _advisor.advise()
+			_reconsider(_advisor.advise())
 	if _still > _patience() or _summoned > 0.0:
 		_target = _show(_intention)
 	else:
@@ -84,6 +91,15 @@ func _process(delta: float) -> void:
 	if not _target.is_empty():
 		_shown_at = _target["at"] if _alpha < 0.2 else _shown_at.lerp(_target["at"], 1.0 - exp(-delta * 9.0))
 	queue_redraw()
+
+
+## Bottlenecks shift every moment; a hand that follows them all points nowhere.
+func _reconsider(advice: Dictionary) -> void:
+	if _held < HOLD and not _intention.is_empty() and _intention["do"] != "tap":
+		return
+	if advice != _intention:
+		_held = 0.0
+	_intention = advice
 
 
 # --- from intention to a place on the screen ------------------------------------

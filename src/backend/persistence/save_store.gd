@@ -2,6 +2,7 @@ class_name SaveStore
 extends RefCounted
 ## Save files on disk: a checksummed envelope, written to a temporary file and
 ## renamed into place, with the previous two generations kept as fallbacks.
+## Starting over puts the old system on a shelf, from where it can be taken back.
 
 const GENERATIONS := 3
 
@@ -26,7 +27,7 @@ func exists() -> bool:
 
 func save(sim: Sim, now_unix: float) -> Error:
 	var body := JSON.stringify(SaveCodec.encode(sim), "", true, true)
-	var envelope := JSON.stringify({"saved_at": now_unix, "checksum": body.sha256_text(), "body": body}, "", true, true)
+	var envelope := JSON.stringify({"saved_at": now_unix, "about": _about(sim), "checksum": body.sha256_text(), "body": body}, "", true, true)
 	var temporary := directory + "/save.tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
@@ -41,6 +42,29 @@ func save(sim: Sim, now_unix: float) -> Error:
 			if moved != OK:
 				return moved
 	return DirAccess.rename_absolute(temporary, path(0))
+
+
+## What a menu can tell about a game without loading it.
+static func _about(sim: Sim) -> Dictionary:
+	return {"seconds": sim.time(), "panels": sim.dyson.panels, "worlds": sim.colony_count()}
+
+
+func about(file_path: String = path()) -> Dictionary:
+	if not FileAccess.file_exists(file_path):
+		return {}
+	var envelope: Variant = _parse(FileAccess.get_file_as_string(file_path))
+	if not envelope is Dictionary:
+		return {}
+	if envelope.get("about") is Dictionary and envelope["about"].has_all(["seconds", "panels", "worlds"]):
+		return SaveCodec.ints(envelope["about"], ["panels", "worlds"])
+	# Saved before menus told anything.
+	var data: Variant = _parse(str(envelope.get("body", "")))
+	if not data is Dictionary or not data.has_all(["tick", "dyson", "worlds"]):
+		return {}
+	var settled := 0
+	for world: Variant in data["worlds"].values() if data["worlds"] is Dictionary else data["worlds"]:
+		settled += 1 if world is Dictionary and world.get("colonized", false) else 0
+	return {"seconds": float(data["tick"]) * Sim.STEP, "panels": int(data["dyson"]["panels"]), "worlds": settled}
 
 
 ## Newest readable save: {sim, saved_at, generation}, or {} when there is none.
@@ -81,8 +105,49 @@ func _parse(text: String) -> Variant:
 
 ## Moves every generation aside instead of deleting it.
 func archive(stamp: String) -> void:
-	var target := directory + "/archive"
-	DirAccess.make_dir_recursive_absolute(target)
+	DirAccess.make_dir_recursive_absolute(directory + "/archive")
+	var free := stamp
+	var serial := 1
+	while FileAccess.file_exists(_shelved(free, 0)):
+		serial += 1
+		free = "%s.%d" % [stamp, serial]
+	var place := 0
 	for generation in GENERATIONS:
 		if FileAccess.file_exists(path(generation)):
-			DirAccess.rename_absolute(path(generation), "%s/%s_%d.json" % [target, stamp, generation])
+			DirAccess.rename_absolute(path(generation), _shelved(free, place))
+			place += 1
+
+
+func _shelved(stamp: String, generation: int) -> String:
+	return "%s/archive/%s_%d.json" % [directory, stamp, generation]
+
+
+## The systems put aside, newest first: [{stamp, seconds, panels, worlds}].
+func shelf(most: int = 5) -> Array[Dictionary]:
+	var stamps := PackedStringArray()
+	if DirAccess.dir_exists_absolute(directory + "/archive"):
+		for file in DirAccess.get_files_at(directory + "/archive"):
+			if file.ends_with("_0.json"):
+				stamps.append(file.trim_suffix("_0.json"))
+	stamps.sort()
+	stamps.reverse()
+	var result: Array[Dictionary] = []
+	for stamp in stamps:
+		if result.size() >= most:
+			break
+		for generation in GENERATIONS:
+			var entry := about(_shelved(stamp, generation))
+			if not entry.is_empty():
+				result.append(entry.merged({"stamp": stamp}))
+				break
+	return result
+
+
+## Takes a system back from the shelf; the present one takes its place there.
+func take_back(stamp: String, now_stamp: String) -> void:
+	if not FileAccess.file_exists(_shelved(stamp, 0)):
+		return
+	archive(now_stamp)
+	for generation in GENERATIONS:
+		if FileAccess.file_exists(_shelved(stamp, generation)):
+			DirAccess.rename_absolute(_shelved(stamp, generation), path(generation))

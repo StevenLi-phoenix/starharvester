@@ -18,6 +18,8 @@ const WORTH_WAITING := 40.0
 const RUNNING_WELL := 0.85
 ## After this many technologies idle labs are a waste; before, goals name each one.
 const SCHOOL := 4
+## What one more round of an endless technology adds to the output.
+const ENDLESS_GAIN := 0.1
 
 var sim: Sim
 var _limits: PackedInt32Array = []
@@ -73,6 +75,8 @@ func advise() -> Dictionary:
 			return _for_level(condition["level"])
 		"dyson":
 			return _for_sphere()
+		"flow":
+			return _need(sim.db.item(condition["item"]).index, Sim.HOME)
 	return {}
 
 
@@ -96,17 +100,29 @@ func _for_blueprints() -> Dictionary:
 	return {}
 
 
-## The cheapest thing the labs could be busy with.
+## The cheapest thing the labs could be busy with. The endless technologies cost
+## a sail a cycle: before the sphere is done they only pay while much of it is left.
 func _next_tech() -> String:
 	var best := ""
 	var least := INF
 	for tech in sim.db.techs:
+		if tech.endless and not pays_off(tech):
+			continue
 		if sim.research.is_available(tech.id):
 			var price := sim.research.total_cycles(tech.id) * tech.packs.size()
 			if price < least:
 				least = price
 				best = tech.id
 	return best
+
+
+func pays_off(tech: TechDef) -> bool:
+	if sim.dyson.is_complete():
+		return true
+	if tech.id != "endless_industry":
+		return false
+	var sails: float = sim.db.recipe("launch").input_items[sim.db.item("sail").index]
+	return sim.dyson.parts_left() * sails * ENDLESS_GAIN > sim.research.total_cycles(tech.id)
 
 
 ## Everything the blueprints still lack arrives by itself soon enough.

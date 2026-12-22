@@ -78,7 +78,7 @@ BUILDINGS = {
     "reactor": ({"alloy": 60, "motor": 30, "core": 10}, 2.4, 0.0, 80.0, False, "聚变堆", "Fusion reactor"),
     "launcher": ({"alloy": 120, "motor": 60, "core": 20}, 3.0, 12.0, 0.0, False, "发射架", "Launcher"),
 }
-MAX_LEVEL = 12
+MAX_LEVEL = 15
 LEVEL_CAPS = [3, 5, 8, 12]
 
 
@@ -203,15 +203,17 @@ TECHS = {
     "beaming": (E5, 100, ["launcher"], [mul("dyson.power", 1.5)], (6, 13), "能量束", "Power beaming"),
 }
 
-# Repeatable after the sphere is complete: cost grows by `growth` each time.
+# Repeatable: something for the labs once the chart is done, and a rival for the
+# sails the sphere wants. The cost grows by `endless_growth` each time.
 ENDLESS = {
     "endless_industry": (E5, 200, ["launcher"], [mul("rate.all", 1.1)], (5, 14), "无尽工业", "Endless industry"),
     "endless_fleet": (E5, 200, ["engines2"], [mul("ship.capacity", 1.15)], (8, 14), "无尽舰队", "Endless fleet"),
     "endless_light": (E5, 200, ["beaming"], [mul("dyson.power", 1.15)], (6, 14), "无尽星光", "Endless light"),
 }
 
-# --- doctrines: four picks, one of three each ---------------------------------
+# --- doctrines: six picks, one of three each ----------------------------------
 # id: (tier, unlocked by, effects, zh, en, zh hint, en hint)
+# A number instead of a technology means that many panels of the sphere.
 DOCTRINES = {
     "tight_weld": (0, "electronics", [mul("adjacency", 2.0)], "紧邻", "Tight weld", "管道加成 ×2", "Pipe bonus ×2"),
     "swift_fleet": (0, "electronics", [mul("ship.speed", 1.6), mul("ship.cost", 0.6)], "快船", "Swift fleet", "飞船快 60%，便宜 40%", "Ships 60% faster, 40% cheaper"),
@@ -228,6 +230,14 @@ DOCTRINES = {
     "sunbathers": (3, "launcher", [add("dyson.rate", 0.015)], "沐光", "Sunbathers", "每面戴森板：全产能 +1.5%", "All output +1.5% per panel"),
     "sail_makers": (3, "launcher", [mul("dyson.parts", 0.75)], "织帆", "Sail makers", "每面戴森板省 25%", "Panels cost 25% less"),
     "wide_ring": (3, "launcher", [add("extra_slots", 1)], "广厦", "Wide ring", "每颗星球再多一格", "One more slot on every world"),
+
+    "overdrive": (4, 4, [mul("rate.all", 1.35), mul("power.draw", 2.0)], "超频", "Overdrive", "全产能 +35%，耗电 ×2", "All output +35%, power draw ×2"),
+    "masterwork": (4, 4, [add("level_cap", 3), mul("upgrade.cost", 0.6)], "精工", "Masterwork", "等级上限 +3，升级省 40%", "Level cap +3, upgrades 40% cheaper"),
+    "convoy": (4, 4, [mul("ship.capacity", 2.0), mul("ship.speed", 1.3)], "大船队", "Convoy", "货舱 ×2，航速 +30%", "Cargo ×2, ships 30% faster"),
+
+    "hearths": (5, 12, [mul("rate.miner", 1.6), mul("rate.smelter", 1.6)], "千炉", "Hearths", "采矿与冶炼 +60%", "Mining and smelting +60%"),
+    "workshops": (5, 12, [mul("rate.assembler", 1.6), mul("rate.launcher", 1.6)], "百工坊", "Workshops", "组装与发射 +60%", "Assembly and launching +60%"),
+    "long_storm": (5, 12, [mul("surge.duration", 2.0), add("surge.max", 1)], "长雷", "Long storm", "脉冲时长 ×2，+1 格", "Surges last twice as long, +1 charge"),
 }
 
 # --- goals --------------------------------------------------------------------
@@ -281,8 +291,10 @@ GOALS = [
     ("launcher", {"type": "building", "building": "launcher", "count": 1}, {"sail": 60, "frame": 20}),
     ("panel1", {"type": "dyson", "count": 1}, {"core": 60}),
     ("panel4", {"type": "dyson", "count": 4}, {"frame": 60}),
+    ("doctrine5", {"type": "doctrine", "count": 5}, {"sail": 60}),
     ("panel8", {"type": "dyson", "count": 8}, {"sail": 120, "core": 60}),
     ("panel12", {"type": "dyson", "count": 12}, {"sail": 200}),
+    ("doctrine6", {"type": "doctrine", "count": 6}, {"core": 100}),
     ("panel17", {"type": "dyson", "count": 17}, {"frame": 200}),
     ("panel22", {"type": "dyson", "count": 22}, {"sail": 400, "frame": 100}),
     ("panel27", {"type": "dyson", "count": 27}, {"sail": 500}),
@@ -403,7 +415,8 @@ def build() -> dict[str, str]:
     files["techs.tres"] = catalog("tech_def.gd",
         [tech_row(i, t, False) for i, t in TECHS.items()] + [tech_row(i, t, True) for i, t in ENDLESS.items()])
     files["doctrines.tres"] = catalog("doctrine_def.gd", [
-        dict(id=i, tier=t, unlocked_by=u, effects=e) for i, (t, u, e, *_r) in DOCTRINES.items()])
+        dict(id=i, tier=t, unlocked_by=u if isinstance(u, str) else "", unlocked_panels=0 if isinstance(u, str) else u, effects=e)
+        for i, (t, u, e, *_r) in DOCTRINES.items()])
     files["goals.tres"] = catalog("goal_def.gd", [
         dict(id=i, condition=c, reward=r) for i, c, r in GOALS])
     files["balance.tres"] = single("balance_def.gd", BALANCE)
@@ -449,7 +462,7 @@ def validate() -> list[str]:
     errors.extend(f"building {i} is never unlocked" for i, b in BUILDINGS.items() if not b[4] and i not in unlocked["building"])
     errors.extend(f"world {i} is never unlocked" for i, w in WORLDS.items() if not w.get("start") and i not in unlocked["world"])
     for i, spec in DOCTRINES.items():
-        if spec[1] not in TECHS:
+        if isinstance(spec[1], str) and spec[1] not in TECHS:
             errors.append(f"doctrine {i}: unknown tech {spec[1]}")
     for i, _c, reward in GOALS:
         known(reward, f"goal {i}")

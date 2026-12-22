@@ -5,10 +5,14 @@ signal continue_requested
 signal new_requested
 signal settings_requested
 signal quit_requested
+signal earlier_requested(stamp: String)
 
 var can_continue: bool = false
+## What the saved game looks like, and the systems left before it.
+var current: Dictionary = {}
+var earlier: Array[Dictionary] = []
 var _row: HBoxContainer
-var _confirm: float = 0.0
+var _shelf: VBoxContainer
 var _age: float = 0.0
 var _new: Medallion
 
@@ -21,24 +25,65 @@ func _ready() -> void:
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_row.add_theme_constant_override("separation", 34)
 	add_child(_row)
+	_shelf = VBoxContainer.new()
+	_shelf.add_theme_constant_override("separation", 16)
+	add_child(_shelf)
 	refresh()
 
 
 func refresh() -> void:
-	for child in _row.get_children():
-		child.queue_free()
-	_confirm = 0.0
+	for box: Container in [_row, _shelf]:
+		for child in box.get_children():
+			box.remove_child(child)
+			child.queue_free()
 	if can_continue:
 		var resume := Medallion.make(Art.tex("ui/play"), 132.0, func() -> void: continue_requested.emit())
 		resume.tint = Art.GOLD_LIGHT
 		resume.calling = true
+		if not current.is_empty():
+			resume.caption = _progress_text(current)
+			resume.caption_stays = true
+			resume.caption_side = SIDE_TOP
+			resume.caption_size = 22
+			resume.progress = _progress(current)
 		_row.add_child(_labelled(resume, "TITLE_CONTINUE"))
-	_new = Medallion.make(Art.tex("ui/star") if can_continue else Art.tex("ui/play"), 96.0 if can_continue else 132.0, _press_new)
+	_new = Medallion.make(Art.tex("ui/star") if can_continue else Art.tex("ui/play"), 96.0 if can_continue else 132.0, func() -> void: new_requested.emit())
 	_new.tint = Art.GOLD_LIGHT
 	_new.calling = not can_continue
 	_row.add_child(_labelled(_new, "TITLE_NEW"))
 	_row.add_child(_labelled(Medallion.make(Art.tex("ui/gear"), 96.0, func() -> void: settings_requested.emit()), "TITLE_SETTINGS"))
 	_row.add_child(_labelled(Medallion.make(Art.tex("ui/exit"), 96.0, func() -> void: quit_requested.emit()), "TITLE_QUIT"))
+
+
+	_fill_shelf()
+
+
+## Starting over costs nothing: earlier systems stay here and can be gone back to.
+func _fill_shelf() -> void:
+	if earlier.is_empty():
+		return
+	_shelf.add_child(UiTheme.title("TITLE_EARLIER", 24, Art.CREAM))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 34)
+	_shelf.add_child(row)
+	for entry in earlier:
+		var button := Medallion.make(Art.tex("ui/sphere" if entry["panels"] > 0 else "ui/emblem"), 72.0, func() -> void: earlier_requested.emit(entry["stamp"]))
+		button.tint = Art.GOLD_LIGHT
+		button.progress = _progress(entry)
+		button.caption = Art.time_text(entry["seconds"])
+		button.caption_stays = true
+		row.add_child(button)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 12
+	_shelf.add_child(gap)
+
+
+func _progress(entry: Dictionary) -> float:
+	return float(entry["panels"]) / GameDB.shared().balance.dyson_panels
+
+
+func _progress_text(entry: Dictionary) -> String:
+	return Art.time_text(entry["seconds"])
 
 
 func _labelled(button: Medallion, key: String) -> VBoxContainer:
@@ -52,25 +97,12 @@ func _labelled(button: Medallion, key: String) -> VBoxContainer:
 	return column
 
 
-## Starting over with a save present takes a second press.
-func _press_new() -> void:
-	if can_continue and _confirm <= 0.0:
-		_confirm = 4.0
-		_new.refuse()
-		_new.icon = Art.tex("ui/check")
-		_new.tint = Art.CORAL
-		return
-	new_requested.emit()
-
-
 func _process(delta: float) -> void:
 	_age += delta
-	if _confirm > 0.0:
-		_confirm -= delta
-		if _confirm <= 0.0:
-			_new.icon = Art.tex("ui/star")
-			_new.tint = Art.GOLD_LIGHT
 	_row.position = Vector2((size.x - _row.size.x) * 0.5, size.y - _row.size.y - 84.0)
+	if _shelf.size != _shelf.get_combined_minimum_size():
+		_shelf.reset_size()
+	_shelf.position = Vector2(64.0, size.y - _shelf.size.y - 84.0)
 	queue_redraw()
 
 

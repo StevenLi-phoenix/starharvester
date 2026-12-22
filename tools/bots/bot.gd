@@ -207,7 +207,8 @@ func _research() -> bool:
 		return false
 	var options: Array[String] = []
 	for id: String in TECH_ORDER:
-		if sim.research.can_queue(id) and _packs_known(id):
+		var tech := sim.db.tech(id)
+		if sim.research.can_queue(id) and _packs_known(id) and (not tech.endless or _advisor.pays_off(tech)):
 			options.append(id)
 	if options.is_empty():
 		return false

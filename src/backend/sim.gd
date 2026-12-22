@@ -216,7 +216,12 @@ func upgrade_cost(world: int, slot: int) -> Dictionary:
 	var def := db.building(state.building)
 	if def == null or state.level >= mini(level_cap(), def.max_level()):
 		return {}
-	return db.cost(def.levels[state.level])
+	var cost := db.cost(def.levels[state.level])
+	var factor := mods.mul("upgrade.cost")
+	if factor != 1.0:
+		for item: int in cost:
+			cost[item] = maxf(1.0, roundf(cost[item] * factor))
+	return cost
 
 
 func can_colonize(world: int) -> bool:
@@ -392,7 +397,7 @@ func cancel_blueprint(id: int) -> bool:
 
 func choose_doctrine(id: String) -> bool:
 	var def := db.doctrine(id)
-	if def == null or not research.completed.has(def.unlocked_by) or doctrines.has(def.tier):
+	if def == null or not is_doctrine_offered(def) or doctrines.has(def.tier):
 		return false
 	doctrines[def.tier] = id
 	refresh_unlocks()
@@ -405,9 +410,13 @@ func choose_doctrine(id: String) -> bool:
 func open_doctrine_tiers() -> Array[int]:
 	var tiers: Array[int] = []
 	for def in db.doctrines:
-		if research.completed.has(def.unlocked_by) and not doctrines.has(def.tier) and not tiers.has(def.tier):
+		if is_doctrine_offered(def) and not doctrines.has(def.tier) and not tiers.has(def.tier):
 			tiers.append(def.tier)
 	return tiers
+
+
+func is_doctrine_offered(def: DoctrineDef) -> bool:
+	return research.completed.has(def.unlocked_by) if def.unlocked_by != "" else dyson.panels >= def.unlocked_panels
 
 
 func use_surge(world: int) -> bool:
@@ -415,7 +424,7 @@ func use_surge(world: int) -> bool:
 	if surge.charges <= 0 or not state.colonized or state.surge_until > tick:
 		return false
 	surge.charges -= 1
-	state.surge_until = tick + roundi(db.balance.surge_duration / STEP)
+	state.surge_until = tick + roundi(surge.duration() / STEP)
 	stats["surges"] = stats.get("surges", 0) + 1
 	economy.refresh_rates()
 	surge_used.emit(world)

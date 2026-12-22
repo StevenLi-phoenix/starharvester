@@ -57,7 +57,7 @@ func test_packs_must_be_makeable_before_they_are_spent() -> void:
 
 
 func test_doctrines_come_in_threes() -> void:
-	for tier in 4:
+	for tier in 6:
 		var count := 0
 		for def in db.doctrines:
 			if def.tier == tier:

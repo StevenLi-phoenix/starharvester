@@ -25,6 +25,21 @@ func parts_needed() -> float:
 	return ceilf(balance.dyson_base_parts * pow(balance.dyson_growth, panels) * sim.mods.mul("dyson.parts"))
 
 
+## Parts of all the panels still open, laid ones subtracted.
+func parts_left() -> float:
+	var balance := sim.db.balance
+	var left := 0.0
+	for n in range(panels, total_panels()):
+		left += balance.dyson_base_parts * pow(balance.dyson_growth, n)
+	return left * sim.mods.mul("dyson.parts") - (parts_done() if left > 0.0 else 0.0)
+
+
+## Seconds until the open panel closes at the present pace; INF when nothing flies.
+func seconds_left() -> float:
+	var pace := sim.economy.made[sim.economy.dyson_cell]
+	return (parts_needed() - parts_done()) / pace if pace > 0.001 else INF
+
+
 func parts_done() -> float:
 	return sim.economy.native.get_stock(sim.economy.dyson_cell)
 

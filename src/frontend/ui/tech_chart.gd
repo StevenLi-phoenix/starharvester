@@ -5,9 +5,10 @@ extends Control
 ## technologies shine, reachable ones are bright, the rest are faint.
 
 signal closed
+signal doctrine_requested
 
-const STEP := Vector2(156, 104)
-const FIRST := Vector2(150, 148)
+const STEP := Vector2(156, 100)
+const FIRST := Vector2(150, 138)
 const NODE := 74.0
 ## First column of each kind of pack, and one past the last.
 const BANDS := [0, 3, 6, 9, 12]
@@ -24,7 +25,10 @@ var _scroll_target: float = 0.0
 var _dragging: bool = false
 var _close_button: Medallion
 var _hovered: String = ""
+var _hovered_way: int = -1
 var _leaving: float = -1.0
+## One seat per tier along the lower edge: the way chosen, or an empty star.
+var _ways: Array[Medallion] = []
 
 
 func setup(p_session: GameSession) -> void:
@@ -49,7 +53,24 @@ func setup(p_session: GameSession) -> void:
 	session.sim_changed.connect(_rebuild)
 
 
+func _seat_ways(sim: Sim) -> void:
+	for seat in _ways:
+		seat.queue_free()
+	_ways.clear()
+	for def in sim.db.doctrines:
+		if def.tier < _ways.size():
+			continue
+		var tier := def.tier
+		var seat := Medallion.make(Art.tex("ui/star"), 56.0, func() -> void:
+			if session.sim.open_doctrine_tiers().has(tier):
+				doctrine_requested.emit())
+		seat.hovered.connect(func(inside: bool) -> void: _describe_way(tier if inside else -1))
+		add_child(seat)
+		_ways.append(seat)
+
+
 func _rebuild(sim: Sim) -> void:
+	_seat_ways(sim)
 	for id: String in _nodes:
 		_nodes[id].queue_free()
 	_nodes.clear()
@@ -151,7 +172,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _known(tech: TechDef) -> bool:
-	return not tech.endless or session.sim.dyson.is_complete()
+	return not tech.endless or session.sim.research.completed.has("launcher")
 
 
 func _process(delta: float) -> void:
@@ -188,9 +209,31 @@ func _process(delta: float) -> void:
 		node.calling = ready and research.queue.is_empty() and research.is_available(tech.id)
 		node.progress = research.progress_of(tech.id) if not done and research.progress_of(tech.id) > 0.0 else -1.0
 		node.caption_color = Art.GOLD_LIGHT if done else Art.CREAM if ready or place >= 0 else Color(Art.MUTED, 0.8)
+	_update_ways()
 	if _card.visible:
-		_card.position = _free_spot(_nodes[_hovered])
+		_card.position = _free_spot(_nodes[_hovered]) if _hovered != "" else _above(_ways[_hovered_way])
 	queue_redraw()
+
+
+func _update_ways() -> void:
+	var sim := session.sim
+	var open_tiers := sim.open_doctrine_tiers()
+	var left := (size.x - (_ways.size() - 1) * 92.0) * 0.5
+	for tier in _ways.size():
+		var seat := _ways[tier]
+		var chosen: String = sim.doctrines.get(tier, "")
+		seat.position = Vector2(left + tier * 92.0, size.y - 62.0) - Vector2(seat.size.x * 0.5, seat.size.y * 0.5 - 12.0)
+		seat.icon = Art.tex(Art.DOCTRINE_ICONS[chosen] if chosen != "" else "ui/star")
+		seat.tint = Art.GOLD_LIGHT if chosen != "" or open_tiers.has(tier) else Art.MUTED
+		seat.rim = Art.GOLD_LIGHT if chosen != "" else Art.GOLD if open_tiers.has(tier) else Art.INK_LINE
+		seat.face = Color("4a3a22") if chosen != "" else Color(Art.INK_PANEL, 0.98)
+		seat.dimmed = chosen == "" and not open_tiers.has(tier)
+		seat.calling = open_tiers.has(tier)
+
+
+## Over the seat, inside the screen.
+func _above(seat: Medallion) -> Vector2:
+	return Vector2(clampf(seat.position.x + seat.size.x * 0.5 - _card.size.x * 0.5, 16.0, size.x - _card.size.x - 16.0), seat.position.y - _card.size.y - 16.0)
 
 
 ## Beside the star, wherever it hides the fewest others.
@@ -203,11 +246,44 @@ func _free_spot(node: Medallion) -> Vector2:
 	return Placement.beside(Rect2(node.global_position, node.size + Vector2(0, 24)), _card.size, taken, Rect2(Vector2(16, 16), size - Vector2(32, 32)))
 
 
-func _describe(id: String) -> void:
-	_hovered = id
+func _clear_card() -> void:
 	for child in _card_body.get_children():
 		_card_body.remove_child(child)
 		child.queue_free()
+
+
+## What a chosen way does; an empty seat shows what will open it.
+func _describe_way(tier: int) -> void:
+	_hovered = ""
+	_hovered_way = tier
+	_clear_card()
+	_card.visible = tier >= 0
+	if tier < 0:
+		return
+	var chosen: String = session.sim.doctrines.get(tier, "")
+	if chosen != "":
+		var title := UiTheme.title(tr("DOCTRINE_" + chosen), 30)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_card_body.add_child(title)
+		_card_body.add_child(UiTheme.label(tr("DOCTRINE_HINT_" + chosen), 22))
+	elif session.sim.open_doctrine_tiers().has(tier):
+		_card_body.add_child(UiTheme.title(tr("DOCTRINE_PICK"), 30))
+	else:
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 10)
+		for def in session.sim.db.doctrines:
+			if def.tier == tier:
+				row.add_child(UiTheme.icon(Art.tex("ui/chart" if def.unlocked_by != "" else "ui/sphere"), 34, Art.GOLD_LIGHT))
+				row.add_child(UiTheme.label(tr("TECH_" + def.unlocked_by) if def.unlocked_by != "" else "%d / %d" % [session.sim.dyson.panels, def.unlocked_panels], 24))
+				break
+		_card_body.add_child(row)
+	_card.reset_size()
+
+
+func _describe(id: String) -> void:
+	_hovered = id
+	_clear_card()
 	_card.visible = id != ""
 	if id == "":
 		return
@@ -299,7 +375,7 @@ func _draw() -> void:
 ## Which pack pays for these columns, and whether anyone can make it yet.
 func _draw_bands() -> void:
 	var packs := session.sim.research.known_packs()
-	var bottom := FIRST.y + STEP.y * 8.0 + 62.0
+	var bottom := FIRST.y + STEP.y * 8.0 + 60.0
 	for i in BANDS.size():
 		var left: float = FIRST.x + (BANDS[i] - 0.5) * STEP.x - _scroll
 		var right: float = FIRST.x + ((BANDS[i + 1] if i + 1 < BANDS.size() else 15) - 0.5) * STEP.x - _scroll

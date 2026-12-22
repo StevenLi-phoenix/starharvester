@@ -31,6 +31,7 @@ func test_goods_are_conserved_across_worlds() -> void:
 	sim.events._next_comet = 1 << 40
 	sim.events._next_meteors = 1 << 40
 	sim.goals.current = sim.db.goals.size()
+	sim.goals.set_record("cell", 1 << 40)
 	var fuel := sim.db.item("fuel").index
 	var before := []
 	for item in sim.db.items:

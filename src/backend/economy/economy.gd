@@ -165,17 +165,24 @@ func rebuild() -> void:
 ## Applies temporary effects (surges, alignments, stuns) on top of static rates.
 func refresh_rates() -> void:
 	var rates := _static_rates.duplicate()
-	var surge := db.balance.surge_power
-	var syzygy := db.balance.syzygy_power + sim.mods.add("syzygy.power")
+	var boosts := PackedFloat64Array()
+	for world in sim.worlds:
+		boosts.append(boost_of(world))
 	for m in rates.size():
-		var world := sim.worlds[machine_worlds[m]]
-		if world.surge_until > sim.tick:
-			rates[m] *= surge
-		if world.aligned:
-			rates[m] *= syzygy
+		rates[m] *= boosts[machine_worlds[m]]
 		if machine_slots[m].stunned_until > sim.tick:
 			rates[m] = 0.0
 	native.set_rates(rates, _draw)
+
+
+## What a surge and an alignment multiply on this world right now; they stack.
+func boost_of(world: WorldState) -> float:
+	var boost := 1.0
+	if world.surge_until > sim.tick:
+		boost *= db.balance.surge_power
+	if world.aligned:
+		boost *= db.balance.syzygy_power + sim.mods.add("syzygy.power")
+	return boost
 
 
 func refresh_power() -> void:
@@ -328,9 +335,4 @@ func static_rate(slot: SlotState) -> float:
 func nominal_rate(world: int, slot: SlotState) -> float:
 	if slot.machine < 0:
 		return 0.0
-	var rate := _static_rates[slot.machine]
-	if sim.worlds[world].surge_until > sim.tick:
-		rate *= db.balance.surge_power
-	if sim.worlds[world].aligned:
-		rate *= db.balance.syzygy_power + sim.mods.add("syzygy.power")
-	return rate
+	return _static_rates[slot.machine] * boost_of(sim.worlds[world])

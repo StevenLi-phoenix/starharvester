@@ -93,6 +93,8 @@ func next_alignment(candidates: PackedInt32Array, time: float, width: float, hor
 	var ahead := 0.0
 	while ahead <= horizon:
 		if not alignment(candidates, time + ahead, width).is_empty():
-			return ahead
+			while ahead > 0.0 and not alignment(candidates, time + ahead - 0.25, width).is_empty():
+				ahead -= 0.25
+			return maxf(ahead, 0.0)
 		ahead += step
 	return -1.0

@@ -7,11 +7,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 ### Added
 - Worlds away from home list what lies there and how it changes; the strip on top says it counts the home world
 - A launch and every blueprint show what they still lack; machines at the level cap name the technology that lifts it
-- Fourteen goals between the fourth world and the sphere, for ships, levels, fuel and panels
-
+- Sixteen goals between the fourth world and the sphere, for ships, levels, fuel, panels and doctrines
 - Orbits and dark shapes of worlds nobody has reached yet
+- Two more doctrine choices, at the fourth and the twelfth panel of the sphere; chosen doctrines are listed in the star chart
+- Records to break after the last goal: more of one product per minute than ever before
+- A countdown to the next alignment with a dotted line where it will be; boosted worlds show how much and for how long
+- The sphere's button tells when the open panel will close and what the launchers wait for
+- Starting over puts the old system on a shelf on the title screen, from where it can be taken back
+- Pointing at a stock shows on which worlds the rest of it lies; holding the button on a vein keeps digging
 
 ### Changed
+- Endless research opens with the launcher and competes with the sphere for sails; idle labs no longer hoard packs
+- Surge and alignment buttons moved to the right edge, off the planets; price tags fill up with what is in stock
+- The hand stays with one hint until the player acts; output shown in a machine's menu is averaged over a few seconds
 - Small planets are drawn smoothly; the comet has a proper head and tails; removing a grown machine asks first
 - The running research shows its name, blueprint costs are larger, settings say what they are set to
 - The hand never runs dry: it works around a full research queue, the level cap, starving machines and empty lanes
@@ -28,6 +36,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - The finale clears the sky of instruments and frames the star with every settled world
 
 ### Fixed
+- Two quick clicks on "New system" no longer put a finished game out of reach
 - Goods left on a world that no longer makes or uses them are shipped to where they are wanted
 - Banners from the title screen's demo system no longer show up in a new game
 - The settings panel no longer grows to twice its height when opened again; Escape closes the lane card first

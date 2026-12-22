@@ -574,3 +574,54 @@ func test_lane_buttons_never_cover_each_other() -> void:
 			for other in i:
 				var gap := lanes.knob(i).distance_to(lanes.knob(other)) * main.space.rig.current_zoom()
 				assert_float(gap).override_failure_message("buttons %d and %d at %d s" % [i, other, int(sim.time())]).is_greater(LaneKnobs.RADIUS * 2.0)
+
+
+func test_worlds_out_of_sight_rest_and_come_back_whole() -> void:
+	var sim := Play.after(4000.0)
+	await _play(sim)
+	var views := main.space.worlds
+	var away: Array[WorldView] = []
+	for view in views:
+		if view.state.colonized and not view.is_on_screen():
+			away.append(view)
+	assert_int(away.size()).is_greater(1)
+	assert_bool(views[Sim.HOME].visible).is_true()
+	var slot := -1
+	for i in away[0].state.slots.size():
+		if not away[0].state.slots[i].is_empty():
+			slot = i
+	for view in away:
+		assert_bool(view.visible).is_false()
+	# What changed meanwhile stands there; it does not perform on arrival.
+	sim.building_changed.emit(away[0].index, slot, "upgraded")
+	sim.building_changed.emit(away[0].index, slot, "built")
+	assert_float(away[0].slots[slot]._flash).is_equal(0.0)
+	assert_float(away[0].slots[slot]._drop).is_equal(1.0)
+	main.space.rig.focus_on(away[0].index, true)
+	await _frames(5)
+	assert_bool(away[0].visible).is_true()
+	assert_int(away[0].slots.size()).is_equal(away[0].state.slots.size())
+	main.space.show_system()
+	main.space.rig._zoom_now = main.space.rig.target_zoom()
+	main.space.rig._offset = Vector2.ZERO
+	await _frames(5)
+	for view in views:
+		if view.state.colonized:
+			assert_bool(view.visible).is_true()
+
+
+func test_the_coming_alignment_draws_only_what_is_on_the_screen() -> void:
+	await _play(Play.after(1500.0))
+	var beam := main.space.beam
+	for angle: float in [0.0, 0.7, 1.9, 3.0]:
+		beam._coming_angle = angle
+		assert_int(beam.dots().size()).is_less(100)
+	# From afar the whole line is there, on both sides of the star.
+	main.space.show_system()
+	main.space.rig._zoom_now = main.space.rig.target_zoom()
+	main.space.rig._offset = Vector2.ZERO
+	await _frames(5)
+	beam._coming_angle = 0.4
+	var dots := beam.dots()
+	assert_int(dots.size()).is_between(12, 100)
+	assert_bool(dots[0].dot(dots[-1]) < 0.0).is_true()

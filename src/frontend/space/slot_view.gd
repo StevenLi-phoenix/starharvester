@@ -16,6 +16,8 @@ var fx: FxLayer
 var state: SlotState
 var _shown: String = ""
 var _body: Node2D
+## Drawn once per level, not once per frame.
+var _pips: Node2D
 var _parts: Dictionary = {}
 var _lit: Sprite2D
 var _drop: float = 1.0
@@ -42,6 +44,9 @@ func setup(p_session: GameSession, p_world: int, p_slot: int, p_fx: FxLayer) -> 
 	slot = p_slot
 	fx = p_fx
 	_phase = slot * 1.7 + world
+	_pips = Node2D.new()
+	_pips.draw.connect(_draw_pips)
+	add_child(_pips)
 	_body = Node2D.new()
 	add_child(_body)
 	refresh()
@@ -70,6 +75,7 @@ func refresh(what: String = "") -> void:
 			fx.ring(chest(), 6.0, 44.0, Art.GOLD_LIGHT, 0.6)
 			fx.ring(chest(), 2.0, 26.0, Art.CREAM, 0.35)
 			fx.burst(chest(8.0), up(), Art.GOLD_LIGHT, 26, 95.0)
+	_pips.queue_redraw()
 	queue_redraw()
 
 
@@ -136,8 +142,6 @@ func animate(delta: float, sun: Vector2, detail: bool) -> void:
 	_flash = move_toward(_flash, 0.0, delta * 2.2)
 	_lift = move_toward(_lift, 1.0 if dragged else 0.35 if hovered and not state.is_empty() else 0.0, delta * 7.0)
 	if state.is_empty():
-		if detail:
-			queue_redraw()
 		return
 
 	# Landing: fall from above, squash on contact.
@@ -168,8 +172,10 @@ func animate(delta: float, sun: Vector2, detail: bool) -> void:
 		_lit.modulate = Color(2.8, 2.4, 1.8, clampf(1.0 - day * 1.6, 0.0, 1.0) * (1.0 if _activity > 0.05 or state.machine < 0 else 0.35))
 	if detail:
 		_animate_parts(delta, sun)
+		var before := _bubble_size
 		_update_bubble(delta)
-		queue_redraw()
+		if _bubble_size > 0.0 or before > 0.0:
+			queue_redraw()
 
 
 func _animate_parts(delta: float, sun: Vector2) -> void:
@@ -262,7 +268,6 @@ func lack() -> String:
 func _draw() -> void:
 	if state == null or state.is_empty():
 		return
-	_draw_pips()
 	if _bubble_size > 0.0 and _bubble_kind != "":
 		var bob := sin(session.now() * 3.0 + slot) * 1.2
 		if _bubble_kind == "full":
@@ -292,10 +297,12 @@ func _draw_surplus(bob: float) -> void:
 
 ## Level as studs set into the ground below the building.
 func _draw_pips() -> void:
+	if state == null or state.is_empty():
+		return
 	var start: int = [1, 4, 9][Art.tier(state.level)]
 	var filled := state.level - start + 1
 	var color: Color = [Art.GOLD, Art.CREAM, Art.GOLD_LIGHT][Art.tier(state.level)]
 	for i in filled:
 		var x := (i - (filled - 1) * 0.5) * 5.0
-		draw_circle(Vector2(x, 5.2), 1.9, Color(Art.INK, 0.75), true, -1.0, true)
-		draw_circle(Vector2(x, 5.0), 1.25, color, true, -1.0, true)
+		_pips.draw_circle(Vector2(x, 5.2), 1.9, Color(Art.INK, 0.75), true, -1.0, true)
+		_pips.draw_circle(Vector2(x, 5.0), 1.25, color, true, -1.0, true)

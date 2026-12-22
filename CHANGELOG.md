@@ -58,6 +58,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - The finale clears the sky of instruments and frames the star with every settled world
 
 ### Fixed
+- The late game drew every world, seen or not, and a dotted line far beyond the screen before each alignment: frames near a planet take half as long, those before an alignment less than half
 - The hand asks for ships on the lane the missing goods travel, not on the busiest one anywhere
 - With a full tray the hand only shows what can be done; it no longer orders ships whose parts nobody makes, it moves one from another lane
 - Holding the upgrade button orders a blueprint when it cannot be paid for; Escape right after a menu closed by itself no longer opens the settings

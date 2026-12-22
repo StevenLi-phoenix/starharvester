@@ -4,6 +4,7 @@ extends Node2D
 ## that a dotted one where they are going to meet.
 
 const HERALD := 30.0
+const LENGTH := 2700.0
 
 var session: GameSession
 var rig: CameraRig
@@ -43,14 +44,28 @@ func _axis(group: PackedInt32Array, time: float) -> float:
 	return axis.angle()
 
 
-func _draw_coming() -> void:
-	var pixel := 1.0 / rig.current_zoom()
+## The dots of the coming line that are on the screen: from close by, the whole
+## line would be hundreds.
+func dots() -> PackedVector2Array:
+	var found := PackedVector2Array()
 	var direction := Vector2.from_angle(_coming_angle)
-	var gap := 26.0 * pixel
-	for i in range(-int(2700.0 / gap), int(2700.0 / gap) + 1):
-		var at := i * gap
-		if absf(at) > Orrery.STAR_RADIUS * 1.7:
-			draw_circle(direction * at, 2.6 * pixel, Color(Art.GOLD_LIGHT, (0.15 + 0.6 * _coming) * (1.0 - absf(at) / 2700.0)), true, -1.0, true)
+	var gap := 26.0 / rig.current_zoom()
+	var middle := rig.to_world(rig.view_size() * 0.5)
+	var reach := rig.view_size().length() * 0.5 / rig.current_zoom()
+	var aside := middle.cross(direction)
+	if absf(aside) > reach:
+		return found
+	var half := sqrt(reach * reach - aside * aside)
+	var along := middle.dot(direction)
+	for i in range(ceili(maxf(-LENGTH, along - half) / gap), floori(minf(LENGTH, along + half) / gap) + 1):
+		if absf(i * gap) > Orrery.STAR_RADIUS * 1.7:
+			found.append(direction * i * gap)
+	return found
+
+
+func _draw_coming() -> void:
+	for at in dots():
+		draw_circle(at, 2.6 / rig.current_zoom(), Color(Art.GOLD_LIGHT, (0.15 + 0.6 * _coming) * (1.0 - at.length() / LENGTH)), true, -1.0, true)
 
 
 func _draw() -> void:

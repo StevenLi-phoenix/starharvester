@@ -3,13 +3,22 @@ config_version=5
 [application]
 
 config/name="StarHarvester"
+config/name_localized={
+"zh": "群星收割者"
+}
 config/version="0.1.0"
+config/icon="res://assets/icon.svg"
+run/main_scene="res://src/frontend/main.tscn"
 config/features=PackedStringArray("4.6")
+boot_splash/bg_color=Color(0.027, 0.035, 0.09, 1)
+boot_splash/show_image=false
 
 [display]
 
 window/size/viewport_width=1920
 window/size/viewport_height=1080
+window/size/window_width_override=1600
+window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
@@ -17,8 +26,19 @@ window/stretch/aspect="expand"
 
 enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg")
 
+[gui]
+
+theme/default_font_multichannel_signed_distance_field=false
+
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}
+
 [rendering]
 
+textures/canvas_textures/default_texture_filter=2
 renderer/rendering_method="mobile"
-viewport/hdr_2d=true
 anti_aliasing/quality/msaa_2d=2
+environment/defaults/default_clear_color=Color(0.027, 0.035, 0.09, 1)

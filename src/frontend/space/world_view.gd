@@ -1,0 +1,114 @@
+class_name WorldView
+extends Node2D
+## A planet with everything standing on it.
+
+const EXTENT := 1.7
+
+var session: GameSession
+var index: int
+var state: WorldState
+var def: WorldDef
+var slots: Array[SlotView] = []
+var fx: FxLayer
+var rig: CameraRig
+
+var _planet: Sprite2D
+var _material: ShaderMaterial
+var _ground: WorldGround
+var _reveal: float = 0.0
+## Slot whose ghost building is previewed by the menu.
+var preview_slot: int = -1
+var preview_building: String = ""
+var selected_slot: int = -1
+
+
+func setup(p_session: GameSession, p_index: int, p_rig: CameraRig) -> void:
+	session = p_session
+	index = p_index
+	rig = p_rig
+	state = session.sim.worlds[index]
+	def = state.def
+	_material = Art.planet_material(def, EXTENT)
+	_planet = Sprite2D.new()
+	_planet.texture = Art.white()
+	_planet.scale = Vector2.ONE * def.radius * EXTENT * 2.0 / 4.0
+	_planet.material = _material
+	add_child(_planet)
+	_ground = WorldGround.new()
+	_ground.view = self
+	add_child(_ground)
+	fx = FxLayer.new()
+	_reveal = 1.0 if state.colonized else 0.0
+	_sync_slots()
+	add_child(fx)
+
+
+func radius() -> float:
+	return def.radius
+
+
+func slot_angle(slot: int, count: int = -1) -> float:
+	return -PI * 0.5 + TAU * slot / float(count if count > 0 else state.slots.size())
+
+
+func slot_position(slot: int) -> Vector2:
+	return Vector2.from_angle(slot_angle(slot)) * def.radius
+
+
+## Slot under a point in this node's frame, or -1.
+func slot_at(point: Vector2) -> int:
+	var distance := point.length()
+	if distance < def.radius * 0.80 or distance > def.radius + 62.0:
+		return -1
+	var step := TAU / state.slots.size()
+	return posmod(roundi((point.angle() + PI * 0.5) / step), state.slots.size())
+
+
+func refresh_slot(slot: int, what: String) -> void:
+	_sync_slots()
+	slots[slot].refresh(what)
+	for view in slots:
+		if view.slot != slot:
+			view.refresh()
+
+
+func _sync_slots() -> void:
+	if not state.colonized:
+		return
+	while slots.size() < state.slots.size():
+		var view := SlotView.new()
+		add_child(view)
+		view.setup(session, index, slots.size(), fx)
+		slots.append(view)
+	for i in slots.size():
+		slots[i].position = slot_position(i)
+		slots[i].rotation = slot_angle(i) + PI * 0.5
+
+
+func refresh() -> void:
+	_sync_slots()
+	for view in slots:
+		view.refresh()
+
+
+func update(delta: float) -> void:
+	var now := session.now()
+	position = session.sim.orrery.position(index, now)
+	var sun := -position.normalized()
+	var unlocked := session.sim.is_world_unlocked(def.id)
+	visible = state.colonized or unlocked
+	if not visible:
+		return
+	_reveal = move_toward(_reveal, 1.0 if state.colonized else 0.0, delta * 0.8)
+	_material.set_shader_parameter("light", sun)
+	_material.set_shader_parameter("reveal", _reveal)
+	_material.set_shader_parameter("flare", 1.0 if session.sim.events.sunlight() > 1.0 else 0.0)
+	var detail := rig.current_zoom() > 0.75 and rig.to_screen(position).length() < 6000.0
+	for view in slots:
+		view.animate(delta, sun, detail)
+	_ground.detail = detail
+	_ground.queue_redraw()
+
+
+func center_on_screen() -> Vector2:
+	return rig.to_screen(position)

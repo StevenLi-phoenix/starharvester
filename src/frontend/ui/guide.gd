@@ -107,11 +107,11 @@ func _show(intention: Dictionary) -> Dictionary:
 			if space.rig.focus >= 0:
 				return _control(hud._system)
 			return {"at": space.worlds[intention["from"]].center_on_screen(), "to": space.worlds[intention["to"]].center_on_screen()}
-		"ship":
+		"ship", "recall":
 			if space.rig.focus >= 0:
 				return _control(hud._system)
 			if lanes.link == intention["link"]:
-				return _control(lanes._plus)
+				return _control(lanes._plus if intention["do"] == "ship" else lanes._minus)
 			return {"at": space.rig.to_screen(space.lanes.knob(intention["link"]))}
 	return _show_on_world(intention)
 

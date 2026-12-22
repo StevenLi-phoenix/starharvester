@@ -10,7 +10,7 @@ static func after(seconds: float, seed_value: int = 5, style: String = "normal")
 	while sim.time() < seconds:
 		bot.think()
 		sim.advance(1.0)
-	bot.plan.sim = null
+	bot.release()
 	return sim
 
 

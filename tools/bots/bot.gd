@@ -13,6 +13,7 @@ var picks: Array
 var actions: int = 0
 var last_action: float = 0.0
 var _next_think: float = 0.0
+var _advisor: Advisor
 var _science: float = 0.2
 ## Slot key -> time of its last conversion, so layouts get a chance to settle.
 var _converted: Dictionary = {}
@@ -27,6 +28,7 @@ func _init(p_sim: Sim, p_style: String, p_seed: int, p_picks: Array = []) -> voi
 	rng.seed = p_seed
 	picks = p_picks
 	plan = BotPlanner.new(sim, rng)
+	_advisor = Advisor.new(sim)
 
 
 func pace() -> float:
@@ -48,11 +50,36 @@ func think() -> void:
 	var acted := false
 	if style == "novice" and rng.randf() < 0.5:
 		acted = _act_randomly()
+	elif style == "normal" and rng.randf() < 0.5 and _follow_goal():
+		acted = true
 	else:
 		acted = _research() or _links() or _colonies() or _power() or _produce()
 	if acted:
 		actions += 1
 		last_action = sim.time()
+
+
+## People look at the goal in the corner and do what it asks for.
+func _follow_goal() -> bool:
+	if sim.goals.active() == null or not sim.queue.entries.is_empty():
+		return false
+	var advice := _advisor.advise()
+	match advice.get("do", ""):
+		"build":
+			return sim.build(advice["world"], advice["slot"], advice["building"], advice["recipe"]) != null
+		"upgrade":
+			return sim.upgrade(advice["world"], advice["slot"]) != null
+		"recipe":
+			return sim.set_recipe(advice["world"], advice["slot"], advice["recipe"])
+		"move":
+			return sim.move(advice["world"], advice["from"], advice["to"])
+		"research":
+			return sim.research.enqueue(advice["tech"])
+		"colonize":
+			return sim.colonize(advice["world"]) != null
+		"lane":
+			return sim.connect_worlds(advice["from"], advice["to"]) >= 0
+	return false
 
 
 func _tap() -> void:
@@ -189,9 +216,19 @@ func _links() -> bool:
 			worst = i
 			if backlog == INF:
 				break
+	if worst >= 0 and style != "novice" and _relocate_ship(worst):
+		return true
 	if worst < 0 or plan.wait_for(sim.fleet.next_ship_cost()) > 45.0:
 		return false
 	return sim.add_ship(worst)
+
+
+## A lane that flies half empty can spare a ship.
+func _relocate_ship(busy: int) -> bool:
+	for i in sim.fleet.links.size():
+		if i != busy and sim.fleet.ships_on(i) >= 3 and sim.fleet.links[i].fill < 0.3:
+			return sim.remove_ship(i) and sim.add_ship(busy)
+	return false
 
 
 func _hub(world: int) -> int:
@@ -400,3 +437,9 @@ func _take_best(options: Array[Dictionary]) -> bool:
 			best_score = score
 			best = option
 	return plan.execute(best) if not best.is_empty() else false
+
+
+## Breaks the reference cycle with the simulation.
+func release() -> void:
+	plan.sim = null
+	_advisor.sim = null

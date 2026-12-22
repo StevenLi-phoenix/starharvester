@@ -16,7 +16,7 @@ func test_advice_is_sound_all_the_way_through() -> void:
 			silent += 1 if advice.is_empty() else 0
 			assert_str(_objection(sim, advice)).is_empty()
 		assert_int(silent).is_less(90)
-		bot.plan.sim = null
+		bot.release()
 		sim.dispose()
 
 
@@ -53,6 +53,8 @@ func _obey(sim: Sim, advice: Dictionary) -> void:
 			sim.connect_worlds(advice["from"], advice["to"])
 		"ship":
 			sim.add_ship(advice["link"])
+		"recall":
+			sim.remove_ship(advice["link"])
 
 
 ## Why the order could not be carried out, or "".
@@ -81,7 +83,7 @@ func _objection(sim: Sim, advice: Dictionary) -> String:
 			return "" if sim.can_colonize(advice["world"]) else "cannot settle"
 		"lane":
 			return "" if sim.fleet.find_link(advice["from"], advice["to"]) < 0 else "lane exists"
-		"ship":
+		"ship", "recall":
 			return "" if advice["link"] < sim.fleet.links.size() else "no such lane"
 		"doctrine":
 			return "" if not sim.open_doctrine_tiers().is_empty() else "no choice open"

@@ -24,6 +24,7 @@ func play() -> void:
 	var goal := -1
 	var goal_started := 0.0
 	var lost := 0
+	var pictured := {}
 	while sim.time() < minutes * 60.0 and sim.goals.active() != null:
 		if sim.goals.current != goal:
 			if goal >= 0:
@@ -41,6 +42,11 @@ func play() -> void:
 		elif not guide._target.is_empty() and guide._alpha > 0.7:
 			since_hand = 0.0
 			clicks += 1
+			var kind := "%s_%s" % [guide._intention.get("do", "leave"), guide._intention.get("building", "")]
+			if not pictured.has(kind) and DisplayServer.get_name() != "headless":
+				pictured[kind] = true
+				await stage.wait(0.6 if guide._target.has("to") else 0.0)
+				await stage.shot("tip_" + kind)
 			var at: Vector2 = guide._target["at"]
 			if guide._target.has("to"):
 				var to: Vector2 = guide._target["to"]

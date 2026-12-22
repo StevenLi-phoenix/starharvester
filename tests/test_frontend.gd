@@ -55,7 +55,7 @@ func test_saved_game_continues_with_a_time_lapse() -> void:
 	sim.dispose()
 	main.continue_game()
 	assert_bool(main.time_lapse.visible).is_true()
-	while main.time_lapse._left > 0:
+	while main.session.pending > 0:
 		main.time_lapse._process(0.5)
 	assert_int(main.session.sim.tick - tick).is_between(17990, 18010)
 	await _frames(3)

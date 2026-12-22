@@ -14,6 +14,8 @@ const MAX_ZOOM := 0.95
 ## shrinks below this many pixels per Haven radius.
 const READABLE := 31.0
 const LARGEST := 2.3
+## The star and its shell, kept large enough to show every panel.
+const READABLE_STAR := 52.0
 
 var session: GameSession
 var focus: int = -1
@@ -99,6 +101,11 @@ func _target() -> Vector2:
 ## How much larger than life worlds are drawn at the present zoom.
 func world_scale() -> float:
 	return clampf(READABLE / (104.0 * _zoom_now), 1.0, LARGEST)
+
+
+## The same for the star.
+func star_scale() -> float:
+	return clampf(READABLE_STAR / (Orrery.STAR_RADIUS * SunView.SHELL * _zoom_now), 1.0, 1.7)
 
 
 ## Where a world is drawn. Moons keep their distance in proportion to the

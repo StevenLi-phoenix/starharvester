@@ -26,6 +26,8 @@ var audio: AudioDirector
 
 var _game_ui: Control
 var on_title: bool = true
+## Tick of the ending when the player last left; it may also happen while away.
+var won_before_leaving: int = -1
 
 
 func _ready() -> void:
@@ -53,6 +55,7 @@ func _build_ui() -> void:
 	_game_ui = Control.new()
 	_game_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_game_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_game_ui.theme = UiTheme.shared()
 	layer.add_child(_game_ui)
 
 	dial = Dial.new()
@@ -84,6 +87,9 @@ func _build_ui() -> void:
 	time_lapse = TimeLapse.new()
 	_game_ui.add_child(time_lapse)
 	time_lapse.setup(session)
+	time_lapse.finished.connect(func() -> void:
+		if session.sim.won_tick > won_before_leaving:
+			finale.play())
 	finale = Finale.new()
 	_game_ui.add_child(finale)
 	finale.setup(session, space)
@@ -123,13 +129,17 @@ func _connect_sim(sim: Sim) -> void:
 	sim.dyson_panel_closed.connect(func(panels: int) -> void:
 		if panels < sim.dyson.total_panels():
 			Sfx.play("panel", pow(2.0, [0, 2, 4, 7, 9][panels % 5] / 12.0)))
-	sim.sphere_completed.connect(func() -> void: finale.play())
+	sim.sphere_completed.connect(func() -> void:
+		if not time_lapse.visible:
+			finale.play())
 
 
 # --- screens ------------------------------------------------------------------
 
 func show_title() -> void:
 	on_title = true
+	time_lapse.cancel()
+	finale.cancel()
 	session.saving_enabled = false
 	_game_ui.visible = false
 	title.can_continue = session.store.exists()
@@ -178,6 +188,7 @@ func continue_game() -> void:
 	_enter(saved["sim"])
 	var away := Time.get_unix_time_from_system() - float(saved["saved_at"])
 	space.show_system()
+	won_before_leaving = session.sim.won_tick
 	if away > AWAY_THRESHOLD:
 		time_lapse.run(away)
 	else:
@@ -186,6 +197,8 @@ func continue_game() -> void:
 
 func _enter(sim: Sim) -> void:
 	on_title = false
+	time_lapse.cancel()
+	finale.cancel()
 	title.visible = false
 	_game_ui.visible = true
 	audio.silent_events = false

@@ -39,6 +39,18 @@ public:
 
 	void advance(int p_steps);
 
+	// Freight planning reads the same stock. Per cell: the level a world wants to
+	// hold, what its own machines use per second, how urgent a delivery is, and
+	// whether the sending world wants the item too.
+	void set_freight(const PackedFloat64Array &p_target, const PackedFloat64Array &p_own_need,
+			const PackedFloat64Array &p_urgency, const PackedInt32Array &p_shared);
+	void set_transit(const PackedFloat64Array &p_transit);
+	void add_transit(int p_cell, double p_amount);
+	double get_transit(int p_cell) const;
+	// p_from and p_to are the first cells of the two worlds.
+	double waiting(int p_from, int p_to, const PackedInt32Array &p_items, double p_enough) const;
+	PackedFloat64Array plan_cargo(int p_from, int p_to, const PackedInt32Array &p_items, double p_hold) const;
+
 	double get_stock(int p_cell) const;
 	double add_stock(int p_cell, double p_amount);
 	double take_stock(int p_cell, double p_amount);
@@ -58,12 +70,17 @@ public:
 	PackedFloat64Array get_interval_consumed() const;
 	void set_interval(const PackedFloat64Array &p_produced, const PackedFloat64Array &p_consumed);
 	void clear_interval();
+	// Moves r_rates (per cell and second) towards the interval's average.
+	PackedFloat64Array blend_rates(const PackedFloat64Array &p_rates, bool p_consumed, double p_seconds, double p_blend) const;
+	// Sums the first p_items * n cells by item over all worlds.
+	PackedFloat64Array sum_by_item(const PackedFloat64Array &p_cells, int p_items) const;
 
 protected:
 	static void _bind_methods();
 
 private:
 	void step();
+	double movable(int p_from, int p_to, int p_item) const;
 
 	std::vector<double> stock, capacity, reserve, produced, consumed, interval_produced, interval_consumed;
 	std::vector<double> want_in, want_out, ratio_in, ratio_out;
@@ -73,6 +90,9 @@ private:
 	std::vector<int> limit, limit_cell;
 
 	std::vector<double> supply, demand, power_ratio;
+
+	std::vector<double> target, own_need, urgency, transit;
+	std::vector<int> shared;
 };
 
 } // namespace godot

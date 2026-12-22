@@ -93,7 +93,8 @@ func known_radius() -> float:
 		for world in session.sim.worlds:
 			if world.colonized or session.sim.is_world_unlocked(world.def.id):
 				var body := world.def if world.def.parent == "" else session.sim.db.world(world.def.parent)
-				reach = maxf(reach, body.orbit_radius + 280.0)
+				var moon := world.def.orbit_radius * 2.0 if world.def.parent != "" else 180.0
+				reach = maxf(reach, body.orbit_radius + moon + 100.0)
 	return reach
 
 

@@ -33,8 +33,8 @@ static func label(text: String, size: int, color: Color = Art.CREAM, font: Font 
 	node.text = text
 	node.add_theme_font_size_override("font_size", size)
 	node.add_theme_color_override("font_color", color)
-	if font != null:
-		node.add_theme_font_override("font", font)
+	shared()
+	node.add_theme_font_override("font", font if font != null else numbers)
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return node
 

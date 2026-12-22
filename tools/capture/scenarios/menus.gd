@@ -84,19 +84,3 @@ func play() -> void:
 		await stage.shot("time_lapse_done")
 		main.time_lapse.visible = false
 		main.session.held = false
-	if stage.load_state("normal_panel_31"):
-		space.show_system()
-		await stage.wait(1.5)
-		await stage.shot("sphere_31")
-		space.rig.system_zoom = 0.9
-		await stage.wait(1.5)
-		await stage.shot("sphere_31_close")
-		var sim := main.session.sim
-		space.show_system()
-		sim.economy.native.add_stock(sim.economy.dyson_cell, sim.dyson.parts_needed())
-		await stage.wait(2.2)
-		await stage.shot("finale_dark")
-		await stage.wait(3.0)
-		await stage.shot("finale_beams")
-		await stage.wait(4.0)
-		await stage.shot("finale_title")

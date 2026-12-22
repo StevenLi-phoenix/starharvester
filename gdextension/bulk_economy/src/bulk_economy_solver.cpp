@@ -13,6 +13,8 @@ namespace {
 constexpr double IDLE_POWER = 0.1;
 // Smoothing of the reported utilization (about two seconds), display only.
 constexpr double UTILIZATION_BLEND = 0.05;
+// A world that wants an item too keeps this many seconds of its own use.
+constexpr double KEEP_SECONDS = 10.0;
 
 void copy_into(std::vector<double> &r_target, const PackedFloat64Array &p_source) {
 	r_target.assign(p_source.ptr(), p_source.ptr() + p_source.size());
@@ -51,8 +53,16 @@ void BulkEconomySolver::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_interval_produced"), &BulkEconomySolver::get_interval_produced);
 	ClassDB::bind_method(D_METHOD("get_interval_consumed"), &BulkEconomySolver::get_interval_consumed);
 	ClassDB::bind_method(D_METHOD("set_interval", "produced", "consumed"), &BulkEconomySolver::set_interval);
+	ClassDB::bind_method(D_METHOD("blend_rates", "rates", "consumed", "seconds", "blend"), &BulkEconomySolver::blend_rates);
+	ClassDB::bind_method(D_METHOD("sum_by_item", "cells", "items"), &BulkEconomySolver::sum_by_item);
 	ClassDB::bind_method(D_METHOD("clear_interval"), &BulkEconomySolver::clear_interval);
 	ClassDB::bind_method(D_METHOD("advance", "steps"), &BulkEconomySolver::advance);
+	ClassDB::bind_method(D_METHOD("set_freight", "target", "own_need", "urgency", "shared"), &BulkEconomySolver::set_freight);
+	ClassDB::bind_method(D_METHOD("set_transit", "transit"), &BulkEconomySolver::set_transit);
+	ClassDB::bind_method(D_METHOD("add_transit", "cell", "amount"), &BulkEconomySolver::add_transit);
+	ClassDB::bind_method(D_METHOD("get_transit", "cell"), &BulkEconomySolver::get_transit);
+	ClassDB::bind_method(D_METHOD("waiting", "from", "to", "items", "enough"), &BulkEconomySolver::waiting);
+	ClassDB::bind_method(D_METHOD("plan_cargo", "from", "to", "items", "hold"), &BulkEconomySolver::plan_cargo);
 	ClassDB::bind_method(D_METHOD("get_stock", "cell"), &BulkEconomySolver::get_stock);
 	ClassDB::bind_method(D_METHOD("add_stock", "cell", "amount"), &BulkEconomySolver::add_stock);
 	ClassDB::bind_method(D_METHOD("take_stock", "cell", "amount"), &BulkEconomySolver::take_stock);
@@ -250,6 +260,110 @@ void BulkEconomySolver::step() {
 	}
 }
 
+void BulkEconomySolver::set_freight(const PackedFloat64Array &p_target, const PackedFloat64Array &p_own_need,
+		const PackedFloat64Array &p_urgency, const PackedInt32Array &p_shared) {
+	const int64_t n = p_target.size();
+	ERR_FAIL_COND(n > (int64_t)stock.size() || p_own_need.size() != n || p_urgency.size() != n || p_shared.size() != n);
+	copy_into(target, p_target);
+	copy_into(own_need, p_own_need);
+	copy_into(urgency, p_urgency);
+	copy_into(shared, p_shared);
+	if (transit.size() != target.size()) {
+		transit.assign(target.size(), 0.0);
+	}
+}
+
+void BulkEconomySolver::set_transit(const PackedFloat64Array &p_transit) {
+	ERR_FAIL_COND(p_transit.size() != (int64_t)target.size());
+	copy_into(transit, p_transit);
+}
+
+void BulkEconomySolver::add_transit(int p_cell, double p_amount) {
+	ERR_FAIL_INDEX(p_cell, (int)transit.size());
+	transit[p_cell] += p_amount;
+}
+
+double BulkEconomySolver::get_transit(int p_cell) const {
+	ERR_FAIL_INDEX_V(p_cell, (int)transit.size(), 0.0);
+	return transit[p_cell];
+}
+
+// How much of an item may leave one world for the other right now.
+double BulkEconomySolver::movable(int p_from, int p_to, int p_item) const {
+	const int from = p_from + p_item;
+	const int to = p_to + p_item;
+	double here = stock[from];
+	if (here < 1.0) {
+		return 0.0;
+	}
+	const double goal = target[to];
+	const double there = stock[to] + transit[to];
+	const double room = goal - there;
+	if (room < 1.0) {
+		return 0.0;
+	}
+	if (shared[from]) {
+		// Both ends want it: share so that the emptier side catches up.
+		if (here / std::max(target[from], 1.0) <= there / std::max(goal, 1.0) + 0.05) {
+			return 0.0;
+		}
+		here = std::min(here * 0.5, here - std::min(own_need[from] * KEEP_SECONDS, here * 0.5));
+	}
+	return std::min(here, room);
+}
+
+double BulkEconomySolver::waiting(int p_from, int p_to, const PackedInt32Array &p_items, double p_enough) const {
+	const int cells = (int)target.size();
+	ERR_FAIL_COND_V(p_from < 0 || p_to < 0, 0.0);
+	double total = 0.0;
+	for (int64_t i = 0; i < p_items.size() && total < p_enough; i++) {
+		ERR_FAIL_INDEX_V(std::max(p_from, p_to) + p_items[i], cells, total);
+		total += movable(p_from, p_to, p_items[i]);
+	}
+	return total;
+}
+
+// Whole units per entry of p_items: shares by urgency first, then the rest of
+// the hold goes to whatever is still waiting, neediest first.
+PackedFloat64Array BulkEconomySolver::plan_cargo(int p_from, int p_to, const PackedInt32Array &p_items, double p_hold) const {
+	const int64_t n = p_items.size();
+	const int cells = (int)target.size();
+	PackedFloat64Array cargo;
+	cargo.resize(n);
+	cargo.fill(0.0);
+	ERR_FAIL_COND_V(p_from < 0 || p_to < 0, cargo);
+	std::vector<double> amounts(n, 0.0), weights(n, 0.0);
+	std::vector<int> order;
+	double weight_total = 0.0;
+	for (int64_t i = 0; i < n; i++) {
+		ERR_FAIL_INDEX_V(std::max(p_from, p_to) + p_items[i], cells, cargo);
+		amounts[i] = movable(p_from, p_to, p_items[i]);
+		if (amounts[i] < 1.0) {
+			continue;
+		}
+		const int to = p_to + p_items[i];
+		weights[i] = std::clamp(1.0 - (stock[to] + transit[to]) / std::max(target[to], 1.0), 0.02, 1.0) * urgency[to];
+		weight_total += weights[i];
+		order.push_back((int)i);
+	}
+	double *hold = cargo.ptrw();
+	double left = p_hold;
+	for (int i : order) {
+		hold[i] = std::floor(std::min(amounts[i], p_hold * weights[i] / weight_total));
+		left -= hold[i];
+	}
+	std::stable_sort(order.begin(), order.end(), [&weights](int a, int b) { return weights[a] > weights[b]; });
+	for (int i : order) {
+		if (left < 1.0) {
+			break;
+		}
+		const double extra = std::floor(std::min(left, amounts[i] - hold[i]));
+		hold[i] += extra;
+		left -= extra;
+	}
+	return cargo;
+}
+
 double BulkEconomySolver::get_stock(int p_cell) const {
 	ERR_FAIL_INDEX_V(p_cell, (int)stock.size(), 0.0);
 	return stock[p_cell];
@@ -298,6 +412,30 @@ void BulkEconomySolver::set_interval(const PackedFloat64Array &p_produced, const
 void BulkEconomySolver::clear_interval() {
 	std::fill(interval_produced.begin(), interval_produced.end(), 0.0);
 	std::fill(interval_consumed.begin(), interval_consumed.end(), 0.0);
+}
+
+PackedFloat64Array BulkEconomySolver::blend_rates(const PackedFloat64Array &p_rates, bool p_consumed, double p_seconds, double p_blend) const {
+	const std::vector<double> &amounts = p_consumed ? interval_consumed : interval_produced;
+	ERR_FAIL_COND_V(p_rates.size() != (int64_t)amounts.size() || p_seconds <= 0.0, p_rates);
+	PackedFloat64Array result = p_rates;
+	double *rates = result.ptrw();
+	for (size_t c = 0; c < amounts.size(); c++) {
+		rates[c] += (amounts[c] / p_seconds - rates[c]) * p_blend;
+	}
+	return result;
+}
+
+PackedFloat64Array BulkEconomySolver::sum_by_item(const PackedFloat64Array &p_cells, int p_items) const {
+	PackedFloat64Array result;
+	ERR_FAIL_COND_V(p_items <= 0, result);
+	result.resize(p_items);
+	result.fill(0.0);
+	double *sums = result.ptrw();
+	const int64_t whole = p_cells.size() / p_items * p_items;
+	for (int64_t c = 0; c < whole; c++) {
+		sums[c % p_items] += p_cells[c];
+	}
+	return result;
 }
 
 PackedInt32Array BulkEconomySolver::get_limits() const {

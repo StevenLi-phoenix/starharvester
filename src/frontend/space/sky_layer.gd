@@ -112,7 +112,7 @@ func _draw_sails(zoom_now: float) -> void:
 	var size := maxf(5.0, 5.0 / zoom_now)
 	for sail in _sails:
 		var from: Vector2 = sail["from"]
-		var to := from.normalized().rotated(0.9) * Orrery.STAR_RADIUS * SunView.SHELL
+		var to := from.normalized().rotated(0.9) * Orrery.STAR_RADIUS * SunView.SHELL * rig.star_scale()
 		var control: Vector2 = (from + to) * 0.5 + (to - from).orthogonal() * sail["bend"]
 		var at := Trajectory.point(from, control, to, sail["t"])
 		var glint := 0.55 + 0.45 * sin(sail["t"] * 30.0 + sail["turn"])

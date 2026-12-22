@@ -8,6 +8,11 @@ var b: int = 0
 var fill: float = 0.0
 ## Smoothed goods waiting at the docks, in shiploads. Above ~1.5 means "add ships".
 var backlog: float = 0.0
+## Ships queue at each dock (a, b). When the first in line finds too little to
+## carry, the others wait with it until this tick instead of asking again.
+var retry_tick: PackedInt64Array = [0, 0]
+## What the first in line could have carried.
+var offered: PackedFloat64Array = [0.0, 0.0]
 
 
 func other(world: int) -> int:

@@ -19,6 +19,9 @@ var utilization: PackedFloat64Array = []
 var limits: PackedInt32Array = []
 var limit_cells: PackedInt32Array = []
 
+## Ticks spent away that still have to be simulated.
+var pending: int = 0
+
 var _accumulator: float = 0.0
 var _since_save: float = 0.0
 
@@ -31,10 +34,18 @@ func start(new_sim: Sim) -> void:
 	if sim != null:
 		sim.dispose()
 	sim = new_sim
+	pending = 0
 	_accumulator = 0.0
 	_since_save = 0.0
 	paused = false
 	sim_changed.emit(sim)
+
+
+## Simulates up to `ticks` of the time spent away.
+func catch_up(ticks: int) -> void:
+	var chunk := mini(ticks, pending)
+	pending -= chunk
+	sim.advance_ticks(chunk)
 
 
 ## Continuous simulation time in seconds, for smooth drawing between ticks.
@@ -79,6 +90,8 @@ func save() -> void:
 	_since_save = 0.0
 	if sim == null or not saving_enabled:
 		return
+	# Closing the game in the middle of the time-lapse must not lose the hours.
+	catch_up(pending)
 	var error := store.save(sim, Time.get_unix_time_from_system())
 	if error != OK:
 		push_error("Save failed: %s" % error_string(error))

@@ -5,7 +5,8 @@ extends RefCounted
 
 ## Fraction of a full hold that justifies leaving at once.
 const GOOD_LOAD := 0.35
-const MAX_WAIT := 3.0
+const MAX_WAIT := 4.0
+const RETRY_TICKS := 10
 const FILL_BLEND := 0.12
 ## Seconds of consumption a destination tries to keep in stock.
 const BUFFER_SECONDS := 90.0
@@ -21,13 +22,8 @@ var _next_event: int = 0
 
 ## Per world, wanted stock level of each item (0 = not wanted here).
 var _target: PackedFloat64Array = []
-## Part of the target that local machines need themselves.
-var _own_need: PackedFloat64Array = []
-## Cells wanted only as construction stock.
-var _is_stockpile_goal: PackedByteArray = []
 ## "from:to" -> items allowed on that hop.
 var _manifest: Dictionary = {}
-var _in_transit: PackedFloat64Array = []
 var _build_items: PackedInt32Array = []
 
 
@@ -35,7 +31,6 @@ func _init(p_sim: Sim) -> void:
 	sim = p_sim
 	db = sim.db
 	_build_items = _collect_build_items()
-	_in_transit.resize(db.items.size() * db.worlds.size())
 
 
 func _collect_build_items() -> PackedInt32Array:
@@ -99,6 +94,7 @@ func add_ship(world: int, link: int = -1) -> Ship:
 	ship.from = world
 	ship.to = world
 	ship.link = link
+	ship.docked_tick = sim.tick
 	ship.event_tick = sim.tick + 1
 	ships.append(ship)
 	_next_event = mini(_next_event, ship.event_tick)
@@ -168,10 +164,14 @@ func rebuild() -> void:
 	var cells := item_count * world_count
 	_target = PackedFloat64Array()
 	_target.resize(cells)
-	_own_need = PackedFloat64Array()
-	_own_need.resize(cells)
-	_is_stockpile_goal = PackedByteArray()
-	_is_stockpile_goal.resize(cells)
+	# Part of the target that local machines use up themselves.
+	var own_need := PackedFloat64Array()
+	own_need.resize(cells)
+	var urgency := PackedFloat64Array()
+	urgency.resize(cells)
+	urgency.fill(1.0)
+	var shared := PackedInt32Array()
+	shared.resize(cells)
 	_manifest = {}
 
 	var producers: Array[PackedInt32Array] = []
@@ -202,11 +202,13 @@ func rebuild() -> void:
 			var need := demand[w * item_count + item]
 			if need > 0.0:
 				sinks[w] = maxf(need * BUFFER_SECONDS, ship_load * 1.5)
-				_own_need[w * item_count + item] = need
+				own_need[w * item_count + item] = need
+				shared[w * item_count + item] = 1
 		if _build_items.has(item):
 			if not sinks.has(Sim.HOME):
-				_is_stockpile_goal[item] = 1
+				urgency[Sim.HOME * item_count + item] = BUILD_WEIGHT
 			sinks[Sim.HOME] = INF
+			shared[Sim.HOME * item_count + item] = 1
 		if item == fuel:
 			for w in world_count:
 				if not next_hop[w].is_empty() and not sinks.has(w):
@@ -225,6 +227,7 @@ func rebuild() -> void:
 		for item in item_count:
 			var cell := w * item_count + item
 			_target[cell] = minf(_target[cell], cap)
+	sim.economy.native.set_freight(_target, own_need, urgency, shared)
 
 
 func _mark_route(source: int, sink: int, item: int, next_hop: Array, ship_load: float, item_count: int) -> void:
@@ -302,14 +305,14 @@ func process() -> void:
 func _arrive(ship: Ship) -> void:
 	for item in ship.cargo:
 		var amount: float = ship.cargo[item]
-		_in_transit[ship.to * db.items.size() + item] -= amount
+		sim.economy.native.add_transit(sim.economy.cell(ship.to, item), -amount)
 		sim.economy.add(ship.to, item, amount)
 	if not ship.cargo.is_empty():
 		sim.cargo_delivered.emit(ship.to, ship.cargo)
 	ship.cargo = {}
 	ship.state = Ship.State.DOCKED
 	ship.from = ship.to
-	ship.waited = 0.0
+	ship.docked_tick = sim.tick
 	ship.event_tick = sim.tick + roundi(db.balance.ship_dock_time / Sim.STEP)
 
 
@@ -322,6 +325,11 @@ func _try_depart(ship: Ship) -> void:
 		# Reassigned from elsewhere: ferry to the nearer end, empty.
 		_depart(ship, link.a if sim.orrery.distance(ship.from, link.a, sim.time()) < sim.orrery.distance(ship.from, link.b, sim.time()) else link.b, {})
 		return
+	var dock := 0 if ship.from == link.a else 1
+	var patient := (sim.tick - ship.docked_tick) * Sim.STEP < MAX_WAIT
+	if sim.tick < link.retry_tick[dock] and (patient or link.offered[dock] < 1.0):
+		ship.event_tick = link.retry_tick[dock]
+		return
 	var destination := link.other(ship.from)
 	var hold := capacity()
 	var cargo := _plan_cargo(ship.from, destination, hold)
@@ -330,20 +338,21 @@ func _try_depart(ship: Ship) -> void:
 		total += cargo[item]
 	var waiting := _waiting(destination, ship.from, hold)
 	link.backlog += (maxf(_waiting(ship.from, destination, INF), _waiting(destination, ship.from, INF)) / hold - link.backlog) * FILL_BLEND
-	if total >= hold * GOOD_LOAD or waiting >= hold * GOOD_LOAD or (ship.waited >= MAX_WAIT and total >= 1.0):
+	if total >= hold * GOOD_LOAD or waiting >= hold * GOOD_LOAD or (not patient and total >= 1.0):
 		link.fill += (total / hold - link.fill) * FILL_BLEND
 		_depart(ship, destination, cargo)
 		return
-	ship.waited += 1.0
 	if total < 1.0:
 		link.fill += (0.0 - link.fill) * FILL_BLEND * 0.5
-	ship.event_tick = sim.tick + 10
+	link.retry_tick[dock] = sim.tick + RETRY_TICKS
+	link.offered[dock] = total
+	ship.event_tick = link.retry_tick[dock]
 
 
 func _depart(ship: Ship, destination: int, cargo: Dictionary) -> void:
 	for item in cargo:
 		cargo[item] = sim.economy.take(ship.from, item, cargo[item])
-		_in_transit[destination * db.items.size() + item] += cargo[item]
+		sim.economy.native.add_transit(sim.economy.cell(destination, item), cargo[item])
 	var travel_speed := speed()
 	var fuel := db.item("fuel").index
 	ship.boosted = sim.economy.stock(ship.from, fuel) >= 1.0
@@ -361,72 +370,16 @@ func _depart(ship: Ship, destination: int, cargo: Dictionary) -> void:
 	ship.end = sim.orrery.position(destination, ship.event_tick * Sim.STEP)
 
 
-## How much of an item may leave `from` for `to` right now.
-func _movable(from: int, to: int, item: int) -> float:
-	var n := db.items.size()
-	var economy := sim.economy
-	var here := economy.stock(from, item)
-	if here < 1.0:
-		return 0.0
-	var goal := _target[to * n + item]
-	var there := economy.stock(to, item) + _in_transit[to * n + item]
-	var room := goal - there
-	if room < 1.0:
-		return 0.0
-	var own := _own_need[from * n + item]
-	if own > 0.0 or (from == Sim.HOME and _build_items.has(item)):
-		# Both ends want it: share so that the emptier side catches up.
-		var goal_here := maxf(_target[from * n + item], 1.0)
-		if here / goal_here <= there / maxf(goal, 1.0) + 0.05:
-			return 0.0
-		here = minf(here * 0.5, here - minf(own * 10.0, here * 0.5))
-	return minf(here, room)
-
-
+## Goods at `from` that `to` could take now; stops counting at `enough`.
 func _waiting(from: int, to: int, enough: float) -> float:
-	var total := 0.0
-	for item in items_between(from, to):
-		total += _movable(from, to, item)
-		if total >= enough:
-			break
-	return total
+	return sim.economy.native.waiting(sim.economy.cell(from, 0), sim.economy.cell(to, 0), items_between(from, to), enough)
 
 
 func _plan_cargo(from: int, to: int, hold: float) -> Dictionary:
-	var n := db.items.size()
-	var amounts := {}
-	var weights := {}
-	var weight_total := 0.0
-	for item in items_between(from, to):
-		var movable := _movable(from, to, item)
-		if movable < 1.0:
-			continue
-		var goal := maxf(_target[to * n + item], 1.0)
-		var there := sim.economy.stock(to, item) + _in_transit[to * n + item]
-		var weight := clampf(1.0 - there / goal, 0.02, 1.0)
-		if _is_stockpile_goal[to * n + item]:
-			weight *= BUILD_WEIGHT
-		amounts[item] = movable
-		weights[item] = weight
-		weight_total += weight
-	if amounts.is_empty():
-		return {}
+	var items := items_between(from, to)
+	var amounts: PackedFloat64Array = sim.economy.native.plan_cargo(sim.economy.cell(from, 0), sim.economy.cell(to, 0), items, hold)
 	var cargo := {}
-	var left := hold
-	for item in amounts:
-		var share := floorf(minf(amounts[item], hold * weights[item] / weight_total))
-		if share > 0.0:
-			cargo[item] = share
-			left -= share
-	# Fill what is left with whatever is still waiting, neediest first.
-	var order := amounts.keys()
-	order.sort_custom(func(x: int, y: int) -> bool:
-		return weights[x] > weights[y] if weights[x] != weights[y] else x < y)
-	for item in order:
-		if left < 1.0:
-			break
-		var extra := floorf(minf(left, amounts[item] - cargo.get(item, 0.0)))
-		if extra > 0.0:
-			cargo[item] = cargo.get(item, 0.0) + extra
-			left -= extra
+	for i in items.size():
+		if amounts[i] > 0.0:
+			cargo[items[i]] = amounts[i]
 	return cargo

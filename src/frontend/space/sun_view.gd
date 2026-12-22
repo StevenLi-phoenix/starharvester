@@ -45,6 +45,7 @@ func flash_panel(panel: int) -> void:
 
 
 func update(delta: float) -> void:
+	scale = Vector2.ONE * rig.star_scale()
 	_spin += delta * 0.10
 	var flaring := 1.0 if session.sim.events.sunlight() > 1.0 else 0.0
 	_flare = move_toward(_flare, flaring, delta * 1.2)
@@ -64,7 +65,7 @@ func _draw_shell(layer: Node2D, front: bool) -> void:
 	var active := sim.is_building_unlocked("launcher") or sim.dyson.panels > 0
 	var basis := Basis(Vector3.UP, _spin) * Basis(Vector3.RIGHT, 0.42)
 	var radius := Orrery.STAR_RADIUS * SHELL
-	var hairline := clampf(1.3 / rig.current_zoom(), 1.0, 5.0)
+	var hairline := clampf(1.3 / rig.current_zoom(), 1.0, 5.0) / scale.x
 	for i in _faces.size():
 		var points := PackedVector2Array()
 		var center := Vector3.ZERO

@@ -177,11 +177,12 @@ func refresh_power() -> void:
 	var shared_supply := sim.dyson.power_per_world()
 	var solar_def := db.building("solar")
 	var reactor_def := db.building("reactor")
+	var solar_power := sim.mods.mul("solar") * sim.events.sunlight()
 	for world in sim.worlds:
 		var supply := 0.0
 		if world.colonized:
 			supply = world.def.base_power + shared_supply
-			var sunlight := world.def.solar * sim.mods.mul("solar") * sim.events.sunlight()
+			var sunlight := world.def.solar * solar_power
 			for slot in world.slots:
 				if slot.building == "solar":
 					supply += solar_def.power_supply * slot.level * sunlight * slot.boost
@@ -193,16 +194,11 @@ func refresh_power() -> void:
 
 ## Called on every settle boundary; keeps smoothed flows for goals, events and UI.
 func sample(seconds: float) -> void:
-	var produced: PackedFloat64Array = native.get_interval_produced()
-	var consumed: PackedFloat64Array = native.get_interval_consumed()
+	made = native.blend_rates(made, false, seconds, FLOW_BLEND)
+	used = native.blend_rates(used, true, seconds, FLOW_BLEND)
 	native.clear_interval()
+	flow = native.sum_by_item(made.slice(0, research_cell), item_count)
 	power_demand = native.get_power_demand()
-	flow.fill(0.0)
-	for c in produced.size():
-		made[c] += (produced[c] / seconds - made[c]) * FLOW_BLEND
-		used[c] += (consumed[c] / seconds - used[c]) * FLOW_BLEND
-		if c < research_cell:
-			flow[c % item_count] += made[c]
 
 
 func inputs_of(slot: SlotState) -> Dictionary:

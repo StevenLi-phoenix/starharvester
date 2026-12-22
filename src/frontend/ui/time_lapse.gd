@@ -8,7 +8,6 @@ signal finished
 const SECONDS_ON_SCREEN := 5.0
 
 var session: GameSession
-var _left: int = 0
 var _total: int = 0
 var _before: PackedFloat64Array = []
 var _gains: Dictionary = {}
@@ -28,7 +27,7 @@ func setup(p_session: GameSession) -> void:
 func run(seconds: float) -> void:
 	_away = minf(seconds, session.sim.db.balance.offline_limit)
 	_total = int(_away / Sim.STEP)
-	_left = _total
+	session.pending = _total
 	_age = 0.0
 	_done = false
 	_gains = {}
@@ -42,17 +41,20 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_age += delta
-	if _left > 0:
+	if not _done:
 		var share := clampf(_age / SECONDS_ON_SCREEN, 0.0, 1.0)
 		var wanted := int(_total * share * share * (3.0 - 2.0 * share))
 		var budget := Time.get_ticks_msec() + 24
-		while _total - _left < wanted and Time.get_ticks_msec() < budget:
-			var chunk := mini(100, _left)
-			session.sim.advance_ticks(chunk)
-			_left -= chunk
-		if _left == 0:
+		while _total - session.pending < wanted and session.pending > 0 and Time.get_ticks_msec() < budget:
+			session.catch_up(100)
+		if session.pending == 0:
 			_collect()
 	queue_redraw()
+
+
+func cancel() -> void:
+	visible = false
+	session.pending = 0
 
 
 func _collect() -> void:
@@ -87,11 +89,11 @@ func _draw() -> void:
 	var center := size * 0.5
 	var shade := 0.35 if not _done else lerpf(0.35, 0.80, clampf(_age * 3.0, 0.0, 1.0))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.027, 0.075, shade))
-	var passed := _away * (1.0 - _left / maxf(_total, 1.0))
+	var passed := _away * (1.0 - session.pending / maxf(_total, 1.0))
 	var clock := Vector2(center.x, size.y - 150.0) if not _done else center - Vector2(0, 170)
 	draw_circle(clock, 66, Color(Art.INK, 0.9), true, -1.0, true)
 	draw_arc(clock, 66, 0, TAU, 80, Color(Art.GOLD, 0.7), 3.0, true)
-	draw_arc(clock, 66, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - _left / maxf(_total, 1.0)), 80, Art.GOLD_LIGHT, 7.0, true)
+	draw_arc(clock, 66, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - session.pending / maxf(_total, 1.0)), 80, Art.GOLD_LIGHT, 7.0, true)
 	draw_string(UiTheme.numbers, clock + Vector2(-66, 11), Art.time_text(passed), HORIZONTAL_ALIGNMENT_CENTER, 132, 30, Art.CREAM)
 	if not _done:
 		return

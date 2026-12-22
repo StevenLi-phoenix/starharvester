@@ -110,6 +110,18 @@ static func glow() -> Texture2D:
 	return _cache["#glow"]
 
 
+## A band of light, soft across its height and even along its width.
+static func beam() -> Texture2D:
+	if not _cache.has("#beam"):
+		var image := Image.create(4, 64, false, Image.FORMAT_RGBA8)
+		for y in 64:
+			var d := absf(y + 0.5 - 32.0) / 32.0
+			for x in 4:
+				image.set_pixel(x, y, Color(1, 1, 1, pow(1.0 - d, 2.6)))
+		_cache["#beam"] = ImageTexture.create_from_image(image)
+	return _cache["#beam"]
+
+
 static func additive() -> CanvasItemMaterial:
 	if not _cache.has("#add"):
 		var material := CanvasItemMaterial.new()

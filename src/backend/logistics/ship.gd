@@ -18,8 +18,8 @@ var end: Vector2 = Vector2.ZERO
 ## {item index: amount}
 var cargo: Dictionary = {}
 var boosted: bool = false
-## Seconds spent waiting at the dock for a worthwhile load.
-var waited: float = 0.0
+## When it last arrived; the longer it waits, the smaller a load will do.
+var docked_tick: int = 0
 
 
 func load_total() -> float:

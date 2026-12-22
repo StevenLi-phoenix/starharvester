@@ -47,7 +47,7 @@ static func encode(sim: Sim) -> Dictionary:
 			"end": [ship.end.x, ship.end.y],
 			"cargo": _by_id(sim.db, ship.cargo),
 			"boosted": ship.boosted,
-			"waited": ship.waited,
+			"docked": ship.docked_tick,
 		})
 	var links := []
 	for link in sim.fleet.links:
@@ -56,6 +56,8 @@ static func encode(sim: Sim) -> Dictionary:
 			"b": sim.db.worlds[link.b].id,
 			"fill": link.fill,
 			"backlog": link.backlog,
+			"retry": Array(link.retry_tick),
+			"offered": Array(link.offered),
 		})
 	var blueprints := []
 	for entry in sim.queue.entries:
@@ -96,13 +98,7 @@ static func encode(sim: Sim) -> Dictionary:
 		"goal": sim.goals.active().id if sim.goals.active() != null else "",
 		"stats": sim.stats.duplicate(),
 		"won": sim.won_tick,
-		"flows": {
-			"made": Array(sim.economy.made),
-			"used": Array(sim.economy.used),
-			"utilization": Array(native.get_utilization()),
-			"availability": Array(native.get_availability()),
-			"interval": [Array(native.get_interval_produced()), Array(native.get_interval_consumed())] if sim.tick % Sim.SETTLE != 0 else [],
-		},
+		"flows": _encode_flows(sim),
 	}
 
 
@@ -172,6 +168,9 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 		link.b = b.index
 		link.fill = float(entry["fill"])
 		link.backlog = float(entry["backlog"])
+		for dock in 2:
+			link.retry_tick[dock] = int(entry["retry"][dock])
+			link.offered[dock] = float(entry["offered"][dock])
 		sim.fleet.links.append(link)
 	for entry: Dictionary in data["ships"]:
 		_decode_ship(sim, entry)
@@ -187,31 +186,87 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 	for key: String in data["stats"]:
 		sim.stats[key] = int(data["stats"][key])
 
-	sim.economy.set_stocks(stock)
-	_restore_flows(sim, data["flows"])
+	var flows := _decode_flows(sim, data["flows"])
+	sim.economy.set_stocks(flows["stock"] if _agrees(flows.get("stock", []), stock) else stock)
+	_restore_rates(sim, flows)
 	sim.rebuild()
-	var utilization: Array = data["flows"]["utilization"]
-	if utilization.size() == sim.economy.machine_slots.size():
-		sim.economy.native.set_utilization(PackedFloat64Array(utilization))
-		sim.economy.native.set_availability(PackedFloat64Array(data["flows"].get("availability", utilization)))
-	var interval: Array = data["flows"].get("interval", [])
-	if interval.size() == 2 and interval[0].size() == sim.economy.dyson_cell + 1:
-		sim.economy.native.set_interval(PackedFloat64Array(interval[0]), PackedFloat64Array(interval[1]))
+	_restore_machines(sim, flows)
 	sim.economy.refresh_power()
 	sim.queue.update_reserve()
 	return sim
 
 
-static func _restore_flows(sim: Sim, flows: Dictionary) -> void:
-	var made: Array = flows["made"]
-	var used: Array = flows["used"]
-	if made.size() != sim.economy.made.size():
+## The solver's arrays, bit for bit: numbers written as text lose their last
+## digit, and that is enough to make a reloaded game drift from the original.
+## The readable parts of the save stay authoritative; these only refine them.
+static func _encode_flows(sim: Sim) -> Dictionary:
+	var native := sim.economy.native
+	var arrays := {
+		"stock": native.get_stocks(),
+		"made": sim.economy.made,
+		"used": sim.economy.used,
+		"utilization": native.get_utilization(),
+		"availability": native.get_availability(),
+	}
+	if sim.tick % Sim.SETTLE != 0:
+		arrays["interval_produced"] = native.get_interval_produced()
+		arrays["interval_consumed"] = native.get_interval_consumed()
+	var flows := {"layout": _layout(sim.db)}
+	for key: String in arrays:
+		flows[key] = Marshalls.raw_to_base64((arrays[key] as PackedFloat64Array).to_byte_array())
+	return flows
+
+
+## Which cell means which item on which world; mods may change it.
+static func _layout(db: GameDB) -> String:
+	var ids := PackedStringArray()
+	for item in db.items:
+		ids.append(item.id)
+	for world in db.worlds:
+		ids.append(world.id)
+	return ",".join(ids).md5_text()
+
+
+static func _decode_flows(sim: Sim, saved: Dictionary) -> Dictionary:
+	var flows := {}
+	if saved.get("layout") != _layout(sim.db):
+		return flows
+	for key: String in saved:
+		if key != "layout":
+			flows[key] = Marshalls.base64_to_raw(saved[key]).to_float64_array()
+	return flows
+
+
+static func _agrees(exact: PackedFloat64Array, readable: PackedFloat64Array) -> bool:
+	if exact.size() != readable.size():
+		return false
+	for i in exact.size():
+		if absf(exact[i] - readable[i]) > 1e-6 * maxf(1.0, absf(readable[i])):
+			return false
+	return true
+
+
+static func _restore_rates(sim: Sim, flows: Dictionary) -> void:
+	var made: PackedFloat64Array = flows.get("made", PackedFloat64Array())
+	var used: PackedFloat64Array = flows.get("used", PackedFloat64Array())
+	if made.size() != sim.economy.made.size() or used.size() != made.size():
 		return
-	sim.economy.made = PackedFloat64Array(made)
-	sim.economy.used = PackedFloat64Array(used)
-	sim.economy.flow.fill(0.0)
-	for c in sim.economy.research_cell:
-		sim.economy.flow[c % sim.economy.item_count] += sim.economy.made[c]
+	sim.economy.made = made
+	sim.economy.used = used
+	sim.economy.flow = sim.economy.native.sum_by_item(made.slice(0, sim.economy.research_cell), sim.economy.item_count)
+
+
+static func _restore_machines(sim: Sim, flows: Dictionary) -> void:
+	var native := sim.economy.native
+	var utilization: PackedFloat64Array = flows.get("utilization", PackedFloat64Array())
+	var availability: PackedFloat64Array = flows.get("availability", PackedFloat64Array())
+	if utilization.size() == sim.economy.machine_slots.size() and availability.size() == utilization.size():
+		native.set_utilization(utilization)
+		native.set_availability(availability)
+	var produced: PackedFloat64Array = flows.get("interval_produced", PackedFloat64Array())
+	var consumed: PackedFloat64Array = flows.get("interval_consumed", PackedFloat64Array())
+	if produced.size() == sim.economy.dyson_cell + 1 and consumed.size() == produced.size():
+		native.set_interval(produced, consumed)
 
 
 static func _decode_ship(sim: Sim, entry: Dictionary) -> void:
@@ -231,10 +286,10 @@ static func _decode_ship(sim: Sim, entry: Dictionary) -> void:
 	ship.end = Vector2(entry["end"][0], entry["end"][1])
 	ship.cargo = _by_index(sim.db, entry["cargo"])
 	ship.boosted = entry["boosted"]
-	ship.waited = float(entry["waited"])
+	ship.docked_tick = int(entry["docked"])
 	sim.fleet.ships.append(ship)
 	for item in ship.cargo:
-		sim.fleet._in_transit[ship.to * sim.db.items.size() + item] += ship.cargo[item]
+		sim.economy.native.add_transit(sim.economy.cell(ship.to, item), ship.cargo[item])
 
 
 static func _decode_blueprint(sim: Sim, entry: Dictionary) -> void:

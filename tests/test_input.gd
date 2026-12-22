@@ -165,6 +165,31 @@ func test_build_upgrade_retool_move_and_remove() -> void:
 	assert_bool(sim.slot_at(0, 3).is_empty()).is_true()
 
 
+func test_holding_upgrade_goes_on_while_it_can_be_paid() -> void:
+	var sim := Play.rich(5000.0)
+	Play.unlock_all(sim)
+	sim.build(0, 1, "smelter", "plate")
+	sim.advance(1.0)
+	for item in sim.db.items:
+		sim.economy.refund(item.index, 5000.0)
+	await _play(sim)
+	await _click(_slot(0, 1))
+	var upgrade := _middle(main.dial._buttons[0])
+	await _move(upgrade)
+	await _button(true)
+	await get_tree().create_timer(1.4).timeout
+	var level := sim.slot_at(0, 1).level
+	assert_int(level).is_greater(2)
+	await _button(false)
+	await _frames(20)
+	assert_int(sim.slot_at(0, 1).level).override_failure_message("letting go buys nothing more").is_equal(level)
+	assert_int(sim.queue.entries.size()).is_equal(0)
+	await _key(KEY_ESCAPE)
+	await _move(_slot(0, 1))
+	await _key(KEY_U)
+	assert_int(sim.slot_at(0, 1).level).is_equal(level + 1)
+
+
 func test_a_blueprint_can_be_cancelled() -> void:
 	var sim := Sim.new()
 	await _play(sim)
@@ -406,6 +431,24 @@ func test_the_goal_button_calls_the_hand() -> void:
 	await _frames(5)
 	assert_dict(main.guide._intention).is_not_empty()
 	assert_dict(main.guide._target).is_not_empty()
+
+
+func test_the_title_shows_a_finished_sphere_as_its_own() -> void:
+	var sim := Play.after(900.0)
+	sim.dyson.panels = sim.dyson.total_panels()
+	sim.advance(1.0)
+	await _play(sim)
+	main.session.saving_enabled = true
+	main.session.save()
+	main.show_title()
+	await _frames(5)
+	assert_bool(main.session.sim.dyson.is_complete()).is_true()
+	assert_bool(main.session.saving_enabled).is_false()
+	assert_bool(main.finale.visible).is_false()
+	main.continue_game()
+	await _frames(5)
+	assert_bool(main.session.sim.dyson.is_complete()).is_true()
+	assert_int(main.hud.stock._order.size()).is_greater(3)
 
 
 func test_starting_over_by_accident_loses_nothing() -> void:

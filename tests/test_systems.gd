@@ -198,25 +198,92 @@ func test_spare_beamed_power_drives_machines_harder() -> void:
 	sim.dispose()
 
 
-func test_records_follow_the_last_goal() -> void:
+func test_seed_ships_follow_the_sphere() -> void:
 	var sim := Play.after(2400.0)
 	sim.goals.current = sim.db.goals.size()
+	sim.dyson.panels = 1
+	sim.advance(300.0)
+	assert_object(sim.goals.active()).is_null()
+	sim.dyson.panels = sim.dyson.total_panels()
 	sim.advance(1.0)
-	var record := sim.goals.active()
-	assert_str(record.condition["type"]).is_equal("flow")
-	var item: String = record.condition["item"]
-	var target: int = record.condition["count"]
-	assert_int(target).is_greater(int(sim.economy.flow[sim.db.item(item).index] * 60.0 * 1.2))
+	assert_str(sim.goals.active().condition["type"]).is_equal("voyage")
+	assert_int(sim.voyages.cargo.size()).is_equal(Voyages.KINDS)
+	sim.advance(10.0)
+	assert_float(sim.voyages.progress()).is_greater(0.0)
 	var copy := Play.copy_of(sim)
-	assert_dict(copy.goals.active().condition).is_equal(record.condition)
+	assert_dict(copy.voyages.cargo).is_equal(sim.voyages.cargo)
+	for game: Sim in [sim, copy]:
+		game.advance(200.0)
+	assert_str(Play.fingerprint(copy)).is_equal(Play.fingerprint(sim))
 	copy.dispose()
-	sim.goals.set_record(item, 1)
-	sim.surge.charges = 0
-	sim.advance(1.0)
-	assert_int(sim.goals.records[item]).is_equal(1)
-	assert_int(sim.surge.charges).is_equal(1)
-	assert_str(sim.goals.active().condition["item"]).is_not_equal(item)
 	sim.dispose()
+
+
+## A home world that makes circuits, all the way from the ore.
+func _circuit_town() -> Sim:
+	var sim := Play.rich(100.0)
+	Play.unlock_all(sim)
+	var home := sim.worlds[Sim.HOME]
+	for plan: Array in [[1, "smelter", "wire"], [3, "smelter", "glass"], [4, "assembler", "circuit"], [5, "assembler", "motor"], [7, "smelter", "plate"]]:
+		home.slots[plan[0]].building = plan[1]
+		home.slots[plan[0]].recipe = plan[2]
+		home.slots[plan[0]].level = 1
+	for i in home.slots.size():
+		if home.slots[i].deposit >= 0:
+			home.slots[i].building = "miner"
+			home.slots[i].level = 1
+	# Silica comes from the moon.
+	var pebble := sim.db.world("pebble").index
+	sim.worlds[pebble].colonized = true
+	for slot in sim.worlds[pebble].slots:
+		if slot.deposit == sim.db.item("silica").index:
+			slot.building = "miner"
+			slot.level = 1
+	sim.mark_dirty()
+	sim.advance(1.0)
+	sim.goals.current = sim.db.goals.size()
+	sim.dyson.panels = sim.dyson.total_panels()
+	return sim
+
+
+## Full stores are what a seed ship is for.
+func test_a_seed_ship_loads_from_full_stores_and_leaves() -> void:
+	var sim := _circuit_town()
+	var circuit := sim.db.item("circuit").index
+	var motor := sim.db.item("motor").index
+	var sent := []
+	sim.seed_launched.connect(func(number: int) -> void: sent.append(number))
+	sim.surge.charges = 0
+	for i in 200:
+		sim.economy.refund(circuit, 20.0)
+		sim.economy.refund(motor, 20.0)
+		sim.advance(1.0)
+	assert_array(sim.voyages.cargo.keys()).is_equal([circuit, motor])
+	assert_array(sent).contains([1])
+	assert_int(sim.voyages.launched).is_equal(sent.size())
+	assert_int(sim.surge.charges).is_greater(0)
+	# At the pace of the crane, not all at once.
+	assert_int(sent.size()).is_less(4)
+	sim.dispose()
+
+
+func test_a_broken_line_does_not_hold_the_seed_ship() -> void:
+	var sim := _circuit_town()
+	sim.advance(1.0)
+	var circuit := sim.db.item("circuit").index
+	var motor := sim.db.item("motor").index
+	assert_array(sim.voyages.cargo.keys()).is_equal([circuit, motor])
+	# Nobody makes glass any more: the circuits will never come.
+	sim.demolish(Sim.HOME, 3)
+	sim.economy.take(Sim.HOME, circuit, 1e9)
+	sim.advance(40.0)
+	assert_array(sim.voyages.cargo.keys()).is_equal([motor])
+	sim.dispose()
+
+
+func test_constellations_close_after_five_six_and_seven_stars() -> void:
+	var closing := range(1, 24).filter(func(number: int) -> bool: return Voyages.closes_constellation(number))
+	assert_array(closing).is_equal([5, 11, 18, 23])
 
 
 func test_comet_can_be_caught_once() -> void:
@@ -312,21 +379,6 @@ func test_launchers_lay_rings_round_the_closed_sphere() -> void:
 	var copy := Play.copy_of(sim)
 	assert_int(copy.dyson.rings).is_equal(1)
 	copy.dispose()
-	sim.dispose()
-
-
-func test_no_record_is_asked_for_what_nobody_uses() -> void:
-	var sim := Play.after(2400.0)
-	sim.goals.current = sim.db.goals.size()
-	sim.research.queue.clear()
-	sim.goals.set_record("circuit", 1 << 30)
-	sim.advance(1.0)
-	assert_bool(sim.research.is_running()).is_false()
-	var record := sim.goals.active()
-	if record != null:
-		assert_bool(sim.goals._launch_chain().has(sim.db.item(record.condition["item"]).index)).is_true()
-	assert_array(sim.goals._launch_chain()).contains([sim.db.item("sail").index, sim.db.item("iron_ore").index])
-	assert_array(sim.goals._launch_chain()).not_contains([sim.db.item("circuit").index])
 	sim.dispose()
 
 

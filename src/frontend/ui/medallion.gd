@@ -5,6 +5,11 @@ extends Control
 
 signal pressed
 signal hovered(inside: bool)
+## Again and again while the button is held, when it `repeats`.
+signal repeated
+
+const REPEAT_AFTER := 0.45
+const REPEAT_EVERY := 0.20
 
 var icon: Texture2D
 var tint: Color = Color.WHITE
@@ -24,6 +29,7 @@ var price: float = -1.0
 var badge: String = ""
 var badge_color: Color = Art.CORAL
 var enabled: bool = true
+var repeats: bool = false
 var dimmed: bool = false
 ## Slowly breathes to attract the eye.
 var calling: bool = false
@@ -56,6 +62,8 @@ var _press: float = 0.0
 var _is_hover: bool = false
 var _is_down: bool = false
 var _shake: float = 0.0
+var _held: float = 0.0
+var _has_repeated: bool = false
 var _shown_progress: float = 0.0
 var _pop: float = 0.0
 var _look: Array = []
@@ -102,13 +110,21 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		if event.pressed:
 			_is_down = true
+			_held = 0.0
+			_has_repeated = false
 		elif _is_down:
 			_is_down = false
-			if enabled:
+			if _has_repeated:
+				pass
+			elif enabled:
 				_pop = 1.0
 				pressed.emit()
 			else:
 				refuse()
+
+
+func is_held() -> bool:
+	return _is_down
 
 
 ## Little head-shake for "not possible right now".
@@ -147,6 +163,12 @@ func _place_planet() -> void:
 func _process(delta: float) -> void:
 	if _planet != null:
 		_place_planet()
+	if repeats and _is_down and enabled:
+		_held += delta
+		if _held >= REPEAT_AFTER:
+			_held -= REPEAT_EVERY
+			_has_repeated = true
+			repeated.emit()
 	var before := [_hover, _press, _shake, _shown_progress, _pop]
 	_hover = move_toward(_hover, 1.0 if _is_hover and enabled else 0.0, delta * 9.0)
 	_press = move_toward(_press, 1.0 if _is_down else 0.0, delta * 16.0)

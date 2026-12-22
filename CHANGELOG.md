@@ -5,12 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Seed ships after the ending: each takes three kinds of goods from the home store, leaves for another star and lights it; eighteen stars make three constellations
+- Holding the upgrade button goes on upgrading while it can be paid for; U upgrades the machine under the mouse
 - Worlds away from home list what lies there and how it changes; the strip on top says it counts the home world
 - A launch and every blueprint show what they still lack; machines at the level cap name the technology that lifts it
 - Sixteen goals between the fourth world and the sphere, for ships, levels, fuel, panels and doctrines
 - Orbits and dark shapes of worlds nobody has reached yet
 - Two more doctrine choices, at the fourth and the twelfth panel of the sphere; chosen doctrines are listed in the star chart
-- Records to break after the last goal: more of one product per minute than ever before
 - A countdown to the next alignment with a dotted line where it will be; boosted worlds show how much and for how long
 - The sphere's button tells when the open panel will close and what the launchers wait for
 - Starting over puts the old system on a shelf on the title screen, from where it can be taken back
@@ -26,7 +27,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - Buttons that cannot be paid for yet look like a blueprint filling up, not like something switched off: clicking always works
 - Power from the sphere that a world does not need drives its machines harder, up to 10 % per 100 units; the name plate shows it
 - Home also ships what it hoards to worlds that need it and cannot make it
-- Records pay one surge charge and no goods, which only clogged the stores
 - The first plate pays the ore for the second furnace
 - The time left for a panel follows the average pace of the launchers and stands still while paused
 - The sphere's button shows the system from further away, clear of the buttons
@@ -34,7 +34,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - The hand weighs price against gain: no upgrade or ship that takes minutes to pay for, no clearing of a machine others lean on, and it gives up a blueprint that would take ages
 - Light presses through the seams of the sphere as it closes; a closed panel, a ring or a chosen doctrine sends a wave through the system
 - Worlds nobody has reached are dark planets instead of flat discs; from afar only surges carry a label
-- Doctrines, records and panels have pictures of their own; a record says what it counts
+- Doctrines and panels have pictures of their own
 - The beams of the ending leave the shell, and its clock stands still
 - Surge and alignment buttons moved to the right edge, off the planets; price tags fill up with what is in stock
 - The hand stays with one hint until the player acts; output shown in a machine's menu is averaged over a few seconds
@@ -54,6 +54,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - The finale clears the sky of instruments and frames the star with every settled world
 
 ### Fixed
+- The name plate counts what the rings add; after the ending the title shows the player's own sphere
+- The lane card holds still under the mouse; a loaded game lists goods that are out of stock
 - The card in the star chart and the pointing hand no longer cover the names of technologies
 - Recipes no longer cover each other on the faces of small worlds
 - Someone who fills every slot early, or who only follows the hand, can no longer get stuck short of the ending

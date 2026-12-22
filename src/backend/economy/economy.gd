@@ -187,6 +187,11 @@ func beam_bonus(world: int) -> float:
 	return _beam[world]
 
 
+## All that the sphere and its rings add to the machines of a world.
+func sphere_bonus(world: int) -> float:
+	return (1.0 + _beam[world]) * (1.0 + db.balance.ring_rate * sim.dyson.rings) - 1.0
+
+
 ## Applies temporary effects (surges, alignments, stuns) on top of static rates.
 func refresh_rates() -> void:
 	var rates := _static_rates.duplicate()

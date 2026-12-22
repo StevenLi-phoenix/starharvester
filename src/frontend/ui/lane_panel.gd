@@ -156,6 +156,9 @@ func _process(_delta: float) -> void:
 
 ## Stays next to the lane's button and off the planets.
 func _follow() -> void:
+	# Nothing may slip away from under a hand about to press it.
+	if _at != Vector2.INF and _panel.get_global_rect().grow(40.0).has_point(get_global_mouse_position()):
+		return
 	var knob := space.rig.to_screen(space.lanes.knob(link))
 	var worlds: Array[Rect2] = []
 	for view in space.worlds:

@@ -4,6 +4,7 @@ extends CanvasLayer
 var _rect: ColorRect
 var _material: ShaderMaterial
 var gold: float = 0.0
+var seeds: SeedSky
 
 
 func _init() -> void:
@@ -15,6 +16,8 @@ func _init() -> void:
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rect.material = _material
 	add_child(_rect)
+	seeds = SeedSky.new()
+	add_child(seeds)
 
 
 func update(rig: CameraRig, delta: float, wanted_gold: float) -> void:
@@ -23,3 +26,4 @@ func update(rig: CameraRig, delta: float, wanted_gold: float) -> void:
 	_material.set_shader_parameter("camera", rig.position)
 	_material.set_shader_parameter("zoom", rig.current_zoom())
 	_material.set_shader_parameter("gold", gold)
+	seeds.update(rig, delta)

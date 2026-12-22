@@ -50,6 +50,7 @@ func setup(p_session: GameSession) -> void:
 	session = p_session
 	backdrop = Backdrop.new()
 	add_child(backdrop)
+	backdrop.seeds.session = session
 	rig = CameraRig.new()
 	rig.session = session
 	add_child(rig)
@@ -98,6 +99,8 @@ func _rebuild(sim: Sim) -> void:
 	sim.ring_closed.connect(func(_rings: int) -> void:
 		sun.flash_ring()
 		sun.send_wave(0.7))
+	sim.seed_launched.connect(func(number: int) -> void:
+		backdrop.seeds.launch(number, rig.to_screen(rig.display_position(Sim.HOME))))
 	sim.meteor_popped.connect(func(world: int, index: int, _loot: Dictionary) -> void: _meteor_fx(world, index, true))
 	sim.meteor_hit.connect(_on_meteor_hit)
 	sim.surge_used.connect(_on_surge)

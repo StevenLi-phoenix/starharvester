@@ -33,6 +33,10 @@ func _reset(sim: Sim) -> void:
 	_pulse.fill(0.0)
 	_shown.resize(sim.db.items.size())
 	_shown.fill(0.0)
+	# A loaded game knows more goods than happen to lie here right now.
+	for item in sim.db.items:
+		if sim.economy.flow[item.index] > 0.001 and sim.economy.home_stock(item.index) < 1.0:
+			_seen[item.index] = true
 
 
 func pulse(item: int) -> void:

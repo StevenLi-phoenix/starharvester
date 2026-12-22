@@ -29,6 +29,7 @@ var _refreshers: Array[Callable] = []
 var _signature: String = ""
 ## Outer edge of a fan of buttons too wide for a small face.
 var _reach: float = 0.0
+var _upgrade: Medallion
 
 
 func setup(p_session: GameSession, p_space: SpaceView) -> void:
@@ -77,9 +78,11 @@ func close() -> void:
 	closed.emit()
 
 
-func _clear() -> void:
+## A button under a pressed finger stays when only the figures change.
+func _clear(keep_held: bool = false) -> void:
 	for child in _center.get_children():
-		child.queue_free()
+		if not (keep_held and child == _upgrade and _upgrade.is_held()):
+			child.queue_free()
 	_buttons.clear()
 	_costs.clear()
 	_refreshers.clear()
@@ -88,7 +91,7 @@ func _clear() -> void:
 
 
 func _show(p_page: Page) -> void:
-	_clear()
+	_clear(page == Page.INSPECT and p_page == Page.INSPECT)
 	page = p_page
 	var view := space.worlds[world]
 	view.selected_slot = slot
@@ -139,7 +142,8 @@ func _font(size_at_home: int) -> int:
 func _place(button: Medallion, angle: float, distance: float) -> void:
 	button.set_meta("angle", angle)
 	button.set_meta("distance", distance)
-	_center.add_child(button)
+	if button.get_parent() == null:
+		_center.add_child(button)
 	_buttons.append(button)
 
 
@@ -279,12 +283,23 @@ func _inspect_page() -> void:
 	_describe_machine(state)
 
 	var cost := sim.upgrade_cost(world, slot)
-	var upgrade := Medallion.make(Art.tex("ui/upgrade"), 96.0 * fit)
+	if _upgrade == null or not is_instance_valid(_upgrade) or not _upgrade.is_held():
+		_upgrade = Medallion.make(Art.tex("ui/upgrade"), 96.0 * fit)
+		_upgrade.repeats = true
+		_upgrade.key_hint = "U"
+		_upgrade.pressed.connect(upgrade_now)
+		_upgrade.repeated.connect(func() -> void:
+			# Holding buys what can be paid for; it never piles up orders.
+			var next := session.sim.upgrade_cost(world, slot)
+			if not next.is_empty() and session.sim.queue.affordable(next):
+				upgrade_now())
+	var upgrade := _upgrade
 	upgrade.tint = Art.GOLD_LIGHT
 	upgrade.badge = str(state.level)
 	upgrade.badge_color = Art.GOLD
 	if cost.is_empty():
 		upgrade.enabled = false
+		upgrade.price = -1.0
 		upgrade.dimmed = true
 		upgrade.mark = Art.tex("ui/lock")
 		# Not the end: a technology lifts the cap.
@@ -296,11 +311,6 @@ func _inspect_page() -> void:
 				break
 	else:
 		_refreshers.append(func() -> void: upgrade.price = _coverage(cost))
-		upgrade.pressed.connect(func() -> void:
-			if sim.upgrade(world, slot) != null:
-				Sfx.play("upgrade")
-			else:
-				upgrade.refuse())
 	_seat(upgrade, Vector2(0, 122) * fit)
 	if not cost.is_empty():
 		var row := CostRow.make(cost, sim, 29.0 * fit)
@@ -333,6 +343,13 @@ func _inspect_page() -> void:
 			remove.caption_stays = false
 			remove.caption_color = Art.CREAM)
 	_seat(remove, Vector2(128, 106) * fit)
+
+
+func upgrade_now() -> void:
+	if session.sim.upgrade(world, slot) != null:
+		Sfx.play("upgrade")
+	elif _upgrade != null and is_instance_valid(_upgrade):
+		_upgrade.refuse()
 
 
 func _seat(button: Medallion, at: Vector2) -> void:
@@ -472,7 +489,7 @@ func _describe_machine(state: SlotState) -> void:
 	var draw := sim.db.building(state.building).power_draw * state.level * sim.mods.mul("power.draw")
 	if draw > 0.0:
 		notes.append(["ui/power", str(roundi(draw))])
-	var beam := sim.economy.beam_bonus(world)
+	var beam := sim.economy.sphere_bonus(world)
 	if beam > 0.005 and state.building != "solar":
 		notes.append(["ui/sphere", "+%d%%" % roundi(beam * 100.0)])
 	if not notes.is_empty():

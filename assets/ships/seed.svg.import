@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://coctcckce630h"
-path="res://.godot/imported/cup.svg-5f2c3158032ae4c0e82a7e429f312e8a.ctex"
+uid="uid://dg2yvfts2f8p"
+path="res://.godot/imported/seed.svg-c3a2c8b71c9f8b0b1dadc5e50a21500d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/cup.svg"
-dest_files=["res://.godot/imported/cup.svg-5f2c3158032ae4c0e82a7e429f312e8a.ctex"]
+source_file="res://assets/ships/seed.svg"
+dest_files=["res://.godot/imported/seed.svg-c3a2c8b71c9f8b0b1dadc5e50a21500d.ctex"]
 
 [params]
 

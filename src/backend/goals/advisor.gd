@@ -82,8 +82,9 @@ func advise() -> Dictionary:
 			return _for_level(condition["level"])
 		"dyson":
 			return _for_sphere()
-		"flow":
-			var found := _need(sim.db.item(condition["item"]).index, Sim.HOME)
+		"voyage":
+			var lacking := sim.voyages.scarcest()
+			var found := _need(lacking, Sim.HOME) if lacking >= 0 and sim.economy.home_stock(lacking) < sim.voyages.cargo[lacking] * 0.1 else {}
 			return found if not found.is_empty() else _for_sphere()
 	return {}
 

@@ -20,6 +20,7 @@ var _research: Medallion
 var _packs: HBoxContainer
 var _pack_key: String = ""
 var _goal: Medallion
+var _hold: HoldRow
 var _doctrine: Medallion
 var _queue: HBoxContainer
 var _queue_key: String = ""
@@ -75,6 +76,8 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	_goal.caption_stays = true
 	_goal.caption_size = 20
 	add_child(_goal)
+	_hold = HoldRow.new()
+	add_child(_hold)
 	_doctrine = Medallion.make(Art.tex("ui/ways"), 80.0, func() -> void: doctrine_requested.emit())
 	_doctrine.tint = Art.GOLD_LIGHT
 	_doctrine.calling = true
@@ -322,7 +325,8 @@ func _layout(view: Vector2) -> void:
 	_research.position = Vector2(view.x - 134, 26)
 	_packs.position = Vector2(minf(view.x - 82 - _packs.size.x * 0.5, view.x - _packs.size.x - 14), 164)
 	_goal.position = Vector2(view.x - 128, 220)
-	_doctrine.position = Vector2(view.x - 122, 362)
+	_hold.position = Vector2(view.x - 82 - _hold.size.x * 0.5, 354)
+	_doctrine.position = Vector2(view.x - 122, 424 if _hold.visible else 362)
 	_queue.position = Vector2(34, view.y - 128)
 	_align.position = Vector2(view.x - 114, view.y - 420)
 	_surge.position = Vector2(view.x - 126, view.y - 326)
@@ -421,6 +425,8 @@ static func _apply_tech_icon(button: Medallion, icons: Array) -> void:
 func _update_goal(sim: Sim) -> void:
 	var goal := sim.goals.active()
 	_goal.visible = goal != null
+	_hold.voyages = sim.voyages
+	_hold.visible = goal != null and goal.condition["type"] == "voyage"
 	if goal == null:
 		return
 	var condition := goal.condition
@@ -468,13 +474,15 @@ func _update_goal(sim: Sim) -> void:
 		"dyson":
 			_goal.icon = Art.tex("ui/panel")
 			_goal.tint = Art.GOLD_LIGHT
-		"flow":
-			_goal.icon = Art.item(sim.db.item(condition["item"]).index)
-			_goal.mark = Art.tex("ui/cup")
+		"voyage":
+			_goal.icon = Art.tex("ships/seed")
+			_goal.icon_scale = 0.72
 	_goal.caption = goal_name(sim, condition)
 	_goal.progress = progress.x / progress.y
 	_goal.progress_color = Art.TEAL
 	_goal.badge = "%s/%s" % [Art.short_number(floorf(progress.x)), Art.short_number(progress.y)] if progress.y > 1.0 else ""
+	if condition["type"] == "voyage" and sim.voyages.launched > 0:
+		_goal.badge = str(sim.voyages.launched)
 	_goal.badge_color = Art.TEAL
 
 
@@ -486,8 +494,6 @@ func goal_name(sim: Sim, condition: Dictionary) -> String:
 			return tr("BUILDING_" + condition["building"])
 		"mine":
 			return tr("ITEM_" + condition["item"])
-		"flow":
-			return tr("ITEM_" + condition["item"]) + tr("PER_MINUTE")
 		"recipe":
 			return tr("ITEM_" + db.items[db.recipe(condition["recipe"]).main_output()].id)
 		"tech":

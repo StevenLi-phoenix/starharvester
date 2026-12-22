@@ -149,8 +149,9 @@ func _connect_sim(sim: Sim) -> void:
 			return
 		Sfx.play("panel", pow(2.0, [0, 2, 4, 7, 9][rings % 5] / 12.0))
 		toasts.show_banner(Art.tex("ui/sphere"), "+%d%%" % roundi(sim.db.balance.ring_rate * 100.0), Art.GOLD_LIGHT))
+	sim.seed_launched.connect(_on_seed)
 	sim.sphere_completed.connect(func() -> void:
-		if not time_lapse.visible:
+		if not time_lapse.visible and not on_title:
 			finale.play())
 
 
@@ -183,6 +184,11 @@ func _frame_title() -> void:
 
 ## A living system to look at behind the title.
 func _demo() -> Sim:
+	# Whoever closed the sphere sees their own.
+	if session.store.exists() and int(session.store.about().get("panels", 0)) >= GameDB.shared().balance.dyson_panels:
+		var saved := session.store.load_latest()
+		if not saved.is_empty():
+			return saved["sim"]
 	if FileAccess.file_exists(DEMO_PATH):
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DEMO_PATH))
 		if data is Dictionary:
@@ -266,7 +272,11 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_pressed() or event.is_echo() or (event as InputEventKey).keycode != KEY_ESCAPE or on_title:
+	if not event.is_pressed() or event.is_echo() or on_title:
+		return
+	if (event as InputEventKey).keycode == KEY_U and not space.input_locked:
+		_upgrade_pointed()
+	if (event as InputEventKey).keycode != KEY_ESCAPE:
 		return
 	if space.aiming_surge:
 		space.aiming_surge = false
@@ -276,6 +286,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		lanes.close()
 	else:
 		settings.open(true)
+
+
+## Upgrades the machine whose menu is open, or the one under the mouse.
+func _upgrade_pointed() -> void:
+	if dial.is_open():
+		if dial.page == Dial.Page.INSPECT:
+			dial.upgrade_now()
+	elif space.rig.focus >= 0 and space.hovered_slot >= 0:
+		Sfx.play("upgrade" if session.sim.upgrade(space.rig.focus, space.hovered_slot) != null else "deny")
 
 
 # --- moments ------------------------------------------------------------------
@@ -298,6 +317,18 @@ func _on_goal(_goal: GoalDef, reward: Dictionary) -> void:
 	hud.celebrate_goal()
 	_shower(reward, hud.goal_center())
 	Sfx.play("goal")
+
+
+func _on_seed(number: int) -> void:
+	if time_lapse.visible:
+		return
+	hud.celebrate_goal()
+	Sfx.play("launch")
+	if Voyages.closes_constellation(number):
+		space.celebrate()
+		toasts.show_banner(Art.tex("ui/star"), tr("CONSTELLATION_%d" % SeedSky.seat(number).x), Art.GOLD_LIGHT)
+	else:
+		toasts.show_banner(Art.tex("ships/seed"), tr("STAR_LIT") % number)
 
 
 func _on_tech(id: String) -> void:

@@ -30,7 +30,7 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	session = p_session
 	space = p_space
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_center = Control.new()
 	_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_center)
@@ -271,6 +271,8 @@ func _coverage(cost: Dictionary) -> float:
 
 
 func _reset_hint() -> VBoxContainer:
+	if _hint == null:
+		return VBoxContainer.new()
 	for child in _hint.get_children():
 		child.queue_free()
 	var column := VBoxContainer.new()

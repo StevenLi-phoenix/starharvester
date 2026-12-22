@@ -26,7 +26,7 @@ func setup(p_session: GameSession, p_space: SpaceView, p_dial: Dial, p_hud: Hud,
 	hud = p_hud
 	chart = p_chart
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.guide_to_goal.connect(func() -> void:
 		_summoned = 6.0
 		var world := _goal_world()
@@ -86,6 +86,10 @@ func _goal_world() -> int:
 
 func _find_target(goal: GoalDef) -> Dictionary:
 	var sim := session.sim
+	if not sim.queue.entries.is_empty() and space.rig.focus == Sim.HOME:
+		var vein := _vein_for_blueprints()
+		if vein >= 0:
+			return _slot_target(space.worlds[Sim.HOME], vein, true)
 	if not sim.queue.entries.is_empty() and _summoned <= 0.0:
 		return {}
 	match goal.condition["type"]:
@@ -106,6 +110,17 @@ func _find_target(goal: GoalDef) -> Dictionary:
 	if not sim.worlds[world].colonized:
 		return {"at": space.worlds[world].center_on_screen() + Vector2(0, 30)}
 	return _target_on_world(goal, world)
+
+
+## A bare home vein that yields what a blueprint is missing, or -1.
+func _vein_for_blueprints() -> int:
+	var sim := session.sim
+	for entry in sim.queue.entries:
+		for i in sim.worlds[Sim.HOME].slots.size():
+			var slot := sim.slot_at(Sim.HOME, i)
+			if slot.deposit >= 0 and slot.is_empty() and entry.missing(slot.deposit) > 0.0 and sim.queue.at_slot(Sim.HOME, i) == null:
+				return i
+	return -1
 
 
 func _target_on_world(goal: GoalDef, world: int) -> Dictionary:

@@ -62,4 +62,4 @@ func _draw_moons() -> void:
 		if world.def.parent == "" or not (world.colonized or session.sim.is_world_unlocked(world.def.id)):
 			continue
 		var center := session.sim.orrery.position(session.sim.orrery.parent(world.index), session.now())
-		_moons.draw_arc(center, world.def.orbit_radius, 0.0, TAU, 128, Color(Art.GOLD, 0.30 * fade), width, true)
+		_moons.draw_arc(center, world.def.orbit_radius * rig.world_scale(), 0.0, TAU, 128, Color(Art.GOLD, 0.30 * fade), width, true)

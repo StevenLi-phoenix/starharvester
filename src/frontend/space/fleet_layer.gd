@@ -41,23 +41,31 @@ func _draw_flying(ship: Ship, ticks: float, length: float, view: Rect2) -> void:
 	var eased := t * t * (3.0 - 2.0 * t) * 0.5 + t * 0.5
 	var control := Trajectory.control_point(ship.start, ship.end)
 	# Leave from and arrive at the skyline rather than the planet's core.
-	var at := Trajectory.point(ship.start, control, ship.end, eased)
+	var at := Trajectory.point(ship.start, control, ship.end, eased) + _display_shift(ship.from).lerp(_display_shift(ship.to), eased)
 	var heading := Trajectory.tangent(ship.start, control, ship.end, eased).angle()
 	var fade := 1.0
-	for end: Array in [[ship.start, ship.from], [ship.end, ship.to]]:
-		var gap := at.distance_to(end[0]) - session.sim.worlds[end[1]].def.radius
+	for end: int in [ship.from, ship.to]:
+		var gap := at.distance_to(rig.display_position(end)) - session.sim.worlds[end].def.radius * rig.world_scale()
 		fade = minf(fade, clampf((gap - 6.0) / 40.0, 0.0, 1.0))
 	if fade <= 0.0 or not view.has_point(at):
 		return
+	# From afar the trail takes the colour of the main cargo: flows read as colour.
 	var flame := Color("6fe0ff") if ship.boosted else Color("ffb45e")
+	var far := 1.0 - clampf(rig.current_zoom() / 0.8, 0.0, 1.0)
+	if not ship.cargo.is_empty():
+		flame = flame.lerp(Art.item_color(ship.cargo.keys()[0]).lightened(0.1), far)
 	var flicker := 0.85 + 0.15 * sin(ticks * 3.1 + ship.id)
-	var tail := length * (1.9 if ship.boosted else 1.2) * flicker
+	var tail := length * ((1.9 if ship.boosted else 1.2) + 1.6 * far * minf(1.0, ship.cargo.size())) * flicker
 	var back := -Vector2.from_angle(heading)
 	draw_set_transform(at, heading, Vector2.ONE)
 	draw_colored_polygon(PackedVector2Array([Vector2(-length * 0.42, -length * 0.085), Vector2(-length * 0.42 - tail, 0), Vector2(-length * 0.42, length * 0.085)]), Color(flame, 0.55 * fade))
 	draw_colored_polygon(PackedVector2Array([Vector2(-length * 0.42, -length * 0.045), Vector2(-length * 0.42 - tail * 0.5, 0), Vector2(-length * 0.42, length * 0.045)]), Color(flame.lightened(0.6), 0.9 * fade))
 	_draw_hull(ship, length, fade, back)
 	draw_set_transform(Vector2.ZERO)
+
+
+func _display_shift(world: int) -> Vector2:
+	return rig.display_position(world) - session.sim.orrery.position(world, session.now())
 
 
 func _draw_hull(ship: Ship, length: float, alpha: float, _back: Vector2) -> void:
@@ -87,8 +95,8 @@ func _draw_hull(ship: Ship, length: float, alpha: float, _back: Vector2) -> void
 
 func _draw_parked(ship: Ship, order: int, length: float, view: Rect2) -> void:
 	var world := session.sim.worlds[ship.from]
-	var center := session.sim.orrery.position(ship.from, session.now())
-	var radius := world.def.radius + 74.0
+	var center := rig.display_position(ship.from)
+	var radius := (world.def.radius + 74.0) * rig.world_scale()
 	var angle := session.now() * 0.18 + order * 0.34 + ship.from
 	var at := center + Vector2.from_angle(angle) * radius
 	if not view.has_point(at):

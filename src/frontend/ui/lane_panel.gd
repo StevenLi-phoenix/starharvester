@@ -23,7 +23,7 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	space = p_space
 	theme = UiTheme.shared()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel = PanelContainer.new()
 	add_child(_panel)
 	var column := VBoxContainer.new()

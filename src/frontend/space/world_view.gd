@@ -14,6 +14,7 @@ var rig: CameraRig
 
 var _planet: Sprite2D
 var _material: ShaderMaterial
+var _roots: WorldRoots
 var _ground: WorldGround
 var _reveal: float = 0.0
 ## Slot whose ghost building is previewed by the menu.
@@ -29,6 +30,9 @@ func setup(p_session: GameSession, p_index: int, p_rig: CameraRig) -> void:
 	state = session.sim.worlds[index]
 	def = state.def
 	_material = Art.planet_material(def, EXTENT)
+	_roots = WorldRoots.new()
+	_roots.view = self
+	add_child(_roots)
 	_planet = Sprite2D.new()
 	_planet.texture = Art.white()
 	_planet.scale = Vector2.ONE * def.radius * EXTENT * 2.0 / 4.0
@@ -93,8 +97,12 @@ func refresh() -> void:
 
 func update(delta: float) -> void:
 	var now := session.now()
-	position = session.sim.orrery.position(index, now)
+	position = rig.display_position(index)
+	scale = Vector2.ONE * rig.world_scale()
 	var sun := -position.normalized()
+	# The world in focus is the stage; its neighbours fall back into the dark.
+	var back := rig.closeness() if rig.focus >= 0 and rig.focus != index else 0.0
+	modulate = Color.WHITE.lerp(Color(0.34, 0.37, 0.56), back)
 	var unlocked := session.sim.is_world_unlocked(def.id)
 	visible = state.colonized or unlocked
 	if not visible:
@@ -106,6 +114,8 @@ func update(delta: float) -> void:
 	var detail := rig.current_zoom() > 0.75 and rig.to_screen(position).length() < 6000.0
 	for view in slots:
 		view.animate(delta, sun, detail)
+	_roots.detail = detail
+	_roots.queue_redraw()
 	_ground.detail = detail
 	_ground.queue_redraw()
 

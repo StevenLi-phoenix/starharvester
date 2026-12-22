@@ -8,7 +8,7 @@ var stock: StockStrip
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func fly(item: int, from: Vector2, count: int = 1) -> void:

@@ -13,7 +13,7 @@ var _open: float = 0.0
 func setup(p_session: GameSession) -> void:
 	session = p_session
 	theme = UiTheme.shared()
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	_row = HBoxContainer.new()

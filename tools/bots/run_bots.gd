@@ -1,9 +1,13 @@
 extends SceneTree
-## godot --headless --path . -s tools/bots/run_bots.gd -- [--style=normal] [--seeds=1] [--hours=8] [--picks=a,b,c,d] [--out=dir] [--quiet]
+## godot --headless --path . -s tools/bots/run_bots.gd -- [--style=normal] [--seeds=1] [--hours=8] [--picks=a,b,c,d] [--out=dir] [--quiet] [--snapshots=dir]
 
 const SAMPLE := 30.0
 
-var options := {"style": "all", "seeds": "1", "first_seed": "1", "hours": "8", "picks": "", "out": "", "quiet": ""}
+var options := {"style": "all", "seeds": "1", "first_seed": "1", "hours": "8", "picks": "", "out": "", "quiet": "", "snapshots": ""}
+
+## Moments worth keeping as save files for screenshots and tests.
+const SNAPSHOT_TIMES := [60, 180, 360, 720, 1500, 2700, 5400, 7200, 9000, 10800, 12600]
+const SNAPSHOT_PANELS := [1, 6, 14, 24, 31]
 
 
 func _initialize() -> void:
@@ -34,6 +38,11 @@ func play(style: String, seed_value: int) -> Dictionary:
 	sim.doctrine_chosen.connect(func(id: String) -> void: note.call("doctrine:" + id))
 	sim.dyson_panel_closed.connect(func(panels: int) -> void: note.call("panel:%d" % panels))
 
+	var pending_times := SNAPSHOT_TIMES.duplicate()
+	if options["snapshots"] != "":
+		sim.dyson_panel_closed.connect(func(panels: int) -> void:
+			if panels in SNAPSHOT_PANELS:
+				_snapshot(sim, "%s_panel_%02d" % [style, panels]))
 	var limit := float(options["hours"]) * 3600.0
 	var next_sample := 0.0
 	var idle_since := -1.0
@@ -47,6 +56,8 @@ func play(style: String, seed_value: int) -> Dictionary:
 			last_action_time = sim.time()
 			actions = bot.actions
 		sim.advance(1.0)
+		if options["snapshots"] != "" and not pending_times.is_empty() and sim.time() >= pending_times[0]:
+			_snapshot(sim, "%s_%05d" % [style, pending_times.pop_front()])
 		if int(sim.time()) % 5 == 0:
 			# Dead zone: nothing worth doing is payable soon, and nothing is being filled.
 			var alive := sim.queue.entries.size() > 0 or not bot.plan.legal_orders(5.0).is_empty()
@@ -72,6 +83,11 @@ func play(style: String, seed_value: int) -> Dictionary:
 	bot.plan.sim = null
 	sim.dispose()
 	return report
+
+
+func _snapshot(sim: Sim, name: String) -> void:
+	var file := FileAccess.open("%s/%s.json" % [options["snapshots"], name], FileAccess.WRITE)
+	file.store_string(JSON.stringify(SaveCodec.encode(sim), "", true, true))
 
 
 func _count_limits(sim: Sim, limits: Dictionary) -> void:

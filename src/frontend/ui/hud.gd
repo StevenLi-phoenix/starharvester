@@ -5,6 +5,7 @@ extends Control
 signal chart_requested
 signal doctrine_requested
 signal settings_requested
+signal guide_to_goal
 
 var session: GameSession
 var space: SpaceView
@@ -31,7 +32,7 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	space = p_space
 	theme = UiTheme.shared()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	stock = StockStrip.new()
 	add_child(stock)
@@ -107,6 +108,20 @@ func _rebuild(sim: Sim) -> void:
 	_queue_key = "?"
 
 
+func goal_center() -> Vector2:
+	return _goal.global_position + _goal.size * 0.5
+
+
+func celebrate_goal() -> void:
+	_goal.celebrate()
+
+
+## The blueprint tray is full: shake it so the player sees why nothing happened.
+func refuse_queue() -> void:
+	for child in _queue.get_children():
+		(child as Medallion).refuse()
+
+
 func toggle_pause() -> void:
 	session.paused = not session.paused
 	Sfx.play("open" if session.paused else "place")
@@ -126,9 +141,6 @@ func _on_surge() -> void:
 
 func _on_goal() -> void:
 	guide_to_goal.emit()
-
-
-signal guide_to_goal
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -190,7 +202,7 @@ func _process(_delta: float) -> void:
 func _layout(view: Vector2) -> void:
 	_worlds.position = Vector2(26, (view.y - _worlds.size.y) * 0.5)
 	_research.position = Vector2(view.x - 134, 26)
-	_packs.position = Vector2(view.x - 82 - _packs.size.x * 0.5, 140)
+	_packs.position = Vector2(minf(view.x - 82 - _packs.size.x * 0.5, view.x - _packs.size.x - 14), 138)
 	_goal.position = Vector2(view.x - 122, 192)
 	_doctrine.position = Vector2(view.x - 122, 296)
 	_queue.position = Vector2(26, view.y - 106)

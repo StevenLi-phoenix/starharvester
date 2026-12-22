@@ -131,17 +131,17 @@ void fragment() {
 	// Three tones of light with a slightly soft edge, warm by day, ink by night.
 	vec3 to_star = normalize(vec3(light, 0.42));
 	float lambert = dot(n, to_star);
-	float day = smoothstep(-0.10, 0.02, lambert) * 0.62 + smoothstep(0.34, 0.44, lambert) * 0.38;
+	float day = smoothstep(-0.10, 0.02, lambert) * 0.66 + smoothstep(0.34, 0.44, lambert) * 0.34;
 	vec3 night = color * vec3(0.20, 0.24, 0.46);
-	vec3 lit = color * mix(vec3(1.0), vec3(1.10, 1.03, 0.90), smoothstep(0.3, 0.9, lambert)) * (1.0 + 0.35 * flare);
+	vec3 lit = color * mix(vec3(0.90, 0.92, 0.95), vec3(1.0, 0.96, 0.86), smoothstep(0.2, 0.9, lambert)) * (1.0 + 0.16 * flare);
 	color = mix(night, lit, day) + glow;
 	// Air glowing just inside the rim on the day side.
 	float inner = pow(clamp(r / edge, 0.0, 1.0), 7.0);
 	float facing = smoothstep(-0.35, 0.7, dot(normalize(p + 1e-5), normalize(light)));
-	color += air * inner * air_strength * (0.10 + 0.55 * facing);
+	color = mix(color, air, clamp(inner * air_strength * (0.10 + 0.62 * facing), 0.0, 0.85));
 
 	float halo_r = (r - edge) / (extent - edge);
-	float halo = pow(clamp(1.0 - halo_r, 0.0, 1.0), 4.5) * air_strength * (0.10 + 0.75 * facing);
+	float halo = pow(clamp(1.0 - halo_r, 0.0, 1.0), 5.0) * air_strength * (0.10 + 0.62 * facing);
 	vec3 rgb = mix(air, color, body);
 	float alpha = max(body, halo * (1.0 - body));
 

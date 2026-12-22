@@ -7,9 +7,13 @@ signal focus_changed(world: int)
 
 ## World units around a focused planet that must stay visible (buildings).
 const SKYLINE := 66.0
-const FOCUS_FILL := 0.80
+const FOCUS_FILL := 0.765
 const MIN_ZOOM := 0.07
 const MAX_ZOOM := 0.95
+## In the system view worlds are drawn larger than life, so that a planet never
+## shrinks below this many pixels per Haven radius.
+const READABLE := 31.0
+const LARGEST := 2.3
 
 var session: GameSession
 var focus: int = -1
@@ -88,8 +92,25 @@ func shake(amount: float) -> void:
 
 func _target() -> Vector2:
 	if focus >= 0 and session.sim != null:
-		return session.sim.orrery.position(focus, session.now())
+		return display_position(focus)
 	return _pan
+
+
+## How much larger than life worlds are drawn at the present zoom.
+func world_scale() -> float:
+	return clampf(READABLE / (104.0 * _zoom_now), 1.0, LARGEST)
+
+
+## Where a world is drawn. Moons keep their distance in proportion to the
+## enlarged planet, everything else is where the simulation says.
+func display_position(world: int) -> Vector2:
+	var orrery := session.sim.orrery
+	var at := orrery.position(world, session.now())
+	var parent := orrery.parent(world)
+	if parent < 0:
+		return at
+	var center := orrery.position(parent, session.now())
+	return center + (at - center) * world_scale()
 
 
 func current_zoom() -> float:

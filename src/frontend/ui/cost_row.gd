@@ -27,5 +27,5 @@ func refresh(sim: Sim) -> void:
 	if sim == null:
 		return
 	for chip: Array in _chips:
-		var enough := sim.economy.home_stock(chip[0]) >= chip[1]
+		var enough: bool = sim.economy.home_stock(chip[0]) >= chip[1]
 		(chip[2] as Label).add_theme_color_override("font_color", Art.CREAM if enough else Art.CORAL)

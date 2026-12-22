@@ -406,5 +406,37 @@
 	"DOCTRINE_HINT_wide_ring": {
 		"zh": "每颗星球再多一格",
 		"en": "One more slot on every world"
+	},
+	"GAME_TITLE": {
+		"zh": "群星收割者",
+		"en": "StarHarvester"
+	},
+	"GAME_SUBTITLE": {
+		"zh": "把一颗恒星收进机器里",
+		"en": "Build a machine around a star"
+	},
+	"TITLE_CONTINUE": {
+		"zh": "继续",
+		"en": "Continue"
+	},
+	"TITLE_NEW": {
+		"zh": "新的星系",
+		"en": "New system"
+	},
+	"TITLE_SETTINGS": {
+		"zh": "设置",
+		"en": "Settings"
+	},
+	"TITLE_QUIT": {
+		"zh": "退出",
+		"en": "Quit"
+	},
+	"PER_MINUTE": {
+		"zh": "/分",
+		"en": "/min"
+	},
+	"FINALE_TITLE": {
+		"zh": "星光尽收",
+		"en": "The star is yours"
 	}
 }

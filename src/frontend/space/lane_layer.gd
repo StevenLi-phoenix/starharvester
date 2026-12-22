@@ -17,7 +17,7 @@ func setup(p_session: GameSession, p_rig: CameraRig) -> void:
 
 func curve(index: int) -> PackedVector2Array:
 	var link := session.sim.fleet.links[index]
-	return _arc(session.sim.orrery.position(link.a, session.now()), session.sim.orrery.position(link.b, session.now()))
+	return _arc(rig.display_position(link.a), rig.display_position(link.b))
 
 
 func _arc(from: Vector2, to: Vector2) -> PackedVector2Array:
@@ -71,9 +71,9 @@ func _draw() -> void:
 		draw_polyline(points, Color(color, (0.75 if active else 0.20 + 0.22 * near) * fade), width, true)
 		_draw_dashes(points, color, zoom_now, fade)
 	if not draft.is_empty():
-		var from := session.sim.orrery.position(draft["from"], session.now())
+		var from := rig.display_position(draft["from"])
 		var valid: bool = draft["to"] >= 0
-		var to: Vector2 = session.sim.orrery.position(draft["to"], session.now()) if valid else draft["point"]
+		var to: Vector2 = rig.display_position(draft["to"]) if valid else draft["point"]
 		var points := _arc(from, to)
 		draw_polyline(points, Color(Art.GOLD_LIGHT if valid else Art.CREAM, 0.95 if valid else 0.6), 4.0 / zoom_now, true)
 		draw_circle(to, 9.0 / zoom_now, Art.GOLD_LIGHT if valid else Color(Art.CREAM, 0.7), true, -1.0, true)

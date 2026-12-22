@@ -17,6 +17,7 @@ var backdrop: Backdrop
 var sun: SunView
 var orbits: OrbitLayer
 var belt: BeltLayer
+var beam: BeamLayer
 var lanes: LaneLayer
 var ships: FleetLayer
 var sky: SkyLayer
@@ -47,7 +48,7 @@ func setup(p_session: GameSession) -> void:
 
 
 func _rebuild(sim: Sim) -> void:
-	for node: Node in [orbits, belt, lanes, sun, ships, sky]:
+	for node: Node in [orbits, belt, beam, lanes, sun, ships, sky]:
 		if node != null:
 			node.queue_free()
 	for view in worlds:
@@ -55,11 +56,12 @@ func _rebuild(sim: Sim) -> void:
 	worlds.clear()
 	orbits = OrbitLayer.new()
 	belt = BeltLayer.new()
+	beam = BeamLayer.new()
 	lanes = LaneLayer.new()
 	sun = SunView.new()
 	ships = FleetLayer.new()
 	sky = SkyLayer.new()
-	for node: Node in [orbits, belt, lanes, sun]:
+	for node: Node in [orbits, belt, beam, lanes, sun]:
 		add_child(node)
 		node.call("setup", session, rig)
 	for i in sim.worlds.size():
@@ -113,6 +115,7 @@ func _update_all(delta: float) -> void:
 	sun.update(delta)
 	orbits.update()
 	belt.update()
+	beam.update(delta)
 	for view in worlds:
 		view.update(delta)
 	sky.update(delta)
@@ -127,7 +130,7 @@ func world_at(point: Vector2) -> int:
 	for view in worlds:
 		if not view.visible:
 			continue
-		var reach := maxf(view.def.radius + 40.0, 34.0 / rig.current_zoom())
+		var reach := maxf((view.def.radius + 40.0) * view.scale.x, 34.0 / rig.current_zoom())
 		var gap := view.position.distance_to(point)
 		if gap < reach and gap < best_gap:
 			best_gap = gap
@@ -381,9 +384,15 @@ func _on_surge(world: int) -> void:
 	Sfx.play("surge")
 
 
+## Unloaded goods drift down to the surface.
 func _on_cargo(world: int, cargo: Dictionary) -> void:
-	if rig.focus != world and rig.current_zoom() < 0.3:
+	if rig.focus != world:
 		return
 	var view := worlds[world]
-	var item: int = cargo.keys()[0]
-	view.fx.glow(Vector2.UP.rotated(randf() * TAU) * (view.def.radius + 30.0), 26.0, Color(Art.item_color(item), 0.55), 0.5)
+	var angle := randf() * TAU
+	var shown := 0
+	for item: int in cargo:
+		for i in clampi(ceili(cargo[item] / 8.0), 1, 3):
+			if shown < 6:
+				shown += 1
+				view.fx.fall(Vector2.from_angle(angle + randf_range(-0.25, 0.25)), view.def.radius, item)

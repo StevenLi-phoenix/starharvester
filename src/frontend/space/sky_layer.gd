@@ -5,11 +5,13 @@ extends Node2D
 var session: GameSession
 var rig: CameraRig
 var fx: FxLayer
-var _beam: float = 0.0
-var _beam_angle: float = 0.0
+## Drawn below the worlds, see SpaceView.
+var beam: BeamLayer
 var _sails: Array[Dictionary] = []
 var _sail_debt: float = 0.0
 var hovered_meteor: int = -1
+## Kept after the comet is gone, so its loot can fly from the right place.
+var last_comet: Vector2 = Vector2.ZERO
 
 
 func setup(p_session: GameSession, p_rig: CameraRig) -> void:
@@ -42,9 +44,9 @@ func meteor_position(index: int) -> Vector2:
 	var rock: Dictionary = shower["rocks"][index]
 	var world := session.sim.worlds[shower["world"]]
 	var left := maxf(0.0, (rock["hit"] - session.now_ticks()) * Sim.STEP)
-	var angle := -PI * 0.5 + TAU * rock["slot"] / float(world.slots.size())
+	var angle: float = -PI * 0.5 + TAU * rock["slot"] / float(world.slots.size())
 	var direction := Vector2.from_angle(angle + 0.35 * sin(index * 2.4))
-	return session.sim.orrery.position(world.index, session.now()) + Vector2.from_angle(angle) * (world.def.radius + 14.0) + direction * left * 44.0
+	return rig.display_position(world.index) + (Vector2.from_angle(angle) * (world.def.radius + 14.0) + direction * left * 44.0) * rig.world_scale()
 
 
 func meteor_at(world_point: Vector2) -> int:
@@ -63,14 +65,8 @@ func meteor_at(world_point: Vector2) -> int:
 
 
 func update(delta: float) -> void:
-	var group := session.sim.events.aligned_worlds
-	_beam = move_toward(_beam, 1.0 if not group.is_empty() else 0.0, delta * 0.9)
-	if not group.is_empty():
-		var axis := Vector2.ZERO
-		for world in group:
-			var direction := session.sim.orrery.position(world, session.now()).normalized()
-			axis += direction if axis.dot(direction) >= 0.0 else -direction
-		_beam_angle = axis.angle()
+	if not session.sim.events.comet.is_empty():
+		last_comet = comet_position()
 	_launch_sails(delta)
 	queue_redraw()
 
@@ -93,8 +89,8 @@ func _launch_sails(delta: float) -> void:
 		var sail := _sails[i]
 		if sail["from"] == Vector2.INF:
 			var world: int = sail["world"]
-			var at := sim.orrery.position(world, session.now())
-			sail["from"] = at - at.normalized().rotated(randf_range(-0.6, 0.6)) * (sim.worlds[world].def.radius + 60.0)
+			var at := rig.display_position(world)
+			sail["from"] = at - at.normalized().rotated(randf_range(-0.6, 0.6)) * (sim.worlds[world].def.radius + 60.0) * rig.world_scale()
 		sail["t"] += delta * 0.42
 		if sail["t"] >= 1.0:
 			_sails.remove_at(i)
@@ -104,8 +100,6 @@ func _draw() -> void:
 	if session == null or session.sim == null:
 		return
 	var zoom_now := rig.current_zoom()
-	if _beam > 0.0:
-		_draw_beam(zoom_now)
 	_draw_sails(zoom_now)
 	_draw_pods(zoom_now)
 	if not session.sim.events.comet.is_empty():
@@ -114,24 +108,12 @@ func _draw() -> void:
 		_draw_meteors(zoom_now)
 
 
-func _draw_beam(zoom_now: float) -> void:
-	var direction := Vector2.from_angle(_beam_angle)
-	var reach := 3600.0 * (1.0 - pow(1.0 - _beam, 3.0))
-	var pulse := 0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.006)
-	for layer: Array in [[46.0, 0.06], [18.0, 0.13], [4.0, 0.75]]:
-		draw_line(-direction * reach, direction * reach, Color(Art.GOLD_LIGHT, layer[1] * _beam * pulse), layer[0] / sqrt(zoom_now), true)
-	for world in session.sim.events.aligned_worlds:
-		var at := session.sim.orrery.position(world, session.now())
-		var r := session.sim.worlds[world].def.radius + 74.0
-		draw_arc(at, r, 0, TAU, 64, Color(Art.GOLD_LIGHT, 0.8 * _beam * pulse), 2.5 / zoom_now, true)
-
-
 func _draw_sails(zoom_now: float) -> void:
 	var size := maxf(5.0, 5.0 / zoom_now)
 	for sail in _sails:
 		var from: Vector2 = sail["from"]
 		var to := from.normalized().rotated(0.9) * Orrery.STAR_RADIUS * SunView.SHELL
-		var control := (from + to) * 0.5 + (to - from).orthogonal() * sail["bend"]
+		var control: Vector2 = (from + to) * 0.5 + (to - from).orthogonal() * sail["bend"]
 		var at := Trajectory.point(from, control, to, sail["t"])
 		var glint := 0.55 + 0.45 * sin(sail["t"] * 30.0 + sail["turn"])
 		draw_set_transform(at, sail["turn"] + sail["t"] * 5.0, Vector2(1.0, 0.45 + 0.55 * glint))
@@ -179,7 +161,7 @@ func _draw_comet(zoom_now: float) -> void:
 		draw_arc(at, size * (1.6 + pulse * 2.2), 0, TAU, 40, Color(Art.GOLD_LIGHT, 1.0 - pulse), 2.4 / zoom_now, true)
 	else:
 		var left := clampf((comet["probe"] - session.now_ticks()) * Sim.STEP / SkyEvents.PROBE_FLIGHT, 0.0, 1.0)
-		var home := session.sim.orrery.position(Sim.HOME, session.now())
+		var home := rig.display_position(Sim.HOME)
 		var probe := at.lerp(home, left)
 		var probe_size := maxf(20.0, 24.0 / zoom_now)
 		draw_line(home, probe, Color(Art.GOLD_LIGHT, 0.35), 2.0 / zoom_now, true)
@@ -188,7 +170,7 @@ func _draw_comet(zoom_now: float) -> void:
 
 func _draw_meteors(zoom_now: float) -> void:
 	var shower := session.sim.events.meteors
-	var center := session.sim.orrery.position(shower["world"], session.now())
+	var center := rig.display_position(shower["world"])
 	for i in shower["rocks"].size():
 		if shower["rocks"][i]["done"]:
 			continue

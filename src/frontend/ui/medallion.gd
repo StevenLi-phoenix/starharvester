@@ -90,6 +90,10 @@ func refuse() -> void:
 	Sfx.play("deny")
 
 
+func celebrate() -> void:
+	_pop = 1.0
+
+
 func _process(delta: float) -> void:
 	var before := [_hover, _press, _shake, _shown_progress, _pop]
 	_hover = move_toward(_hover, 1.0 if _is_hover and enabled else 0.0, delta * 9.0)

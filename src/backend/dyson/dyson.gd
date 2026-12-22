@@ -43,6 +43,7 @@ func power_per_world() -> float:
 func process() -> void:
 	if is_complete() or parts_done() < parts_needed() - 1e-6:
 		return
+	sim.stats["sails"] = sim.stats.get("sails", 0) + int(parts_done())
 	sim.economy.native.take_stock(sim.economy.dyson_cell, parts_done())
 	panels += 1
 	sim.mark_dirty()

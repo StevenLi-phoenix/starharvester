@@ -41,6 +41,13 @@ func chip(at: Vector2, up: Vector2, item: int) -> void:
 		"life": 0.75, "drag": 0.4, "pull": -up * 130.0, "spin": randf_range(-9.0, 9.0), "item": item})
 
 
+## An item gliding in from a parked ship and vanishing at the surface.
+func fall(up: Vector2, radius: float, item: int) -> void:
+	var life := randf_range(0.8, 1.2)
+	_add({"kind": Kind.CHIP, "at": up * (radius + 72.0), "v": -up * 62.0 / life, "size": 5.5, "grow": -1.5, "color": Color.WHITE,
+		"life": life, "drag": 0.0, "pull": Vector2.ZERO, "spin": randf_range(-2.0, 2.0), "item": item})
+
+
 func _add(particle: Dictionary) -> void:
 	particle["age"] = 0.0
 	particle["turn"] = 0.0

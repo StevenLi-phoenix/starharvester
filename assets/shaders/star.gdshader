@@ -31,21 +31,25 @@ void fragment() {
 	float aa = fwidth(r);
 	float disc = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
 
+	// Surface: white heart, amber limb, slow granules in three flat tones.
 	float z = sqrt(max(0.0, 1.0 - min(r * r, 1.0)));
-	vec2 s = p * (1.0 + 0.35 * (1.0 - z));
-	float boil = fbm(s * 4.0 + vec2(TIME * 0.09, -TIME * 0.06));
-	boil = fbm(s * 5.0 + boil * 1.8 + TIME * 0.05);
-	vec3 surface = mix(edge_color, body_color, smoothstep(0.34, 0.40, boil + z * 0.35));
-	surface = mix(surface, core, smoothstep(0.58, 0.64, boil + z * 0.30));
-	surface *= 1.25 + 0.5 * flare;
+	vec2 s = p * (1.0 + 0.45 * (1.0 - z));
+	float boil = fbm(s * 3.2 + vec2(TIME * 0.05, -TIME * 0.035));
+	boil = fbm(s * 4.2 + boil * 2.2 + TIME * 0.03);
+	float heat = z * 0.95 + (boil - 0.5) * 0.75 + 0.2 * flare;
+	vec3 surface = mix(edge_color, body_color, smoothstep(0.16, 0.30, heat));
+	surface = mix(surface, mix(body_color, core, 0.55), smoothstep(0.44, 0.50, heat));
+	surface = mix(surface, core, smoothstep(0.70, 0.80, heat));
+	surface = mix(surface, core, 0.25 * pow(1.0 - z, 3.0));
 
 	// Corona: smooth falloff plus slow rays that wrap around without a seam.
 	vec2 dir = vec2(cos(a), sin(a));
-	float rays = 0.6 * noise(dir * 3.5 + vec2(TIME * 0.05, 2.0)) + 0.4 * noise(dir * 8.0 - TIME * 0.07);
-	float reach = (extent - r) / (extent - 1.0);
-	float fall = pow(clamp(reach, 0.0, 1.0), 2.0);
-	float glow = fall * (0.13 + 0.42 / (1.0 + 5.0 * max(0.0, r - 1.0))) * (0.72 + 0.6 * rays) * (1.0 + 0.9 * flare);
-	vec3 halo = mix(edge_color, body_color, clamp(glow * 1.6, 0.0, 1.0));
+	float rays = 0.6 * noise(dir * 3.5 + vec2(TIME * 0.05, 2.0)) + 0.4 * noise(dir * 9.0 - TIME * 0.07);
+	float reach = clamp((extent - r) / (extent - 1.0), 0.0, 1.0);
+	float glow = pow(reach, 2.2) * 0.34 + 0.62 * exp(-3.4 * max(0.0, r - 1.0)) + 0.30 * exp(-14.0 * max(0.0, r - 1.0));
+	glow *= (0.62 + 0.70 * rays * smoothstep(1.0, 1.6, r) + 0.28 * (1.0 - smoothstep(1.0, 1.6, r))) * (1.0 + 0.7 * flare) * smoothstep(0.0, 0.12, reach);
+	vec3 halo = mix(edge_color * vec3(0.9, 0.75, 0.95), body_color, clamp(glow * 1.25, 0.0, 1.0));
+	glow = min(glow, 0.96);
 
 	vec3 rgb = mix(halo, surface, disc);
 	float alpha = mix(glow, 1.0, disc) * (1.0 - 0.85 * dim * (1.0 - disc));

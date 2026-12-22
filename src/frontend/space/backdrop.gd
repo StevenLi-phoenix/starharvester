@@ -11,7 +11,7 @@ func _init() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://assets/shaders/space.gdshader")
 	_rect = ColorRect.new()
-	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rect.material = _material
 	add_child(_rect)

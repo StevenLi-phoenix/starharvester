@@ -12,7 +12,7 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	session = p_session
 	space = p_space
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _process(delta: float) -> void:
@@ -31,6 +31,7 @@ func _draw() -> void:
 	UiTheme.shared()
 	var font := UiTheme.display
 	var width := font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
+	draw_style_box(UiTheme.panel(Color(Art.INK, 0.62 * _alpha), Color(Art.GOLD, 0.0), 30, 0), Rect2(center + Vector2(-190, -46), Vector2(380, 92)))
 	draw_string_outline(font, center + Vector2(-width * 0.5, 0), name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38, 10, Color(Art.INK, 0.8 * _alpha))
 	draw_string(font, center + Vector2(-width * 0.5, 0), name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color(Art.GOLD_LIGHT, _alpha))
 	if not world.colonized:

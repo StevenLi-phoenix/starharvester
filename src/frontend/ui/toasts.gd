@@ -10,7 +10,7 @@ const LIFE := 2.8
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func show_banner(icon: Texture2D, text: String, tint: Color = Color.WHITE, loot: Dictionary = {}) -> void:

@@ -1,6 +1,6 @@
 class_name WorldGround
 extends Node2D
-## Ore veins, empty pads, blueprints and the pipes between neighbours.
+## Blueprints and the pipes between neighbours, in front of the planet.
 
 var view: WorldView
 var detail: bool = true
@@ -17,10 +17,6 @@ func _draw() -> void:
 		var angle := view.slot_angle(i)
 		var up := Vector2.from_angle(angle)
 		var at := up * view.def.radius
-		if slot.deposit >= 0:
-			_draw_deposit(at, up, slot)
-		elif slot.is_empty() and detail:
-			_draw_pad(at, up, i)
 		var pending := sim.queue.at_slot(view.index, i)
 		if pending != null:
 			_draw_blueprint(at, up, pending)
@@ -31,38 +27,6 @@ func _draw() -> void:
 			var next := (i + 1) % count
 			if next != i and view.state.slots[i].pipes.has(next):
 				_draw_pipe(i, next)
-
-
-## Crystals growing out of the crust, in the colour of the ore.
-func _draw_deposit(at: Vector2, up: Vector2, slot: SlotState) -> void:
-	var color := Art.item_color(slot.deposit)
-	var side := up.orthogonal()
-	var tall := 1.0 if slot.is_empty() else 0.45
-	var shimmer := 0.5 + 0.5 * sin(view.session.now() * 2.2 + at.x)
-	for shard: Array in [[-13.0, 11.0, 4.6], [12.0, 13.0, 5.0], [-5.0, 20.0, 5.8], [6.0, 16.0, 5.2]]:
-		var foot := at + side * shard[0] - up * 4.0
-		var height: float = shard[1] * tall + 4.0
-		var width: float = shard[2]
-		var lean := side * shard[0] * 0.22
-		var tip := foot + up * height + lean
-		var shoulder := up * height * 0.68 + lean * 0.7
-		draw_colored_polygon(PackedVector2Array([foot - side * width, foot - side * width * 0.8 + shoulder, tip, foot + shoulder * 0.9]), color.lightened(0.25 + 0.15 * shimmer))
-		draw_colored_polygon(PackedVector2Array([foot, foot + shoulder * 0.9, tip, foot + side * width * 0.8 + shoulder, foot + side * width]), color.darkened(0.22))
-	if slot.is_empty() and detail:
-		var spark := at + up * 14.0 + side * 9.0 * sin(view.session.now() * 0.9 + at.y)
-		draw_texture_rect(Art.glow(), Rect2(spark - Vector2.ONE * 7.0, Vector2.ONE * 14.0), false, Color(color.lightened(0.5), 0.55 * shimmer))
-
-
-func _draw_pad(at: Vector2, up: Vector2, slot: int) -> void:
-	var selected := view.selected_slot == slot
-	var hovered := slot < view.slots.size() and view.slots[slot].hovered
-	var side := up.orthogonal()
-	var color := Color(Art.GOLD_LIGHT, 0.95) if selected or hovered else Color(Art.CREAM, 0.34)
-	draw_line(at - side * 15.0 + up * 0.8, at + side * 15.0 + up * 0.8, Color(Art.INK, 0.5), 4.2, true)
-	draw_line(at - side * 14.0 + up * 1.2, at + side * 14.0 + up * 1.2, color, 2.2, true)
-	if hovered or selected:
-		draw_line(at + up * 9.0, at + up * 19.0, color, 2.2, true)
-		draw_line(at + up * 14.0 - side * 5.0, at + up * 14.0 + side * 5.0, color, 2.2, true)
 
 
 func _draw_ghost(at: Vector2, up: Vector2, building: String, alpha: float, progress: float) -> void:

@@ -65,7 +65,6 @@ func _draw_moons() -> void:
 		if world.def.parent == "" and not (world.colonized or session.sim.is_world_unlocked(world.def.id)):
 			var at := rig.display_position(world.index)
 			var r := world.def.radius * rig.world_scale()
-			_moons.draw_circle(at, r, Color(Art.INK_PANEL.lerp(Art.MUTED, 0.16), 0.9 * fade), true, -1.0, true)
 			_moons.draw_arc(at, r, (-at).angle() - 1.1, (-at).angle() + 1.1, 24, Color(Art.MUTED, 0.55 * fade), 2.0 / rig.current_zoom(), true)
 	for world in session.sim.worlds:
 		if world.def.parent == "" or not (world.colonized or session.sim.is_world_unlocked(world.def.id)):

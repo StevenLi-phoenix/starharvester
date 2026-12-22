@@ -19,6 +19,8 @@ var _flash: PackedFloat32Array = []
 var _spin: float = 0.0
 var _flare: float = 0.0
 var _ring_flash: float = 0.0
+## Age and strength of the waves on their way out.
+var _waves: Array[Vector2] = []
 var dim: float = 0.0
 
 
@@ -48,6 +50,10 @@ func flash_panel(panel: int) -> void:
 		_flash[panel] = 1.0
 
 
+func send_wave(strength: float) -> void:
+	_waves.append(Vector2(0.0, strength))
+
+
 func flash_ring() -> void:
 	_ring_flash = 1.0
 
@@ -58,9 +64,13 @@ func update(delta: float) -> void:
 	var flaring := 1.0 if session.sim.events.sunlight() > 1.0 else 0.0
 	_flare = move_toward(_flare, flaring, delta * 1.2)
 	_material.set_shader_parameter("flare", _flare)
-	_material.set_shader_parameter("dim", maxf(dim, session.sim.dyson.progress() * 0.35))
+	_material.set_shader_parameter("dim", maxf(dim, session.sim.dyson.progress() * (0.0 if session.sim.dyson.is_complete() else 0.3)))
 	for i in _flash.size():
 		_flash[i] = move_toward(_flash[i], 0.0, delta * 0.7)
+	for i in range(_waves.size() - 1, -1, -1):
+		_waves[i].x += delta / 1.3
+		if _waves[i].x >= 1.0:
+			_waves.remove_at(i)
 	_ring_flash = move_toward(_ring_flash, 0.0, delta * 0.5)
 	var shown := session.sim.is_building_unlocked("launcher") or session.sim.dyson.panels > 0
 	_back.visible = true
@@ -75,6 +85,20 @@ func _draw_shell(layer: Node2D, front: bool) -> void:
 	_draw_panels(layer, front)
 	if session.sim.dyson.is_complete() and front:
 		_draw_rings(layer, true)
+	if front:
+		_draw_waves(layer)
+
+
+func _draw_waves(layer: Node2D) -> void:
+	var pixel := 1.0 / rig.current_zoom() / scale.x
+	for wave in _waves:
+		var out := 1.0 - pow(1.0 - wave.x, 2.4)
+		var radius := Orrery.STAR_RADIUS * SHELL * (1.0 + 3.6 * out)
+		var fade := (1.0 - wave.x) * wave.y
+		# A soft trail behind a bright front.
+		for k in 5:
+			layer.draw_arc(Vector2.ZERO, maxf(1.0, radius - k * 11.0 * pixel), 0.0, TAU, 128, Color(Art.GOLD, (0.34 - 0.06 * k) * fade), 12.0 * pixel, true)
+		layer.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 128, Color(Art.GOLD_LIGHT.lerp(Color.WHITE, 0.5), fade), (2.0 + 6.0 * (1.0 - wave.x)) * pixel, true)
 
 
 ## The rings of an armillary sphere, each tilted its own way. The open one grows
@@ -132,6 +156,10 @@ func _draw_panels(layer: Node2D, front: bool) -> void:
 	var basis := Basis(Vector3.UP, _spin) * Basis(Vector3.RIGHT, 0.42)
 	var radius := Orrery.STAR_RADIUS * SHELL
 	var hairline := clampf(1.3 / rig.current_zoom(), 1.0, 5.0) / scale.x
+	# The more of it is closed, the harder the light presses through the seams.
+	var press := sim.dyson.progress()
+	var seam := Art.GOLD_LIGHT.lerp(Color(1.0, 0.98, 0.90), press)
+	var breath := 0.88 + 0.12 * sin(Time.get_ticks_msec() * 0.0016)
 	for i in _faces.size():
 		var points := PackedVector2Array()
 		var center := Vector3.ZERO
@@ -146,15 +174,17 @@ func _draw_panels(layer: Node2D, front: bool) -> void:
 		closed.append(points[0])
 		if i < sim.dyson.panels:
 			var facing := absf(center.z)
-			var tone := Color("7a4f1e").lerp(Color("f3c873"), 0.25 + 0.75 * facing) if front else Color("4a2f1a")
+			var tone := Color("8a4f16").lerp(Color("ffc95e"), pow(facing, 0.8)) if front else Color("4a2f1a")
 			tone = tone.lerp(Color.WHITE, _flash[i] * 0.85)
 			layer.draw_colored_polygon(points, Color(tone, 0.90 if front else 1.0))
 			var inner := PackedVector2Array()
 			var middle := Vector2(center.x, center.y) * radius
 			for p in points:
 				inner.append(middle + (p - middle) * 0.72)
-			layer.draw_colored_polygon(inner, Color(tone.lightened(0.16), 0.75))
-			layer.draw_polyline(closed, Color(Art.GOLD_LIGHT, 0.95 if front else 0.5), hairline * 1.4, true)
+			layer.draw_colored_polygon(inner, Color(tone.lightened(0.10 + 0.22 * facing), 0.75))
+			if front:
+				layer.draw_polyline(closed, Color(1.0, 0.72, 0.28, 0.42 * press * breath), hairline * (2.0 + 5.0 * press), true)
+			layer.draw_polyline(closed, Color(seam, 0.95 if front else 0.5), hairline * (1.4 + 0.9 * press), true)
 		elif active and i == sim.dyson.panels:
 			var share := clampf(sim.dyson.parts_done() / maxf(sim.dyson.parts_needed(), 1.0), 0.0, 1.0)
 			var middle := Vector2(center.x, center.y) * radius

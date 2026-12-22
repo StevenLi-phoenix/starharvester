@@ -7,8 +7,8 @@ extends Control
 signal closed
 signal doctrine_requested
 
-const STEP := Vector2(156, 100)
-const FIRST := Vector2(150, 138)
+const STEP := Vector2(156, 98)
+const FIRST := Vector2(150, 130)
 const NODE := 74.0
 ## First column of each kind of pack, and one past the last.
 const BANDS := [0, 3, 6, 9, 12]
@@ -61,7 +61,7 @@ func _seat_ways(sim: Sim) -> void:
 		if def.tier < _ways.size():
 			continue
 		var tier := def.tier
-		var seat := Medallion.make(Art.tex("ui/star"), 56.0, func() -> void:
+		var seat := Medallion.make(Art.tex("ui/ways"), 56.0, func() -> void:
 			if session.sim.open_doctrine_tiers().has(tier):
 				doctrine_requested.emit())
 		seat.hovered.connect(func(inside: bool) -> void: _describe_way(tier if inside else -1))
@@ -223,7 +223,7 @@ func _update_ways() -> void:
 		var seat := _ways[tier]
 		var chosen: String = sim.doctrines.get(tier, "")
 		seat.position = Vector2(left + tier * 92.0, size.y - 62.0) - Vector2(seat.size.x * 0.5, seat.size.y * 0.5 - 12.0)
-		seat.icon = Art.tex(Art.DOCTRINE_ICONS[chosen] if chosen != "" else "ui/star")
+		seat.icon = Art.tex(Art.DOCTRINE_ICONS[chosen] if chosen != "" else "ui/ways")
 		seat.tint = Art.GOLD_LIGHT if chosen != "" or open_tiers.has(tier) else Art.MUTED
 		seat.rim = Art.GOLD_LIGHT if chosen != "" else Art.GOLD if open_tiers.has(tier) else Art.INK_LINE
 		seat.face = Color("4a3a22") if chosen != "" else Color(Art.INK_PANEL, 0.98)

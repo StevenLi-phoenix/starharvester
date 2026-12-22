@@ -50,6 +50,7 @@ func play() -> void:
 	space.knobs.hushed = true
 	space.lanes.visible = false
 	space.boosts.visible = false
+	space.beam.visible = false
 	space.sky.quiet = true
 	Sfx.play("dark")
 
@@ -63,6 +64,7 @@ func cancel() -> void:
 	space.knobs.hushed = false
 	space.lanes.visible = true
 	space.boosts.visible = true
+	space.beam.visible = true
 	space.sky.quiet = false
 	for item in curtain:
 		item.modulate.a = 1.0
@@ -136,9 +138,12 @@ func _draw_beam(from: Vector2, to: Vector2, ball: float, strength: float) -> voi
 	var length := from.distance_to(to)
 	if length < 1.0:
 		return
+	# It leaves the shell where that faces the world.
+	from += from.direction_to(to) * minf(ball * 0.9, length)
+	length = maxf(1.0, length - ball * 0.9)
 	_light.draw_set_transform(from, from.angle_to_point(to))
 	var texture := Art.beam()
-	for layer: Array in [[ball * 1.5, 18.0, Color(1.0, 0.55, 0.20, 0.34)], [ball * 0.62, 9.0, Color(1.0, 0.78, 0.42, 0.55)], [ball * 0.22, 4.5, Color(1.0, 0.95, 0.80, 0.95)]]:
+	for layer: Array in [[ball * 0.95, 18.0, Color(1.0, 0.55, 0.20, 0.34)], [ball * 0.40, 9.0, Color(1.0, 0.78, 0.42, 0.55)], [ball * 0.15, 4.5, Color(1.0, 0.95, 0.80, 0.95)]]:
 		var near: float = layer[0] * 0.5
 		var far: float = layer[1]
 		var tint: Color = layer[2]
@@ -194,7 +199,7 @@ func _draw_shade(area: Rect2, strength: float, from_top: bool) -> void:
 
 func _draw_stats(show: float) -> void:
 	var sim := session.sim
-	var entries := [["ui/clock", "FINALE_TIME", Art.time_text(sim.time())], ["buildings/assembler_2", "FINALE_MACHINES", str(sim.economy.machine_slots.size())],
+	var entries := [["ui/clock", "FINALE_TIME", Art.time_text(sim.won_tick * Sim.STEP)], ["buildings/assembler_2", "FINALE_MACHINES", str(sim.economy.machine_slots.size())],
 		["ships/shuttle", "FINALE_SHIPS", str(sim.fleet.ships.size())], ["items/sail", "FINALE_SAILS", Art.short_number(float(sim.stats.get("sails", 0)))]]
 	var step := 268.0
 	var y := size.y * 0.90

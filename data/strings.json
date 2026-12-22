@@ -555,10 +555,6 @@
 		"zh": "戴森球",
 		"en": "Dyson sphere"
 	},
-	"GOAL_flow": {
-		"zh": "每分钟",
-		"en": "Per minute"
-	},
 	"PAUSE": {
 		"zh": "暂停",
 		"en": "Pause"

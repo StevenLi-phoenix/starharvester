@@ -24,7 +24,6 @@
 	"GOAL_colonies": {"zh": "新星球", "en": "New world"},
 	"GOAL_doctrine": {"zh": "流派", "en": "Doctrine"},
 	"GOAL_dyson": {"zh": "戴森球", "en": "Dyson sphere"},
-	"GOAL_flow": {"zh": "每分钟", "en": "Per minute"},
 	"PAUSE": {"zh": "暂停", "en": "Pause"},
 	"DOCTRINE_PICK": {"zh": "选一条路", "en": "Choose your way"},
 	"DOCTRINE_ONCE": {"zh": "只选一次", "en": "This choice is final"},

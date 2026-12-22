@@ -107,7 +107,7 @@ func _draw() -> void:
 	draw_arc(CENTER, FACE, 0, TAU, 96, Art.GOLD, 3.4, true)
 	UiTheme.shared()
 	draw_string(UiTheme.display, Vector2(0, 376), tr("DOCTRINE_" + doctrine), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 42, Art.GOLD_LIGHT)
-	draw_multiline_string(UiTheme.numbers, Vector2(28, 420), tr("DOCTRINE_HINT_" + doctrine), HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 56, 24, 3, Art.CREAM)
+	draw_multiline_string(UiTheme.numbers, Vector2(28, 420), tr("DOCTRINE_HINT_" + doctrine).replace("，", "\n").replace(", ", "\n"), HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 56, 24, 3, Art.CREAM)
 	draw_set_transform(Vector2.ZERO)
 
 

@@ -65,7 +65,7 @@
 - 只照手指走的人在第 1 到第 4 面戴森板之间最慢，6 局里最长一局用了 27 分钟；自己会扩产的玩家没有这一段。
 - 音效和音乐只核对过波形数据（循环接缝没有跳变），没有人耳听过。
 - Windows、Linux 包由 CI 构建，只验证过能启动，没有在真机上看过画面。
-- macOS 包没有公证，第一次打开要右键 → 打开。
+- macOS 包从 0.2.0-alpha.3 起用 Developer ID 签名并公证，解压直接打开。导出预设仍是 ad hoc 签名，每次发布要在 Mac 上重签（先 `Contents/Frameworks/*.framework`，后 app，保留 `disable-library-validation` 权限）、`notarytool` 提交、`stapler` 装订后再打包上传。
 
 ## 怎么运行
 

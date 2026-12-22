@@ -13,7 +13,7 @@ StarHarvester is a 2D incremental factory game made with Godot 4.6. Dig ore, sme
 
 ## Play
 
-Get a build from [Releases](../../releases). The macOS build is not notarised, so the first time open it with right click → Open (or allow it under System Settings → Privacy & Security).
+Get a build from [Releases](../../releases). The macOS build is signed with a Developer ID and notarised by Apple: unzip and open it.
 
 - Click a bare vein to dig, click any slot to build. Nothing is ever "too expensive": it becomes a blueprint that fills up as goods arrive.
 - Neighbours that feed each other connect with a pipe and both speed up. Drag buildings to rearrange them, free of charge.

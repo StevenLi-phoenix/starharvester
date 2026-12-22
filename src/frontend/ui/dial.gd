@@ -270,9 +270,10 @@ func _coverage(cost: Dictionary) -> float:
 	return total / maxf(cost.size(), 1.0)
 
 
+## Null once the menu is gone: a button may still report the mouse leaving it.
 func _reset_hint() -> VBoxContainer:
 	if _hint == null:
-		return VBoxContainer.new()
+		return null
 	for child in _hint.get_children():
 		child.queue_free()
 	var column := VBoxContainer.new()
@@ -286,7 +287,7 @@ func _reset_hint() -> VBoxContainer:
 
 func _describe(text: String, cost: Dictionary, _extra: Array) -> void:
 	var column := _reset_hint()
-	if text == "":
+	if text == "" or column == null:
 		return
 	var title := UiTheme.title(text, 26)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -298,7 +299,7 @@ func _describe(text: String, cost: Dictionary, _extra: Array) -> void:
 ## inputs -> product, all in icons.
 func _describe_recipe(recipe: RecipeDef) -> void:
 	var column := _reset_hint()
-	if recipe == null:
+	if recipe == null or column == null:
 		return
 	var title := UiTheme.title(tr("ITEM_" + session.sim.db.items[recipe.main_output()].id), 24)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

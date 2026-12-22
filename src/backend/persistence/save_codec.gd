@@ -213,7 +213,8 @@ static func _encode_flows(sim: Sim) -> Dictionary:
 		arrays["interval_consumed"] = native.get_interval_consumed()
 	var flows := {"layout": _layout(sim.db)}
 	for key: String in arrays:
-		flows[key] = Marshalls.raw_to_base64((arrays[key] as PackedFloat64Array).to_byte_array())
+		if not arrays[key].is_empty():
+			flows[key] = Marshalls.raw_to_base64((arrays[key] as PackedFloat64Array).to_byte_array())
 	return flows
 
 

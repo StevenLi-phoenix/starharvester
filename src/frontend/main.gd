@@ -67,6 +67,7 @@ func _build_ui() -> void:
 	hud = Hud.new()
 	_game_ui.add_child(hud)
 	hud.setup(session, space)
+	hud.colony_card = colony
 	var lanes := LanePanel.new()
 	_game_ui.add_child(lanes)
 	lanes.setup(session, space)
@@ -83,7 +84,7 @@ func _build_ui() -> void:
 	picker.setup(session)
 	guide = Guide.new()
 	_game_ui.add_child(guide)
-	guide.setup(session, space, dial, hud, chart)
+	guide.setup(session, space, dial, hud, chart, lanes)
 	time_lapse = TimeLapse.new()
 	_game_ui.add_child(time_lapse)
 	time_lapse.setup(session)
@@ -237,6 +238,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _on_ore_tapped(world: int, slot: int, item: int) -> void:
 	var view := space.worlds[world]
 	flying.fly(item, space.rig.to_screen(view.position + view.slot_position(slot) * 1.1))
+	# Digging also offers the machine that would do it, and its ring fills up
+	# with every hit.
+	if not dial.is_open() or dial.world != world or dial.slot != slot:
+		dial.open(world, slot)
 
 
 func _shower(loot: Dictionary, from: Vector2) -> void:

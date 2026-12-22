@@ -11,6 +11,8 @@ var session: GameSession
 var space: SpaceView
 var stock: StockStrip
 
+var colony_card: ColonyCard
+
 var _worlds: VBoxContainer
 var _world_buttons: Array[PlanetButton] = []
 var _research: Medallion
@@ -324,6 +326,9 @@ func _update_goal(sim: Sim) -> void:
 			_goal.mark = Art.tex("ui/chart")
 		"colony", "colonies":
 			_goal.icon = Art.tex("ships/pod")
+		"lanes":
+			_goal.icon = Art.tex("ui/ship")
+			_goal.tint = Art.GOLD_LIGHT
 		"ships":
 			_goal.icon = Art.tex("ships/shuttle")
 		"doctrine":

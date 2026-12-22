@@ -105,7 +105,11 @@ func _pick_doctrine() -> void:
 		for def in sim.db.doctrines:
 			if def.tier == tier:
 				options.append(def.id)
-		var wanted: String = picks[tier] if tier < picks.size() else options[rng.randi() % options.size()]
+		# Draw even when the choice is fixed, so that seeds stay comparable.
+		var wanted := options[rng.randi() % options.size()]
+		for pick: String in picks:
+			if options.has(pick):
+				wanted = pick
 		sim.choose_doctrine(wanted)
 
 

@@ -4,6 +4,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.2.0-alpha.2] - 2026-12-21
+
+### Added
+- The pointing hand traces the current goal back to whatever holds it up and shows the next order, including drags
+- Lanes carry a button with ship count and load; goals for the first lane, motors and circuits
+- Tests that give every order through real mouse and key events
+
+### Fixed
+- Clicking a bare vein now also opens the build menu; in alpha.1 the first miner could not be placed
+- Saving a game without machines no longer reports an error
+
 ## [0.2.0-alpha.1] - 2026-12-21
 
 ### Added

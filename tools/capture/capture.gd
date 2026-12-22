@@ -13,6 +13,10 @@ var viewport: SubViewport
 var out: String = "user://captures"
 var states: String = ""
 var film_fps: int = 30
+var options := {"scenario": "opening", "lang": "zh", "size": "1920x1080"}
+
+## Scenarios that check something set this; it becomes the exit code.
+var failed: bool = false
 
 var _film: String = ""
 var _film_frame: int = 0
@@ -24,7 +28,6 @@ var _last_usec: int = 0
 
 
 func _ready() -> void:
-	var options := {"scenario": "opening", "lang": "zh", "size": "1920x1080"}
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		options[pair[0]] = pair[1] if pair.size() > 1 else "1"
@@ -73,7 +76,7 @@ func _ready() -> void:
 		await scenario.play()
 	_report_frames()
 	Main.save_directory = "user://saves"
-	get_tree().quit()
+	get_tree().quit(1 if failed else 0)
 
 
 func _process(_delta: float) -> void:

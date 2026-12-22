@@ -1,0 +1,371 @@
+class_name Advisor
+extends RefCounted
+## Answers "what now?": follows the current goal back through whatever holds it
+## up, to one order the player can give. The pointing hand shows the result.
+##
+## An intention is a Dictionary with "do" and what it needs:
+##   tap{world,slot}  build{world,building,recipe,item}  upgrade{world,slot}
+##   recipe{world,slot,recipe}  clear{world,slot}  move{world,from,to}
+##   research{tech}  colonize{world}  lane{from,to}  ship{link}  doctrine{}
+## Empty means: nothing to do but watch.
+
+const DEPTH := 8
+const LIMIT_INPUT := 1
+const LIMIT_OUTPUT := 2
+const LIMIT_POWER := 3
+
+var sim: Sim
+var _limits: PackedInt32Array = []
+var _limit_cells: PackedInt32Array = []
+var _utilization: PackedFloat64Array = []
+
+
+func _init(p_sim: Sim) -> void:
+	sim = p_sim
+
+
+func advise() -> Dictionary:
+	_limits = sim.economy.native.get_limits()
+	_limit_cells = sim.economy.native.get_limit_cells()
+	_utilization = sim.economy.native.get_utilization()
+	if not sim.queue.entries.is_empty():
+		return _for_blueprints()
+	var goal := sim.goals.active()
+	if goal == null:
+		return {}
+	var condition := goal.condition
+	match condition["type"]:
+		"tech":
+			return _for_tech(condition["tech"])
+		"building":
+			return _for_unlock("building", condition["building"])
+		"recipe":
+			return _for_unlock("recipe", condition["recipe"])
+		"mine":
+			return _need(sim.db.item(condition["item"]).index, Sim.HOME, 0, true)
+		"colony":
+			return _for_world(sim.db.world(condition["world"]).index)
+		"colonies":
+			return _for_any_world()
+		"lanes":
+			return _for_lane()
+		"ships":
+			return {"do": "ship", "link": 0} if not sim.fleet.links.is_empty() else _for_lane()
+		"doctrine":
+			return {"do": "doctrine"} if not sim.open_doctrine_tiers().is_empty() else {}
+		"pipes":
+			return _for_pipes()
+		"level":
+			return _for_level(condition["level"])
+		"dyson":
+			return _for_sphere()
+	return {}
+
+
+# --- goals --------------------------------------------------------------------
+
+func _for_blueprints() -> Dictionary:
+	for entry in sim.queue.entries:
+		for item: int in entry.cost:
+			if entry.missing(item) > 0.5:
+				var vein := _bare_vein(Sim.HOME, item)
+				if vein >= 0:
+					return {"do": "tap", "world": Sim.HOME, "slot": vein}
+	for entry in sim.queue.entries:
+		for item: int in entry.cost:
+			# Material that trickles in fast enough needs no help.
+			if entry.missing(item) > 60.0 * _made_everywhere(item):
+				var found := _need(item, Sim.HOME, 0)
+				if not found.is_empty():
+					return found
+	return {}
+
+
+func _for_tech(id: String) -> Dictionary:
+	var research := sim.research
+	if research.is_done(id):
+		return {}
+	if _count("lab") == 0:
+		return _build("lab")
+	if not research.queue.has(id):
+		var wanted := id
+		while not research.can_queue(wanted):
+			var before := wanted
+			for needed in sim.db.tech(wanted).prerequisites:
+				if not research.is_done(needed) and not research.queue.has(needed):
+					wanted = needed
+					break
+			if wanted == before:
+				return {}
+		return {"do": "research", "tech": wanted}
+	return _for_labs()
+
+
+## Research is running: whichever pack the labs wait for.
+func _for_labs() -> Dictionary:
+	for world in sim.worlds:
+		for slot in world.slots:
+			if slot.building == "lab" and slot.machine >= 0:
+				var found := _unblock(world.index, slot, 0)
+				if not found.is_empty():
+					return found
+	return {}
+
+
+func _for_unlock(kind: String, id: String) -> Dictionary:
+	if sim.unlocked[kind].has(id):
+		return _build(id) if kind == "building" else _build(sim.db.recipe(id).building, id)
+	return _for_tech(tech_unlocking(kind, id))
+
+
+func _for_world(world: int) -> Dictionary:
+	if sim.can_colonize(world):
+		return {"do": "colonize", "world": world}
+	if sim.worlds[world].landing_tick >= 0:
+		return {}
+	return _for_tech(tech_unlocking("world", sim.db.worlds[world].id))
+
+
+func _for_any_world() -> Dictionary:
+	for world in sim.worlds:
+		if world.landing_tick >= 0:
+			return {}
+	for world in sim.worlds:
+		if sim.can_colonize(world.index):
+			return {"do": "colonize", "world": world.index}
+	for tech in sim.db.techs:
+		if not sim.research.is_done(tech.id) and tech.effects.any(func(effect: Dictionary) -> bool: return effect["op"] == "unlock" and effect["kind"] == "world"):
+			return _for_tech(tech.id)
+	return {}
+
+
+func _for_lane() -> Dictionary:
+	for world in sim.worlds:
+		if world.colonized and world.index != Sim.HOME and sim.fleet.find_link(Sim.HOME, world.index) < 0:
+			return {"do": "lane", "from": Sim.HOME, "to": world.index}
+	return {}
+
+
+func _for_pipes() -> Dictionary:
+	for world in sim.worlds:
+		if not world.colonized:
+			continue
+		for from in world.slots.size():
+			var slot := world.slots[from]
+			if slot.is_empty() or slot.deposit >= 0 or not slot.pipes.is_empty():
+				continue
+			for to in world.slots.size():
+				if world.slots[to].is_empty() and sim.can_move(world.index, from, to) and would_connect(world, to, slot.building, slot.recipe, from):
+					return {"do": "move", "world": world.index, "from": from, "to": to}
+	return {}
+
+
+func _for_level(level: int) -> Dictionary:
+	for world in sim.worlds:
+		if world.colonized:
+			for i in world.slots.size():
+				if not world.slots[i].is_empty() and world.slots[i].level < level and not sim.upgrade_cost(world.index, i).is_empty():
+					return {"do": "upgrade", "world": world.index, "slot": i}
+	return {}
+
+
+func _for_sphere() -> Dictionary:
+	if _count("launcher") == 0:
+		return _for_unlock("building", "launcher")
+	for world in sim.worlds:
+		for slot in world.slots:
+			if slot.building == "launcher" and slot.machine >= 0:
+				var found := _unblock(world.index, slot, 0)
+				if not found.is_empty():
+					return found
+	return {}
+
+
+# --- bottlenecks --------------------------------------------------------------
+
+## What keeps this machine from running, or {} when it runs well enough.
+func _unblock(world: int, slot: SlotState, depth: int) -> Dictionary:
+	if slot.machine < 0 or slot.machine >= _limits.size() or _utilization[slot.machine] > 0.85:
+		return {}
+	match _limits[slot.machine]:
+		LIMIT_INPUT:
+			return _need(_limit_cells[slot.machine] % sim.economy.item_count, world, depth + 1)
+		LIMIT_POWER:
+			return _power(world)
+	return {}
+
+
+## More of `item` on `world`. With `new_machine` an existing producer does not count.
+func _need(item: int, world: int, depth: int, new_machine: bool = false) -> Dictionary:
+	if depth > DEPTH:
+		return {}
+	var best: SlotState = null
+	var best_world := -1
+	var fastest := -1.0
+	for candidate in sim.worlds:
+		if not candidate.colonized:
+			continue
+		for slot in candidate.slots:
+			if slot.machine >= 0 and slot.machine < _limits.size() and sim.economy.product_of(slot) == item:
+				var rate := sim.economy.static_rate(slot)
+				if rate > fastest:
+					fastest = rate
+					best = slot
+					best_world = candidate.index
+	if best == null or new_machine:
+		return _start_making(item)
+	if best_world != world and not _connected(best_world, world):
+		return {"do": "lane", "from": best_world, "to": world}
+	match _limits[best.machine]:
+		LIMIT_INPUT, LIMIT_POWER:
+			var deeper := _unblock(best_world, best, depth)
+			if not deeper.is_empty():
+				return deeper
+		LIMIT_OUTPUT:
+			# Plenty there, too little here: the way between them is too thin.
+			var link := _busiest_link()
+			return {"do": "ship", "link": link} if best_world != world and link >= 0 else {}
+	var position := sim.worlds[best_world].slots.find(best)
+	if not sim.upgrade_cost(best_world, position).is_empty():
+		return {"do": "upgrade", "world": best_world, "slot": position}
+	return _start_making(item)
+
+
+func _start_making(item: int) -> Dictionary:
+	var id := sim.db.items[item].id
+	if sim.db.items[item].tier == 0:
+		for world in sim.worlds:
+			if world.colonized and _bare_vein(world.index, item) >= 0:
+				return {"do": "build", "world": world.index, "building": "miner", "recipe": "", "item": item, "slot": _bare_vein(world.index, item)}
+		for world in sim.worlds:
+			if not world.colonized and world.def.slots.has(id):
+				return _for_world(world.index)
+		return {}
+	for recipe in sim.db.recipes:
+		if recipe.main_output() == item:
+			return _for_unlock("recipe", recipe.id)
+	return {}
+
+
+func _power(world: int) -> Dictionary:
+	if not sim.is_building_unlocked("solar"):
+		return _for_tech("solar")
+	var slots := sim.worlds[world].slots
+	for i in slots.size():
+		if slots[i].building in ["solar", "reactor"] and not sim.upgrade_cost(world, i).is_empty():
+			return {"do": "upgrade", "world": world, "slot": i}
+	return _build("solar", "", world)
+
+
+# --- where to build -----------------------------------------------------------
+
+func _build(building: String, recipe: String = "", world: int = -1) -> Dictionary:
+	var worlds := [sim.worlds[world]] if world >= 0 else sim.worlds
+	var place := {}
+	for candidate: WorldState in worlds:
+		if not candidate.colonized:
+			continue
+		if building == "miner":
+			for i in candidate.slots.size():
+				if candidate.slots[i].deposit >= 0 and candidate.slots[i].is_empty() and _free(candidate.index, i):
+					return {"do": "build", "world": candidate.index, "slot": i, "building": building, "recipe": "", "item": candidate.slots[i].deposit}
+			continue
+		for i in candidate.slots.size():
+			if candidate.slots[i].deposit >= 0 or not candidate.slots[i].is_empty() or not _free(candidate.index, i):
+				continue
+			var intention := {"do": "build", "world": candidate.index, "slot": i, "building": building, "recipe": recipe, "item": -1}
+			if would_connect(candidate, i, building, recipe):
+				return intention
+			if place.is_empty():
+				place = intention
+	if not place.is_empty():
+		return place
+	return _make_room(building, recipe, world)
+
+
+## Every slot is taken: retool or clear the machine whose product nobody wants.
+func _make_room(building: String, recipe: String, world: int) -> Dictionary:
+	var clear := {}
+	for candidate in sim.worlds:
+		if not candidate.colonized or (world >= 0 and candidate.index != world):
+			continue
+		for i in candidate.slots.size():
+			var slot := candidate.slots[i]
+			if slot.machine < 0 or slot.machine >= _limits.size() or slot.deposit >= 0 or slot.recipe == recipe and recipe != "":
+				continue
+			if _limits[slot.machine] == LIMIT_OUTPUT and _utilization[slot.machine] < 0.5:
+				if slot.building == building and recipe != "":
+					return {"do": "recipe", "world": candidate.index, "slot": i, "recipe": recipe}
+				if clear.is_empty():
+					clear = {"do": "clear", "world": candidate.index, "slot": i}
+	return clear
+
+
+## Would this machine share a pipe with a neighbour? `ignoring` is a slot that
+## is about to be vacated.
+func would_connect(world: WorldState, slot: int, building: String, recipe: String, ignoring: int = -1) -> bool:
+	var probe := SlotState.new()
+	probe.building = building
+	probe.recipe = recipe
+	for n: int in [world.left_of(slot), world.right_of(slot)]:
+		if n != ignoring and n != slot and not world.slots[n].is_empty() and sim.economy.pipe_item(probe, world.slots[n]) >= 0:
+			return true
+	return false
+
+
+# --- small questions ----------------------------------------------------------
+
+func tech_unlocking(kind: String, id: String) -> String:
+	for tech in sim.db.techs:
+		for effect: Dictionary in tech.effects:
+			if effect["op"] == "unlock" and effect["kind"] == kind and effect["id"] == id:
+				return tech.id
+	return ""
+
+
+func _count(building: String) -> int:
+	var total := 0
+	for world in sim.worlds:
+		if world.colonized:
+			total += world.count(building)
+	return total
+
+
+func _free(world: int, slot: int) -> bool:
+	return sim.queue.at_slot(world, slot) == null
+
+
+func _bare_vein(world: int, item: int) -> int:
+	var slots := sim.worlds[world].slots
+	for i in slots.size():
+		if slots[i].deposit == item and slots[i].is_empty() and _free(world, i):
+			return i
+	return -1
+
+
+func _made_everywhere(item: int) -> float:
+	return sim.economy.flow[item]
+
+
+func _connected(from: int, to: int) -> bool:
+	var seen := {from: true}
+	var frontier := [from]
+	while not frontier.is_empty():
+		var at: int = frontier.pop_back()
+		if at == to:
+			return true
+		for link in sim.fleet.links:
+			if link.a == at or link.b == at:
+				var next := link.other(at)
+				if not seen.has(next):
+					seen[next] = true
+					frontier.append(next)
+	return false
+
+
+func _busiest_link() -> int:
+	var best := -1
+	for i in sim.fleet.links.size():
+		if best < 0 or sim.fleet.links[i].backlog > sim.fleet.links[best].backlog:
+			best = i
+	return best

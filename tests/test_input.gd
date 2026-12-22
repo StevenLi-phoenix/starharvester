@@ -1,0 +1,257 @@
+extends GdUnitTestSuite
+## Every order through real mouse and key events, the way a player gives it.
+## Calling the menus directly would hide a click that never reaches them.
+
+const FOLDER := "user://test_input"
+const SCREEN := Vector2(1920, 1080)
+
+var main: Main
+var viewport: SubViewport
+var mouse := Vector2(960, 1000)
+
+
+func before_test() -> void:
+	Main.save_directory = FOLDER
+	viewport = auto_free(SubViewport.new())
+	viewport.size = Vector2i(SCREEN)
+	viewport.handle_input_locally = true
+	add_child(viewport)
+	main = Main.new()
+	viewport.add_child(main)
+
+
+func after_test() -> void:
+	main.session.saving_enabled = false
+	remove_child(viewport)
+	Main.save_directory = "user://saves"
+	for file in DirAccess.get_files_at(FOLDER):
+		DirAccess.remove_absolute(FOLDER + "/" + file)
+
+
+func _frames(count: int = 3) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+
+func _play(sim: Sim, focus: int = Sim.HOME) -> void:
+	main._enter(sim)
+	main.session.saving_enabled = false
+	if focus >= 0:
+		main.space.rig.focus_on(focus, true)
+	else:
+		main.space.show_system()
+		main.space.rig._zoom_now = main.space.rig.target_zoom()
+		main.space.rig._offset = Vector2.ZERO
+	await _frames()
+
+
+func _move(to: Vector2, held: bool = false) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = to
+	event.global_position = to
+	event.relative = to - mouse
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if held else 0
+	mouse = to
+	viewport.push_input(event, true)
+	await _frames(1)
+
+
+func _button(down: bool, which: MouseButton = MOUSE_BUTTON_LEFT) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = which
+	event.pressed = down
+	event.position = mouse
+	event.global_position = mouse
+	viewport.push_input(event, true)
+	await _frames(1)
+
+
+func _click(at: Vector2, which: MouseButton = MOUSE_BUTTON_LEFT) -> void:
+	await _move(at)
+	await _button(true, which)
+	await _button(false, which)
+	await _frames(2)
+
+
+func _drag(from: Vector2, to: Vector2) -> void:
+	await _move(from)
+	await _button(true)
+	for i in 6:
+		await _move(from.lerp(to, (i + 1) / 6.0), true)
+	await _button(false)
+	await _frames(2)
+
+
+func _key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = down
+		viewport.push_input(event, true)
+	await _frames(2)
+
+
+func _slot(world: int, slot: int) -> Vector2:
+	var view := main.space.worlds[world]
+	return main.space.rig.to_screen(view.position + Vector2.from_angle(view.slot_angle(slot)) * (view.def.radius + 10.0))
+
+
+func _world(world: int) -> Vector2:
+	return main.space.worlds[world].center_on_screen()
+
+
+func _middle(control: Control) -> Vector2:
+	return control.get_global_rect().get_center()
+
+
+## Waits for the menu to finish opening, then presses its nth button.
+func _choose(index: int) -> void:
+	await _frames(20)
+	await _click(_middle(main.dial._buttons[index]))
+
+
+func test_from_the_title_to_the_first_miner() -> void:
+	await _frames(5)
+	await _click(_middle(main.title._new))
+	assert_bool(main.on_title).is_false()
+	main.space.rig.focus_on(Sim.HOME, true)
+	await _frames()
+	var sim := main.session.sim
+	for i in 10:
+		await _click(_slot(0, 0))
+	assert_float(sim.economy.home_stock(sim.db.item("iron_ore").index)).is_greater_equal(10.0)
+	assert_bool(main.dial.is_open()).override_failure_message("digging must offer the miner").is_true()
+	await _choose(0)
+	await _frames(5)
+	assert_str(sim.slot_at(0, 0).building).is_equal("miner")
+
+
+func test_build_upgrade_retool_move_and_remove() -> void:
+	var sim := Play.rich()
+	await _play(sim)
+	var smelter := sim.buildable(0, 1).map(func(def: BuildingDef) -> String: return def.id).find("smelter")
+	await _click(_slot(0, 1))
+	await _choose(smelter)
+	assert_int(main.dial.page).is_equal(Dial.Page.RECIPE)
+	await _choose(0)
+	assert_str(sim.slot_at(0, 1).building).is_equal("smelter")
+	var recipe := sim.slot_at(0, 1).recipe
+
+	await _click(_slot(0, 1))
+	await _choose(0)
+	assert_int(sim.slot_at(0, 1).level).is_equal(2)
+	await _choose(1)
+	assert_int(main.dial.page).is_equal(Dial.Page.RECIPE)
+	await _choose(1)
+	assert_str(sim.slot_at(0, 1).recipe).is_not_equal(recipe)
+
+	await _drag(_slot(0, 1), _slot(0, 3))
+	assert_bool(sim.slot_at(0, 1).is_empty()).is_true()
+	assert_str(sim.slot_at(0, 3).building).is_equal("smelter")
+
+	await _click(_slot(0, 3))
+	await _choose(2)
+	assert_bool(sim.slot_at(0, 3).is_empty()).is_true()
+
+
+func test_a_blueprint_can_be_cancelled() -> void:
+	var sim := Sim.new()
+	await _play(sim)
+	await _click(_slot(0, 0))
+	await _choose(0)
+	assert_int(sim.queue.entries.size()).is_equal(1)
+	await _click(_slot(0, 0))
+	await _choose(0)
+	assert_int(sim.queue.entries.size()).is_equal(0)
+
+
+func test_research_and_doctrine() -> void:
+	var sim := Play.rich()
+	sim.build(0, 1, "lab")
+	sim.research.completed["electronics"] = 1
+	sim.refresh_unlocks()
+	await _play(sim)
+	await _click(_middle(main.hud._research))
+	assert_bool(main.chart.visible).is_true()
+	await _frames(5)
+	await _click(_middle(main.chart._nodes["solar"]))
+	assert_array(sim.research.queue).contains(["solar"])
+	await _click(_middle(main.chart._close_button))
+	assert_bool(main.chart.visible).is_false()
+	await _click(_middle(main.hud._doctrine))
+	assert_bool(main.picker.visible).is_true()
+	await _frames(40)
+	await _click(SCREEN * 0.5)
+	await _frames(40)
+	assert_int(sim.doctrines.size()).is_equal(1)
+
+
+func test_settle_connect_and_add_ships() -> void:
+	var sim := Play.rich()
+	Play.unlock_all(sim)
+	await _play(sim, -1)
+	await _click(_world(1))
+	assert_int(main.space.rig.focus).is_equal(1)
+	main.space.rig.focus_on(1, true)
+	await _frames(5)
+	await _click(_middle(main.hud.colony_card._button))
+	sim.advance(120.0)
+	assert_bool(sim.worlds[1].colonized).is_true()
+	await _click(_middle(main.hud._system))
+	assert_int(main.space.rig.focus).is_equal(-1)
+	main.space.rig._zoom_now = main.space.rig.target_zoom()
+	main.space.rig._offset = Vector2.ZERO
+	await _frames(3)
+	await _drag(_world(0), _world(1))
+	assert_int(sim.fleet.links.size()).is_equal(1)
+	await _click(main.space.rig.to_screen(main.space.lanes.knob(0)))
+	var lanes: LanePanel = main.guide.lanes
+	assert_int(lanes.link).is_equal(0)
+	await _frames(5)
+	var before := sim.fleet.ships_on(0) + sim.queue.pending_ships()
+	await _click(_middle(lanes._plus))
+	assert_int(sim.fleet.ships_on(0) + sim.queue.pending_ships()).is_equal(before + 1)
+	await _click(_middle(lanes._minus))
+	assert_int(sim.fleet.ships_on(0)).is_less_equal(before)
+
+
+func test_events_and_surge_answer_to_clicks() -> void:
+	var sim := Play.after(1500.0)
+	sim.events.comet = {}
+	sim.events._next_comet = sim.tick
+	sim.advance(3.0)
+	await _play(sim, -1)
+	assert_dict(sim.events.comet).is_not_empty()
+	await _click(main.space.rig.to_screen(main.space.sky.comet_position()))
+	assert_int(sim.events.comet.get("probe", -1)).is_greater(0)
+	sim.events._spawn_meteors()
+	main.space.rig.focus_on(sim.events.meteors["world"], true)
+	await _frames(3)
+	await _click(main.space.rig.to_screen(main.space.sky.meteor_position(0)))
+	assert_bool(sim.events.meteors["rocks"][0]["done"]).is_true()
+	sim.surge.charges = 1
+	main.hud._surge.visible = true
+	await _key(KEY_F)
+	assert_int(sim.worlds[main.space.rig.focus].surge_until).is_greater(sim.tick)
+
+
+func test_keys_wheel_and_settings() -> void:
+	var sim := Play.after(900.0)
+	await _play(sim)
+	await _key(KEY_SPACE)
+	assert_bool(main.session.paused).is_true()
+	await _click(_middle(main.hud._pause))
+	assert_bool(main.session.paused).is_false()
+	await _move(SCREEN * 0.5)
+	await _button(true, MOUSE_BUTTON_WHEEL_DOWN)
+	assert_int(main.space.rig.focus).is_equal(-1)
+	await _key(KEY_1)
+	assert_int(main.space.rig.focus).is_equal(0)
+	await _click(Vector2(400, 540), MOUSE_BUTTON_RIGHT)
+	assert_int(main.space.rig.focus).is_equal(-1)
+	await _key(KEY_R)
+	assert_bool(main.chart.visible).is_true()
+	await _key(KEY_ESCAPE)
+	assert_bool(main.chart.visible).is_false()
+	await _key(KEY_ESCAPE)
+	assert_bool(main.settings.visible).is_true()

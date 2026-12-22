@@ -1,0 +1,80 @@
+extends CaptureScenario
+## A player who only does what the pointing hand shows, with real mouse input.
+## Proves that every step of the opening can be found and carried out.
+##
+##   godot --headless --fixed-fps 60 res://tools/capture/capture.tscn -- --scenario=hand --minutes=40
+
+const LOST_AFTER := 90.0
+
+
+func play() -> void:
+	stage.failed = stage.options.has("until")
+	var minutes := float(stage.options.get("minutes", "30"))
+	var main := stage.main
+	await stage.wait(1.0)
+	while main.on_title:
+		await stage.click(main.title._new.get_global_rect().get_center())
+		await stage.wait(1.0)
+	await stage.wait(3.0)
+	var sim := main.session.sim
+	var clicks := 0
+	var since_hand := 0.0
+	var goal := -1
+	var goal_started := 0.0
+	var lost := 0
+	while sim.time() < minutes * 60.0 and sim.goals.active() != null:
+		if sim.goals.current != goal:
+			if goal >= 0:
+				print("%s  %-16s %5.0f s  %d clicks" % [_clock(sim.time()), sim.db.goals[goal].id, sim.time() - goal_started, clicks])
+			goal = sim.goals.current
+			goal_started = sim.time()
+			clicks = 0
+			if DisplayServer.get_name() != "headless":
+				await stage.shot("hand_%02d_%s" % [goal, sim.goals.active().id])
+		var guide := main.guide
+		if main.picker.visible:
+			await stage.click(stage.viewport.get_visible_rect().get_center(), 0.2)
+			clicks += 1
+			since_hand = 0.0
+		elif not guide._target.is_empty() and guide._alpha > 0.7:
+			since_hand = 0.0
+			clicks += 1
+			var at: Vector2 = guide._target["at"]
+			if guide._target.has("to"):
+				var to: Vector2 = guide._target["to"]
+				await stage.move_mouse(at, 0.2)
+				stage.press()
+				await stage.move_mouse(to, 0.5)
+				stage.release()
+				await stage.wait(0.5)
+			else:
+				await stage.click(at, 0.08 if guide._target.get("fast", false) else 0.25)
+				await stage.wait(0.1 if guide._target.get("fast", false) else 0.5)
+		else:
+			await stage.wait(0.5)
+			since_hand += 0.5
+			if fmod(since_hand, 10.0) == 0.0:
+				await stage.click(main.hud.goal_center(), 0.2)
+				clicks += 1
+		if sim.time() - goal_started > LOST_AFTER * (lost + 1):
+			lost += 1
+			print("%s  slow at %s (%.0f s): queue %d, focus %d, intention %s, stock %s" % [_clock(sim.time()), sim.goals.active().id, sim.time() - goal_started,
+				sim.queue.entries.size(), main.space.rig.focus, guide._intention, _stock(sim)])
+		elif sim.time() - goal_started < 1.0:
+			lost = 0
+		if String(stage.options.get("until", "")) == (sim.db.goals[sim.goals.current - 1].id if sim.goals.current > 0 else "-"):
+			stage.failed = false
+			break
+	print("reached goal %d of %d at %s" % [sim.goals.current, sim.db.goals.size(), _clock(sim.time())])
+
+
+func _stock(sim: Sim) -> String:
+	var text := ""
+	for item in sim.db.items:
+		if sim.economy.home_stock(item.index) >= 1.0:
+			text += "%s %d  " % [item.id, sim.economy.home_stock(item.index)]
+	return text
+
+
+func _clock(seconds: float) -> String:
+	return "%02d:%02d" % [int(seconds) / 60, int(seconds) % 60]

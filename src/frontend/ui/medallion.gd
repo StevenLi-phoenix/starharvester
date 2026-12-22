@@ -18,6 +18,9 @@ var mark_tint: Color = Art.GOLD_LIGHT
 ## -1 hides the arc.
 var progress: float = -1.0
 var progress_color: Color = Art.GOLD_LIGHT
+## Share of the price in stock; -1 when it has none. Like a blueprint on the
+## ground the picture fills from its foot; the button itself is always ready.
+var price: float = -1.0
 var badge: String = ""
 var badge_color: Color = Art.CORAL
 var enabled: bool = true
@@ -150,7 +153,7 @@ func _process(delta: float) -> void:
 	_shake = move_toward(_shake, 0.0, delta * 3.2)
 	_pop = move_toward(_pop, 0.0, delta * 4.0)
 	_shown_progress = lerpf(_shown_progress, clampf(progress, 0.0, 1.0), 1.0 - exp(-delta * 10.0))
-	var look := [icon, tint, face, rim, icon_scale, mark, mark_tint, progress < 0.0, progress_color, badge, badge_color, dimmed, calling, caption, caption_color, caption_icon, caption_alarm, numeral]
+	var look := [icon, tint, face, rim, icon_scale, mark, mark_tint, progress < 0.0, price, progress_color, badge, badge_color, dimmed, calling, caption, caption_color, caption_icon, caption_alarm, numeral]
 	if calling or look != _look or before != [_hover, _press, _shake, _shown_progress, _pop]:
 		_look = look
 		queue_redraw()
@@ -171,7 +174,7 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius - 1.0, Color(face.lerp(Color.WHITE, 0.10 * _hover), face.a), true, -1.0, true)
 	# Sheen on the upper half of the enamel.
 	draw_arc(Vector2.ZERO, radius - 7.0, PI * 1.12, PI * 1.62, 18, Color(1, 1, 1, 0.13 * alpha), 3.0, true)
-	draw_arc(Vector2.ZERO, radius - 2.0, 0.0, TAU, 64, Color(rim.lerp(Art.GOLD_LIGHT, _hover), alpha), 2.6, true)
+	draw_arc(Vector2.ZERO, radius - 2.0, 0.0, TAU, 64, Color(rim.lerp(Art.GOLD_LIGHT, 1.0 if price >= 1.0 else _hover), alpha), 5.0 if price >= 1.0 else 2.6, true)
 	if progress >= 0.0:
 		draw_arc(Vector2.ZERO, radius - 2.0, 0.0, TAU, 64, Color(Art.INK.lerp(rim, 0.38), 0.95 * alpha), 5.5, true)
 		if _shown_progress > 0.004:
@@ -181,7 +184,13 @@ func _draw() -> void:
 		var box := Vector2.ONE * radius * 2.0 * icon_scale
 		var source := icon.get_size()
 		var fit := box * (source / maxf(source.x, source.y))
-		draw_texture_rect(icon, Rect2(-fit * 0.5, fit), false, Color(tint, tint.a * alpha))
+		if price >= 0.0 and price < 1.0:
+			var empty := 1.0 - price
+			draw_texture_rect(icon, Rect2(-fit * 0.5, fit), false, Color(0.62, 0.84, 1.0, 0.80 * alpha))
+			draw_texture_rect_region(icon, Rect2(-fit.x * 0.5, fit.y * (empty - 0.5), fit.x, fit.y * price), Rect2(0.0, source.y * empty, source.x, source.y * price), Color(tint, tint.a * alpha))
+			draw_line(Vector2(-fit.x * 0.42, fit.y * (empty - 0.5)), Vector2(fit.x * 0.42, fit.y * (empty - 0.5)), Color(Art.GOLD_LIGHT, 0.9 * alpha), 2.0, true)
+		else:
+			draw_texture_rect(icon, Rect2(-fit * 0.5, fit), false, Color(tint, tint.a * alpha))
 	if mark != null:
 		var at := Vector2(radius, radius) * 0.62
 		var mark_size := radius * 0.62

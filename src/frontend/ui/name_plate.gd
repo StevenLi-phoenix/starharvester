@@ -31,7 +31,7 @@ func _draw() -> void:
 	UiTheme.shared()
 	var font := UiTheme.display
 	var width := font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
-	draw_style_box(UiTheme.panel(Color(Art.INK, 0.94 * _alpha), Color(Art.GOLD, 0.0), 30, 0), Rect2(center + Vector2(-205, -46), Vector2(410, 92)))
+	draw_style_box(UiTheme.panel(Color(Art.INK, 0.94 * _alpha), Color(Art.GOLD, 0.0), 30, 0), Rect2(center + Vector2(-235, -46), Vector2(470, 92)))
 	draw_string_outline(font, center + Vector2(-width * 0.5, 0), name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38, 10, Color(Art.INK, 0.8 * _alpha))
 	draw_string(font, center + Vector2(-width * 0.5, 0), name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color(Art.GOLD_LIGHT, _alpha))
 	if not world.colonized:
@@ -42,6 +42,11 @@ func _draw() -> void:
 	var over := _ratio > 1.0
 	var text := "%d / %d" % [roundi(demand), roundi(supply)]
 	var wide := UiTheme.numbers.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+	# Light nobody needs drives the machines harder.
+	var beam := sim.economy.beam_bonus(world.index)
+	var extra := "+%d%%" % roundi(beam * 100.0) if beam > 0.005 else ""
+	var extra_wide := UiTheme.numbers.get_string_size(extra, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 38.0 if extra != "" else 0.0
+	wide += extra_wide
 	# Plug, bar and number are centred as one.
 	var bar := Rect2(center + Vector2(40.0 - (260.0 + wide) * 0.5, 18), Vector2(206, 10))
 	var color := Art.CORAL if over else Art.GOLD_LIGHT if _ratio > 0.85 else Art.TEAL
@@ -50,3 +55,7 @@ func _draw() -> void:
 	var bolt := 26.0 * (1.0 + (0.18 * sin(Time.get_ticks_msec() * 0.012) if over else 0.0))
 	draw_texture_rect(Art.tex("ui/power"), Rect2(bar.position + Vector2(-34 - bolt * 0.5 + 8, 5 - bolt * 0.5), Vector2.ONE * bolt), false, Color(color, _alpha))
 	draw_string(UiTheme.numbers, bar.position + Vector2(220, 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(Art.MUTED if not over else Art.CORAL, _alpha))
+	if extra != "":
+		var at := bar.position + Vector2(220.0 + wide - extra_wide + 14.0, 12)
+		draw_texture_rect(Art.tex("ui/sphere"), Rect2(at + Vector2(0, -19), Vector2.ONE * 23.0), false, Color(Art.GOLD_LIGHT, _alpha))
+		draw_string(UiTheme.numbers, at + Vector2(27, 0), extra, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(Art.GOLD_LIGHT, _alpha))

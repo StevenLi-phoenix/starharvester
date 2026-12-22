@@ -25,7 +25,7 @@ reward = {"iron_ore": 15}
 script = ExtResource("2")
 id = "first_plate"
 condition = {"type": "recipe", "recipe": "plate", "count": 1}
-reward = {"copper_ore": 15}
+reward = {"iron_ore": 25}
 
 [sub_resource type="Resource" id="first_wire"]
 script = ExtResource("2")

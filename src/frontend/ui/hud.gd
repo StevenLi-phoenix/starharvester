@@ -33,6 +33,7 @@ var _plate: Control
 var _dusk: float = 0.0
 var _panel_left: float = INF
 var _panel_seen: int = -1
+var _panel_pace: float = 0.0
 
 
 func setup(p_session: GameSession, p_space: SpaceView) -> void:
@@ -98,7 +99,7 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	_align.caption_stays = true
 	_align.caption_size = 24
 	add_child(_align)
-	_dyson = Medallion.make(Art.tex("ui/sphere"), 80.0, func() -> void: space.show_system(); space.rig.system_zoom = 0.9)
+	_dyson = Medallion.make(Art.tex("ui/sphere"), 80.0, func() -> void: space.show_system(); space.rig.system_zoom = 0.48)
 	_dyson.tint = Art.GOLD_LIGHT
 	_dyson.caption_side = SIDE_LEFT
 	_dyson.caption_stays = true
@@ -263,13 +264,12 @@ func _update_sphere(sim: Sim, delta: float) -> void:
 	_dyson.progress = sim.dyson.parts_done() / sim.dyson.parts_needed() if sim.dyson.is_complete() else sim.dyson.progress()
 	_dyson.badge = "+%d" % sim.dyson.rings if sim.dyson.is_complete() else str(layers) if layers > 0 else ""
 	_dyson.badge_color = Art.GOLD
-	var left := sim.dyson.seconds_left()
-	if left > 3600.0:
-		_panel_left = INF
-	elif _panel_left == INF or layers != _panel_seen or absf(left - _panel_left) > left * 0.5:
-		_panel_left = left
-	else:
-		_panel_left = lerpf(_panel_left, left, 1.0 - exp(-delta * 0.7))
+	# Launchers fire in bursts, as their goods arrive: judge by the last while.
+	var pace := sim.economy.made[sim.economy.dyson_cell]
+	if session.is_running():
+		_panel_pace = pace if _panel_seen < 0 else lerpf(_panel_pace, pace, 1.0 - exp(-delta / 12.0))
+	var left := (sim.dyson.parts_needed() - sim.dyson.parts_done()) / maxf(_panel_pace, 0.0001)
+	_panel_left = left if left < 3600.0 else INF
 	_panel_seen = layers
 	_dyson.caption = Art.clock_text(_panel_left)
 	var short := _launchers_lack(sim)

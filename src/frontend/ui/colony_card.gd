@@ -37,6 +37,7 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 	var entry := session.sim.queue.for_colony(world)
 	if entry != null:
+		_button.price = -1.0
 		_button.progress = entry.progress()
 		_bill.refresh(entry)
 	elif waiting:
@@ -48,7 +49,8 @@ func _process(_delta: float) -> void:
 		var cost := session.sim.db.cost(session.sim.worlds[world].def.cost)
 		for item: int in cost:
 			covered += clampf(session.sim.economy.home_stock(item) / cost[item], 0.0, 1.0) / cost.size()
-		_button.progress = covered
+		_button.progress = -1.0
+		_button.price = covered
 		_button.calling = covered >= 1.0
 
 

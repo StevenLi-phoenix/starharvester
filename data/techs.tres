@@ -390,7 +390,7 @@ packs = ["red_pack", "green_pack", "blue_pack", "violet_pack", "gold_pack"]
 cycles = 100
 prerequisites = ["beaming"]
 effects = [{"op": "mul", "key": "dyson.power", "value": 1.15}]
-chart = Vector2(6, 14)
+chart = Vector2(6.5, 14)
 endless = true
 
 [resource]

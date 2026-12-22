@@ -246,6 +246,27 @@ func test_menu_places_never_change() -> void:
 		main.dial.close()
 
 
+## The smallest world offers the longest list.
+func test_menu_buttons_never_overlap() -> void:
+	for id: String in ["haven", "anvil", "prism"]:
+		var sim := Play.rich()
+		Play.unlock_all(sim)
+		var world := sim.db.world(id).index
+		sim.worlds[world].colonized = true
+		await _play(sim, world)
+		main.dial.world = world
+		main.dial.slot = 1
+		main.dial._building = "assembler"
+		main.dial._open = 0.0
+		main.dial._show(Dial.Page.RECIPE)
+		await _frames(30)
+		var buttons := main.dial._buttons
+		assert_int(buttons.size()).is_equal(11)
+		for i in buttons.size():
+			var next := buttons[(i + 1) % buttons.size()]
+			assert_float(_middle(buttons[i]).distance_to(_middle(next))).override_failure_message("%s: buttons %d and the next touch" % [id, i]).is_greater((buttons[i].size.x + next.size.x) * 0.5)
+
+
 func test_settle_connect_and_add_ships() -> void:
 	var sim := Play.rich()
 	Play.unlock_all(sim)

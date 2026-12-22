@@ -11,6 +11,7 @@ enum Page { NONE, BUILD, RECIPE, INSPECT }
 ## Radius of the home world's face; layouts are drawn for it and scaled.
 const FACE := 253.0
 const LAUNCH_ROOM := 96.0
+const SMALLEST := 60.0
 
 var session: GameSession
 var space: SpaceView
@@ -26,6 +27,8 @@ var _hint: Control
 var _costs: Array[CostRow] = []
 var _refreshers: Array[Callable] = []
 var _signature: String = ""
+## Outer edge of a fan of buttons too wide for a small face.
+var _reach: float = 0.0
 
 
 func setup(p_session: GameSession, p_space: SpaceView) -> void:
@@ -81,6 +84,7 @@ func _clear() -> void:
 	_costs.clear()
 	_refreshers.clear()
 	_hint = null
+	_reach = 0.0
 
 
 func _show(p_page: Page) -> void:
@@ -136,15 +140,16 @@ func _place(button: Medallion, angle: float, distance: float) -> void:
 ## Everything keeps its place on the ring for the whole game, so hands can learn
 ## it; what is not known yet leaves a gap.
 func _ring(buttons: Array[Medallion], places: Array[int], count: int) -> void:
-	var distance := face_radius() * 0.69
 	var step := TAU / count
+	var distance := maxf(face_radius() * 0.69, (SMALLEST + 8.0) * 0.5 / sin(step * 0.5))
 	# As large as the fan allows.
-	var diameter := clampf(2.0 * distance * sin(step * 0.5) - 12.0, 60.0, LAUNCH_ROOM * _fit())
-	for button in buttons:
-		button.custom_minimum_size = Vector2.ONE * diameter
-		button.size = Vector2.ONE * diameter
+	var diameter := clampf(2.0 * distance * sin(step * 0.5) - 12.0, SMALLEST, LAUNCH_ROOM * _fit())
+	_reach = distance + diameter * 0.5 + 14.0
 	for i in buttons.size():
 		_place(buttons[i], -PI * 0.5 + step * places[i], distance)
+		# Only a control inside the tree forgets the size it was made with.
+		buttons[i].custom_minimum_size = Vector2.ONE * diameter
+		buttons[i].size = Vector2.ONE * diameter
 
 
 func _build_page() -> void:
@@ -159,7 +164,7 @@ func _build_page() -> void:
 		button.hovered.connect(func(inside: bool) -> void:
 			_preview(def.id if inside else "")
 			_describe(tr("BUILDING_" + def.id) if inside else "", cost if inside else {}, []))
-		_refreshers.append(func() -> void: button.progress = _coverage(cost))
+		_refreshers.append(func() -> void: button.price = _coverage(cost))
 		buttons.append(button)
 	var ring: Array[String] = []
 	for def in sim.db.buildings:
@@ -284,7 +289,7 @@ func _inspect_page() -> void:
 				upgrade.caption_stays = true
 				break
 	else:
-		_refreshers.append(func() -> void: upgrade.progress = _coverage(cost))
+		_refreshers.append(func() -> void: upgrade.price = _coverage(cost))
 		upgrade.pressed.connect(func() -> void:
 			if sim.upgrade(world, slot) != null:
 				Sfx.play("upgrade")
@@ -461,6 +466,9 @@ func _describe_machine(state: SlotState) -> void:
 	var draw := sim.db.building(state.building).power_draw * state.level * sim.mods.mul("power.draw")
 	if draw > 0.0:
 		notes.append(["ui/power", str(roundi(draw))])
+	var beam := sim.economy.beam_bonus(world)
+	if beam > 0.005 and state.building != "solar":
+		notes.append(["ui/sphere", "+%d%%" % roundi(beam * 100.0)])
 	if not notes.is_empty():
 		column.add_child(_badge_row(notes, _font(24)))
 
@@ -515,8 +523,11 @@ func _draw() -> void:
 	if _open <= 0.0 or world < 0 or world >= space.worlds.size():
 		return
 	var center := space.worlds[world].center_on_screen()
-	var radius := space.worlds[world].def.radius * space.rig.current_zoom()
 	var eased := 1.0 - pow(1.0 - _open, 3.0)
+	var radius := space.worlds[world].def.radius * space.rig.current_zoom()
+	if _reach > radius:
+		radius = lerpf(radius, _reach, eased)
+		draw_circle(center, radius * 0.985, Color(Art.INK, 0.55 * eased), true, -1.0, true)
 	draw_circle(center, radius * (0.90 + 0.085 * eased), Color(Art.INK, 0.80 * eased), true, -1.0, true)
 	draw_arc(center, radius * 0.965, 0, TAU, 128, Color(Art.GOLD, 0.65 * eased), 2.0, true)
 	for i in 60:

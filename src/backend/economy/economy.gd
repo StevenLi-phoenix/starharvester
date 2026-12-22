@@ -29,6 +29,8 @@ var used: PackedFloat64Array = []
 var _static_rates: PackedFloat64Array = []
 var _draw: PackedFloat64Array = []
 var _capacity: PackedFloat64Array = []
+## Per world, what spare beamed power adds to every machine (0.4 = +40%).
+var _beam: PackedFloat64Array = []
 
 
 func _init(p_sim: Sim) -> void:
@@ -41,6 +43,7 @@ func _init(p_sim: Sim) -> void:
 	native = ClassDB.instantiate(&"BulkEconomySolver")
 	assert(native != null, "bulk_economy extension is missing: build gdextension/ first")
 	_capacity.resize(dyson_cell + 1)
+	_beam.resize(world_count)
 	made.resize(dyson_cell + 1)
 	used.resize(dyson_cell + 1)
 	flow.resize(item_count)
@@ -126,6 +129,7 @@ func rebuild() -> void:
 
 	for world in sim.worlds:
 		_update_boosts(world)
+		_beam[world.index] = _spare_beam(world)
 		var world_bonus := _world_bonus(world)
 		for slot in world.slots:
 			var old_machine := slot.machine
@@ -160,6 +164,27 @@ func rebuild() -> void:
 	native.set_availability(carried_flow)
 	refresh_rates()
 	refresh_power()
+
+
+## What the sphere sends beyond the needs of a world drives its machines harder.
+## Counts what they draw at full load, so that it only changes with the buildings.
+func _spare_beam(world: WorldState) -> float:
+	var sent := sim.dyson.power_per_world()
+	if sent <= 0.0 or not world.colonized:
+		return 0.0
+	var spare := world.def.base_power + sent
+	for slot in world.slots:
+		if slot.building == "solar":
+			spare += db.building("solar").power_supply * slot.level * world.def.solar * sim.mods.mul("solar") * slot.boost
+		elif slot.building == "reactor":
+			spare += db.building("reactor").power_supply * slot.level * float(world.def.traits.get("reactor", 1.0))
+		elif slot.building != "":
+			spare -= db.building(slot.building).power_draw * slot.level * sim.mods.mul("power.draw")
+	return db.balance.beam_rate * clampf(spare, 0.0, sent) / 100.0
+
+
+func beam_bonus(world: int) -> float:
+	return _beam[world]
 
 
 ## Applies temporary effects (surges, alignments, stuns) on top of static rates.
@@ -292,7 +317,7 @@ func _world_bonus(world: WorldState) -> Dictionary:
 		if slot.building != "":
 			kinds[slot.building] = kinds.get(slot.building, 0) + 1
 	return {
-		"all": 1.0 + sim.mods.add("all_trades") * kinds.size(),
+		"all": (1.0 + sim.mods.add("all_trades") * kinds.size()) * (1.0 + _beam[world.index]),
 		"kinds": kinds,
 	}
 

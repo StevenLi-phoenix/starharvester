@@ -72,6 +72,12 @@ func add(world: int, item: int, amount: float) -> float:
 	return native.add_stock(cell(world, item), amount)
 
 
+## Gives back what was paid, or hands over what was promised, even if the store
+## is full: it simply stays over the brim until used.
+func refund(item: int, amount: float) -> void:
+	native.refund_stock(cell(Sim.HOME, item), amount)
+
+
 func take(world: int, item: int, amount: float) -> float:
 	return native.take_stock(cell(world, item), amount)
 

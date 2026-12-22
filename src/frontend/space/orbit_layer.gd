@@ -47,6 +47,9 @@ func _draw() -> void:
 		done[world.def.orbit_radius] = known
 		var r := world.def.orbit_radius
 		if not known:
+			# Only guessed at: a thread of an orbit, no graduations.
+			for i in 90:
+				draw_arc(Vector2.ZERO, r, TAU * i / 90.0, TAU * (i + 0.45) / 90.0, 4, Color(Art.MUTED, 0.22 * fade), width, true)
 			continue
 		draw_arc(Vector2.ZERO, r, 0.0, TAU, 360, Color(Art.GOLD, 0.40 * fade), width, true)
 		for i in 72:
@@ -58,6 +61,12 @@ func _draw() -> void:
 func _draw_moons() -> void:
 	var width := _line_width()
 	var fade := 1.0 - 0.75 * rig.closeness()
+	for world in session.sim.worlds:
+		if world.def.parent == "" and not (world.colonized or session.sim.is_world_unlocked(world.def.id)):
+			var at := rig.display_position(world.index)
+			var r := world.def.radius * rig.world_scale()
+			_moons.draw_circle(at, r, Color(Art.INK_PANEL.lerp(Art.MUTED, 0.16), 0.9 * fade), true, -1.0, true)
+			_moons.draw_arc(at, r, (-at).angle() - 1.1, (-at).angle() + 1.1, 24, Color(Art.MUTED, 0.55 * fade), 2.0 / rig.current_zoom(), true)
 	for world in session.sim.worlds:
 		if world.def.parent == "" or not (world.colonized or session.sim.is_world_unlocked(world.def.id)):
 			continue

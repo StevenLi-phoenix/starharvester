@@ -99,7 +99,7 @@ func _row(buttons: Array[Medallion]) -> MarginContainer:
 	room.add_theme_constant_override("margin_bottom", 24)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 56)
+	row.add_theme_constant_override("separation", 84)
 	for button in buttons:
 		row.add_child(button)
 	room.add_child(row)

@@ -41,6 +41,8 @@ func _ready() -> void:
 	viewport.size_2d_override = Vector2i(roundi(1080.0 * viewport.size.x / viewport.size.y), 1080)
 	viewport.size_2d_override_stretch = true
 	viewport.msaa_2d = Viewport.MSAA_4X
+	# What the project settings give the main window.
+	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport.handle_input_locally = true
 	add_child(viewport)

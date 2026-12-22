@@ -302,10 +302,25 @@ func _inspect_page() -> void:
 		_seat(recipe, Vector2(-128, 106) * fit)
 	var remove := Medallion.make(Art.tex("ui/remove"), 70.0 * fit)
 	remove.tint = Art.CORAL
+	remove.caption = tr("REMOVE")
 	remove.pressed.connect(func() -> void:
+		# The first click only asks: a slip should not cost a grown machine.
+		if state.level > 1 and not remove.calling:
+			remove.calling = true
+			remove.caption = tr("REMOVE_SURE")
+			remove.caption_stays = true
+			remove.caption_color = Art.CORAL
+			Sfx.play("hover")
+			return
 		sim.demolish(world, slot)
 		Sfx.play("remove")
 		close())
+	remove.hovered.connect(func(inside: bool) -> void:
+		if not inside:
+			remove.calling = false
+			remove.caption = tr("REMOVE")
+			remove.caption_stays = false
+			remove.caption_color = Art.CREAM)
 	_seat(remove, Vector2(128, 106) * fit)
 
 

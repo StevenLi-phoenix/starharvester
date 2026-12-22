@@ -55,17 +55,8 @@ vec2 craters(vec3 n, float scale, float density) {
 	return result;
 }
 
-void fragment() {
-	vec2 p = (UV - 0.5) * 2.0 * extent;
-	float r = length(p);
-	float angle = atan(p.y, p.x);
-	float edge = 1.0;
-	if (kind == 4) {
-		edge += 0.035 * sin(angle * 5.0 + seed) + 0.025 * sin(angle * 9.0 + seed * 2.3);
-	}
-	float aa = fwidth(r) * 0.9;
-	float body = 1.0 - smoothstep(edge - aa, edge + aa, r);
-	vec2 q = p / edge;
+// The lit ground at a point of the disc, `q` in planet radii.
+vec3 ground(vec2 q, float time) {
 	float z = sqrt(max(0.0, 1.0 - dot(q, q)));
 	vec3 n = vec3(q, z);
 	vec3 s = n + seed;
@@ -80,7 +71,7 @@ void fragment() {
 		color = mix(color, high, smoothstep(0.51, 0.51 + soft, land));
 		color = mix(color, high * 0.78, smoothstep(0.60, 0.60 + soft, land));
 		color = mix(color, accent, smoothstep(0.80, 0.83, abs(n.y) + 0.12 * fbm(s * 5.0)));
-		float cloud = fbm(vec3(n.x * 1.6 + TIME * 0.012, n.y * 4.2, n.z * 1.6) + seed + 11.0);
+		float cloud = fbm(vec3(n.x * 1.6 + time * 0.012, n.y * 4.2, n.z * 1.6) + seed + 11.0);
 		color = mix(color, vec3(1.0), 0.88 * smoothstep(0.57, 0.60, cloud));
 	} else if (kind == 1) {
 		float tone = fbm(s * 2.6);
@@ -94,7 +85,7 @@ void fragment() {
 		color = mix(deep, mid, smoothstep(0.46, 0.46 + soft, crust));
 		float crack = abs(fbm(s * 3.0 + 5.0) - 0.5);
 		float river = 1.0 - smoothstep(0.012, 0.030, crack);
-		float hot = 0.75 + 0.25 * sin(TIME * 0.8 + crust * 20.0);
+		float hot = 0.75 + 0.25 * sin(time * 0.8 + crust * 20.0);
 		color = mix(color, accent, river);
 		glow = accent * river * hot * 1.3 + high * (1.0 - smoothstep(0.0, 0.010, crack)) * hot;
 	} else if (kind == 3) {
@@ -112,7 +103,7 @@ void fragment() {
 		color = mix(color, high, pit.y);
 		color = mix(color, accent, smoothstep(0.64, 0.66, fbm(s * 5.0 + 4.0)));
 	} else if (kind == 5) {
-		float wave = n.y + 0.035 * sin(n.x * 5.0 + TIME * 0.05 + seed) + 0.05 * (fbm(vec3(n.x * 2.0 + TIME * 0.02, n.y * 9.0, seed)) - 0.5);
+		float wave = n.y + 0.035 * sin(n.x * 5.0 + time * 0.05 + seed) + 0.05 * (fbm(vec3(n.x * 2.0 + time * 0.02, n.y * 9.0, seed)) - 0.5);
 		float band = fract(wave * 3.4 + 0.2);
 		color = mix(mid, high, smoothstep(0.30, 0.34, band) * (1.0 - smoothstep(0.62, 0.66, band)));
 		color = mix(color, deep, smoothstep(0.80, 0.84, band));
@@ -135,6 +126,34 @@ void fragment() {
 	vec3 night = color * vec3(0.20, 0.24, 0.46);
 	vec3 lit = color * mix(vec3(0.90, 0.92, 0.95), vec3(1.0, 0.96, 0.86), smoothstep(0.2, 0.9, lambert)) * (1.0 + 0.16 * flare);
 	color = mix(night, lit, day) + glow;
+	return color;
+}
+
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.0 * extent;
+	float r = length(p);
+	float angle = atan(p.y, p.x);
+	float edge = 1.0;
+	if (kind == 4) {
+		edge += 0.035 * sin(angle * 5.0 + seed) + 0.025 * sin(angle * 9.0 + seed * 2.3);
+	}
+	float aa = fwidth(r) * 0.9;
+	float body = 1.0 - smoothstep(edge - aa, edge + aa, r);
+	vec2 q = p / edge;
+	// Far away many details share one pixel: look several times and average.
+	float pixel = max(fwidth(p.x), fwidth(p.y));
+	int looks = pixel > 0.022 ? 4 : pixel > 0.009 ? 2 : 1;
+	if (r > edge + pixel) {
+		looks = 0; // only air out here
+	}
+	vec3 color = vec3(0.0);
+	for (int i = 0; i < looks; i++) {
+		for (int k = 0; k < looks; k++) {
+			vec2 at = q + ((vec2(float(i), float(k)) + 0.5) / float(looks) - 0.5) * pixel;
+			color += ground(at / max(1.0, length(at)), TIME);
+		}
+	}
+	color /= max(1.0, float(looks * looks));
 	// Air glowing just inside the rim on the day side.
 	float inner = pow(clamp(r / edge, 0.0, 1.0), 7.0);
 	float facing = smoothstep(-0.35, 0.7, dot(normalize(p + 1e-5), normalize(light)));

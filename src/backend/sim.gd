@@ -303,7 +303,7 @@ func demolish(world: int, slot: int) -> bool:
 	if pending != null:
 		queue.cancel(pending.id)
 	for item in state.invested:
-		economy.add(HOME, item, state.invested[item])
+		economy.refund(item, state.invested[item])
 	state.clear()
 	mark_dirty()
 	building_changed.emit(world, slot, "removed")

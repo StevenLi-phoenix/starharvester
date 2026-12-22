@@ -440,24 +440,32 @@
 		"en": "Music"
 	},
 	"SETTING_LANGUAGE": {
-		"zh": "中文",
+		"zh": "语言：中文",
 		"en": "English"
 	},
 	"SETTING_FULLSCREEN": {
-		"zh": "全屏",
+		"zh": "画面：全屏",
 		"en": "Full screen"
 	},
 	"SETTING_WINDOW": {
-		"zh": "窗口",
-		"en": "Window"
+		"zh": "画面：窗口",
+		"en": "Windowed"
 	},
 	"SETTING_MOTION": {
-		"zh": "动效",
-		"en": "Motion"
+		"zh": "动效：全部",
+		"en": "Motion: full"
 	},
 	"SETTING_CALM": {
-		"zh": "少动效",
-		"en": "Calm"
+		"zh": "动效：减少",
+		"en": "Motion: less"
+	},
+	"REMOVE": {
+		"zh": "拆除，全额退回",
+		"en": "Remove, full refund"
+	},
+	"REMOVE_SURE": {
+		"zh": "再点一次",
+		"en": "Click again"
 	},
 	"SETTING_HOME": {
 		"zh": "标题",

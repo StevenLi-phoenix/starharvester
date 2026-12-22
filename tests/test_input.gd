@@ -158,6 +158,8 @@ func test_build_upgrade_retool_move_and_remove() -> void:
 
 	await _click(_slot(0, 3))
 	await _choose(2)
+	assert_bool(sim.slot_at(0, 3).is_empty()).override_failure_message("a grown machine asks first").is_false()
+	await _choose(2)
 	assert_bool(sim.slot_at(0, 3).is_empty()).is_true()
 
 
@@ -355,3 +357,18 @@ func test_leaving_a_game_lets_go_of_it() -> void:
 	main.show_title()
 	await _frames()
 	assert_object(left.get_ref()).is_null()
+
+
+func test_lane_buttons_never_cover_each_other() -> void:
+	var sim := Play.after(2700.0)
+	await _play(sim, -1)
+	var lanes := main.space.lanes
+	assert_int(sim.fleet.links.size()).is_greater(4)
+	for moment in 40:
+		sim.advance(20.0)
+		lanes._spread()
+		lanes._slide = lanes._goal.duplicate()
+		for i in sim.fleet.links.size():
+			for other in i:
+				var gap := lanes.knob(i).distance_to(lanes.knob(other)) * main.space.rig.current_zoom()
+				assert_float(gap).override_failure_message("buttons %d and %d at %d s" % [i, other, int(sim.time())]).is_greater(LaneKnobs.RADIUS * 2.0)

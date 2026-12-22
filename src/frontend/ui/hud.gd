@@ -59,7 +59,8 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	_research = Medallion.make(null, 104.0, func() -> void: chart_requested.emit())
 	_research.icon_scale = 0.56
 	_research.key_hint = "R"
-	_research.caption_side = SIDE_LEFT
+	_research.caption_stays = true
+	_research.caption_size = 20
 	add_child(_research)
 	_packs = HBoxContainer.new()
 	_packs.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -78,27 +79,32 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	add_child(_doctrine)
 
 	_queue = HBoxContainer.new()
-	_queue.add_theme_constant_override("separation", 22)
+	_queue.add_theme_constant_override("separation", 38)
 	_queue.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_queue)
 
 	_surge = Medallion.make(Art.tex("ui/bolt"), 88.0, _on_surge)
 	_surge.tint = Art.SURGE
 	_surge.key_hint = "F"
+	_surge.caption_side = SIDE_TOP
 	_surge.progress_color = Art.SURGE
 	add_child(_surge)
 	_dyson = Medallion.make(Art.tex("ui/sphere"), 80.0, func() -> void: space.show_system(); space.rig.system_zoom = 0.9)
 	_dyson.tint = Art.GOLD_LIGHT
+	_dyson.caption_side = SIDE_LEFT
 	add_child(_dyson)
 
 	_pause = Medallion.make(Art.tex("ui/pause"), 60.0, toggle_pause)
-	_pause.key_hint = "␣"
+	_pause.key_hint = "Space"
+	_pause.caption_side = SIDE_TOP
 	add_child(_pause)
 	_system = Medallion.make(Art.tex("ui/emblem"), 60.0, func() -> void: space.show_system())
 	_system.icon_scale = 0.84
+	_system.caption_side = SIDE_TOP
 	add_child(_system)
 	var gear := Medallion.make(Art.tex("ui/gear"), 60.0, func() -> void: settings_requested.emit())
 	gear.name = "Gear"
+	gear.caption_side = SIDE_TOP
 	add_child(gear)
 	_gear = gear
 
@@ -260,10 +266,10 @@ func _layout(view: Vector2) -> void:
 			box.reset_size()
 	_worlds.position = Vector2(26, (view.y - _worlds.size.y) * 0.5)
 	_research.position = Vector2(view.x - 134, 26)
-	_packs.position = Vector2(minf(view.x - 82 - _packs.size.x * 0.5, view.x - _packs.size.x - 14), 138)
-	_goal.position = Vector2(view.x - 128, 192)
-	_doctrine.position = Vector2(view.x - 122, 334)
-	_queue.position = Vector2(34, view.y - 120)
+	_packs.position = Vector2(minf(view.x - 82 - _packs.size.x * 0.5, view.x - _packs.size.x - 14), 164)
+	_goal.position = Vector2(view.x - 128, 220)
+	_doctrine.position = Vector2(view.x - 122, 362)
+	_queue.position = Vector2(34, view.y - 128)
 	_surge.position = Vector2(view.x * 0.5 - 44 + (296 if space.rig.focus >= 0 else 0), view.y - 126)
 	_dyson.position = Vector2(view.x - 122, view.y - 212)
 	(get_node("Gear") as Control).position = Vector2(view.x - 92, view.y - 98)
@@ -332,7 +338,7 @@ func _update_research(sim: Sim) -> void:
 	for icon in _packs.get_children():
 		if icon.has_meta("item"):
 			var short: bool = missing.has(icon.get_meta("item"))
-			(icon as TextureRect).modulate = Color(1, 1, 1, 0.35 + 0.35 * sin(Time.get_ticks_msec() * 0.008)) if short else Color.WHITE
+			(icon as TextureRect).modulate = Color(1, 1, 1, 0.70 + 0.25 * sin(Time.get_ticks_msec() * 0.008)) if short else Color.WHITE
 
 
 ## Packs that labs are waiting for right now.
@@ -454,8 +460,7 @@ func _update_queue(sim: Sim) -> void:
 			button.icon_scale = 0.72
 			button.set_meta("entry", entry)
 			button.caption_stays = true
-			button.caption_size = 18
-			button.caption_color = Art.CORAL
+			button.caption_size = 22
 			if entry.kind == Blueprint.Kind.UPGRADE:
 				button.mark = Art.tex("ui/upgrade")
 			button.pressed.connect(func() -> void:
@@ -467,5 +472,6 @@ func _update_queue(sim: Sim) -> void:
 			var entry: Blueprint = button.get_meta("entry")
 			var lacking := Bill.scarcest(entry)
 			(button as Medallion).progress = entry.progress()
-			(button as Medallion).caption = Bill.state(entry, lacking) if lacking >= 0 else ""
+			(button as Medallion).caption_alarm = Art.short_number(entry.cost[lacking] - entry.missing(lacking)) if lacking >= 0 else ""
+			(button as Medallion).caption = " / " + Art.short_number(entry.cost[lacking]) if lacking >= 0 else ""
 			(button as Medallion).caption_icon = Art.item(lacking) if lacking >= 0 else null

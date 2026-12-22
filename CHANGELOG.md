@@ -9,7 +9,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - A launch and every blueprint show what they still lack; machines at the level cap name the technology that lifts it
 - Fourteen goals between the fourth world and the sphere, for ships, levels, fuel and panels
 
+- Orbits and dark shapes of worlds nobody has reached yet
+
 ### Changed
+- Small planets are drawn smoothly; the comet has a proper head and tails; removing a grown machine asks first
+- The running research shows its name, blueprint costs are larger, settings say what they are set to
 - The hand never runs dry: it works around a full research queue, the level cap, starving machines and empty lanes
 - Recipes and buildings keep their place in the ring; a full research queue refuses instead of dropping the last entry
 - Machines on the home world keep about a third of any material a blueprint waits for, so building no longer stalls the factory
@@ -27,10 +31,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - Goods left on a world that no longer makes or uses them are shipped to where they are wanted
 - Banners from the title screen's demo system no longer show up in a new game
 - The settings panel no longer grows to twice its height when opened again; Escape closes the lane card first
+- Removing a machine or cancelling a blueprint gives everything back even when the store is full
 - Loading a save continues exactly as the original would have, with blueprints half paid and ships under way
 - Doctrine cards are centred every time; long stock numbers are no longer cut off late in the game
 - Leaving a game frees its memory, and quitting leaves nothing behind
-- Lane buttons no longer cover each other; the pointing hand no longer leaves the screen
+- Lane buttons step aside where lanes run together, so none covers another; the pointing hand no longer leaves the screen
 
 ## [0.2.0-alpha.2] - 2026-12-21
 

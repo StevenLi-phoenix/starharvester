@@ -54,6 +54,8 @@ public:
 
 	double get_stock(int p_cell) const;
 	double add_stock(int p_cell, double p_amount);
+	// May exceed the capacity: what the player already owned is never lost.
+	void refund_stock(int p_cell, double p_amount);
 	double take_stock(int p_cell, double p_amount);
 
 	PackedFloat64Array get_stocks() const;

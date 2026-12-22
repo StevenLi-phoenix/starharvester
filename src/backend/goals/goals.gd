@@ -22,7 +22,7 @@ func process() -> void:
 		current += 1
 		var reward := sim.db.cost(goal.reward)
 		for item in reward:
-			sim.economy.add(Sim.HOME, item, reward[item])
+			sim.economy.refund(item, reward[item])
 		sim.goal_completed.emit(goal, reward)
 
 

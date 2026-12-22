@@ -30,6 +30,8 @@ var _bubble_size: float = 0.0
 var _lift: float = 0.0
 ## Another machine nearby already says what is missing.
 var echo: bool = false
+## Something else is missing in more places on this world.
+var quiet: bool = false
 var dragged: bool = false
 var hovered: bool = false
 
@@ -265,9 +267,9 @@ func _draw() -> void:
 			draw_circle(Vector2(0, -56.0 + bob), 3.4 * _bubble_size, Color(Art.INK, 0.9), true, -1.0, true)
 			draw_circle(Vector2(0, -56.0 + bob), 2.3 * _bubble_size, Color(Art.CORAL, 0.9), true, -1.0, true)
 			return
-		draw_set_transform(Vector2(0, -62.0 + bob), -global_rotation, Vector2.ONE * _bubble_size)
+		draw_set_transform(Vector2(0, -62.0 + bob), -global_rotation, Vector2.ONE * _bubble_size * (0.76 if quiet else 1.0))
 		draw_circle(Vector2.ZERO, 9.4, Color(Art.INK, 0.92), true, -1.0, true)
-		draw_arc(Vector2.ZERO, 9.4, 0, TAU, 32, Art.CORAL, 1.5, true)
+		draw_arc(Vector2.ZERO, 9.4, 0, TAU, 32, Color(Art.CORAL, 0.45) if quiet else Art.CORAL, 1.5, true)
 		var icon := Art.tex("ui/power") if _bubble_kind == "power" else Art.item(_bubble_item)
 		var tint := Art.GOLD_LIGHT if _bubble_kind == "power" else Color.WHITE
 		draw_texture_rect(icon, Rect2(-6.2, -6.2, 12.4, 12.4), false, tint)

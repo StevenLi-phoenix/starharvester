@@ -19,6 +19,12 @@ func show_banner(icon: Texture2D, text: String, tint: Color = Color.WHITE, loot:
 		_waiting.pop_front()
 
 
+func clear() -> void:
+	_waiting.clear()
+	_current = {}
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
 	if _current.is_empty():
 		if _waiting.is_empty():

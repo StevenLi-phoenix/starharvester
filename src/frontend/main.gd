@@ -201,6 +201,9 @@ func _enter(sim: Sim) -> void:
 	on_title = false
 	time_lapse.cancel()
 	finale.cancel()
+	# Whatever happened behind the title stays there.
+	toasts.clear()
+	flying.clear()
 	title.visible = false
 	_game_ui.visible = true
 	audio.silent_events = false

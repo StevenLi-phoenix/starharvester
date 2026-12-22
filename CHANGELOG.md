@@ -8,6 +8,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - Machines on the home world keep about a third of any material a blueprint waits for, so building no longer stalls the factory
 - Deep space, star sails and the launcher need fewer packs
 - The hand suggests faster labs, and moving a ship from an idle lane before buying one
+- Hot grid doctrine is stronger; music layers come and go
+
+### Fixed
+- Goods left on a world that no longer makes or uses them are shipped to where they are wanted
+- Banners from the title screen's demo system no longer show up in a new game
 
 ## [0.2.0-alpha.2] - 2026-12-21
 

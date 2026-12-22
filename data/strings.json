@@ -356,8 +356,8 @@
 		"en": "Hot grid"
 	},
 	"DOCTRINE_HINT_hot_grid": {
-		"zh": "日照 +60%，耗电 −20%",
-		"en": "Solar +60%, power draw −20%"
+		"zh": "日照 +80%，耗电 −35%",
+		"en": "Solar +80%, power draw −35%"
 	},
 	"DOCTRINE_syzygy_cult": {
 		"zh": "观星者",

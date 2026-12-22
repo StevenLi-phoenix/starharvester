@@ -16,6 +16,8 @@ const BUILD_WEIGHT := 0.35
 var sim: Sim
 var db: GameDB
 var links: Array[FleetLink] = []
+## Cells (world * items + item) whose stock nobody there makes or needs.
+var strays: Dictionary = {}
 var ships: Array[Ship] = []
 var _next_id: int = 1
 var _next_event: int = 0
@@ -158,7 +160,7 @@ func release(link: int) -> bool:
 # --- routing ------------------------------------------------------------------
 
 ## Recomputes which item may travel along which lane, in which direction.
-func rebuild() -> void:
+func rebuild(restoring: bool = false) -> void:
 	var item_count := db.items.size()
 	var world_count := db.worlds.size()
 	var cells := item_count * world_count
@@ -192,6 +194,11 @@ func rebuild() -> void:
 				inputs = sim.research.known_packs()
 			for item in inputs:
 				demand[world.index * item_count + item] += maxf(0.05, inputs[item] * sim.economy.static_rate(slot))
+
+	if not restoring:
+		_find_strays(demand, producers)
+	for cell: int in strays:
+		producers[cell % item_count].append(cell / item_count)
 
 	var next_hop := _next_hops()
 	var ship_load := capacity()
@@ -228,6 +235,18 @@ func rebuild() -> void:
 			var cell := w * item_count + item
 			_target[cell] = minf(_target[cell], cap)
 	sim.economy.native.set_freight(_target, own_need, urgency, shared)
+
+
+## Goods that lost their purpose where they lie are worth collecting for elsewhere.
+func _find_strays(demand: PackedFloat64Array, producers: Array[PackedInt32Array]) -> void:
+	strays.clear()
+	for world in sim.worlds:
+		if not world.colonized or world.index == Sim.HOME:
+			continue
+		for item in db.items.size():
+			var cell := world.index * db.items.size() + item
+			if demand[cell] <= 0.0 and not producers[item].has(world.index) and sim.economy.stock(world.index, item) >= 1.0:
+				strays[cell] = true
 
 
 func _mark_route(source: int, sink: int, item: int, next_hop: Array, ship_load: float, item_count: int) -> void:

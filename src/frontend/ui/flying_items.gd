@@ -19,6 +19,11 @@ func fly(item: int, from: Vector2, count: int = 1) -> void:
 			"life": randf_range(0.55, 0.75), "bend": randf_range(-160.0, 160.0)})
 
 
+func clear() -> void:
+	_flights.clear()
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
 	if _flights.is_empty():
 		return

@@ -1,37 +1,27 @@
 extends CaptureScenario
-## Title, then the first minute exactly as a new player would click through it.
+## Films the title and the first minute, clicked through with the real mouse.
 
 
 func play() -> void:
-	await stage.wait(2.5)
-	await stage.shot("title")
-	stage.main.settings.open(false)
-	await stage.wait(0.4)
-	await stage.shot("settings")
-	stage.main.settings.close()
-	stage.main.new_game()
-	await stage.wait(0.4)
-	await stage.shot("opening_0_system")
+	stage.film("opening")
 	await stage.wait(2.0)
+	await stage.shot("title")
+	await stage.click(stage.button_screen(stage.main.title._new), 0.6)
+	await stage.wait(3.5)
 	await stage.shot("opening_1_haven")
-	var sim := stage.main.session.sim
-	await stage.wait(2.5)
-	await stage.shot("opening_2_hint")
-	for i in 9:
-		await stage.click(stage.slot_screen(0, 0), 0.12)
-	await stage.shot("opening_3_tapping")
-	await stage.wait(0.6)
 	var dial := stage.main.dial
-	stage.main.dial.open(0, 0)
-	await stage.wait(0.5)
-	await stage.shot("opening_4_build_menu")
-	if dial._buttons.size() > 0:
-		await stage.move_mouse(stage.button_screen(dial._buttons[0]), 0.2)
-		await stage.wait(0.2)
-		await stage.shot("opening_5_build_hover")
-		await stage.click(stage.button_screen(dial._buttons[0]))
-	await stage.wait(1.0)
-	await stage.shot("opening_6_blueprint")
+	var sim := stage.main.session.sim
+	for i in 11:
+		await stage.click(stage.slot_screen(0, 0), 0.12)
+		if i == 5:
+			await stage.shot("opening_2_digging")
+	await stage.move_mouse(stage.button_screen(dial._buttons[0]), 0.4)
+	await stage.wait(0.3)
+	await stage.shot("opening_3_menu")
+	await stage.click(stage.button_screen(dial._buttons[0]))
+	await stage.wait(0.25)
+	await stage.shot("opening_4_landing")
 	await stage.wait(6.0)
-	await stage.shot("opening_7_running")
+	await stage.shot("opening_5_running")
+	stage.film("")
 	print("goal ", sim.goals.current, " stock ", sim.economy.home_stock(0))

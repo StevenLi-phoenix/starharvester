@@ -218,7 +218,7 @@ DOCTRINES = {
 
     "specialist": (1, "metallurgy", [add("specialist", 0.10)], "专精", "Specialist", "同星同类建筑互相 +10%", "Same-type neighbours on a world: +10% each"),
     "all_trades": (1, "metallurgy", [add("all_trades", 0.08)], "百工", "All trades", "同星每种建筑 +8%", "+8% per building type on a world"),
-    "hot_grid": (1, "metallurgy", [mul("solar", 1.6), mul("power.draw", 0.8)], "热网", "Hot grid", "日照 +60%，耗电 −20%", "Solar +60%, power draw −20%"),
+    "hot_grid": (1, "metallurgy", [mul("solar", 1.8), mul("power.draw", 0.65)], "热网", "Hot grid", "日照 +80%，耗电 −35%", "Solar +80%, power draw −35%"),
 
     "syzygy_cult": (2, "deep_space", [add("syzygy.width", 8.0), add("syzygy.power", 1.0)], "观星者", "Stargazers", "连珠更宽、更强", "Alignments last longer and hit harder"),
     "stormcallers": (2, "deep_space", [add("surge.max", 2), mul("surge.recharge", 2.0)], "唤雷者", "Stormcallers", "脉冲 +2 格，充能 ×2", "+2 surge charges, recharge ×2"),

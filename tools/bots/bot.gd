@@ -14,6 +14,8 @@ var actions: int = 0
 var last_action: float = 0.0
 var _next_think: float = 0.0
 var _advisor: Advisor
+var _missing: float = INF
+var _moving_at: float = 0.0
 var _science: float = 0.2
 ## Slot key -> time of its last conversion, so layouts get a chance to settle.
 var _converted: Dictionary = {}
@@ -48,7 +50,9 @@ func think() -> void:
 	_catch_events()
 	_pick_doctrine()
 	var acted := false
-	if style == "novice" and rng.randf() < 0.5:
+	if _is_stuck():
+		acted = _follow_goal(true) or _give_up_a_blueprint()
+	elif style == "novice" and rng.randf() < 0.5:
 		acted = _act_randomly()
 	elif style != "novice" and rng.randf() < 0.5 and _follow_goal():
 		acted = true
@@ -59,9 +63,26 @@ func think() -> void:
 		last_action = sim.time()
 
 
+## All blueprints wait, and for a good while nothing has come in for them.
+func _is_stuck() -> bool:
+	var missing := 0.0
+	for entry in sim.queue.entries:
+		for item: int in entry.cost:
+			missing += entry.missing(item)
+	if not sim.queue.is_full() or missing < _missing - 1.0:
+		_missing = missing if sim.queue.is_full() else INF
+		_moving_at = sim.time()
+	return sim.time() - _moving_at > 90.0
+
+
+func _give_up_a_blueprint() -> bool:
+	_moving_at = sim.time()
+	return sim.cancel_blueprint(sim.queue.entries[0].id)
+
+
 ## People look at the goal in the corner and do what it asks for.
-func _follow_goal() -> bool:
-	if sim.goals.active() == null or not sim.queue.entries.is_empty():
+func _follow_goal(even_while_building: bool = false) -> bool:
+	if sim.goals.active() == null or not (even_while_building or sim.queue.entries.is_empty()):
 		return false
 	var advice := _advisor.advise()
 	match advice.get("do", ""):
@@ -376,7 +397,8 @@ func _make_room(item: int, capacity: PackedFloat64Array, need: PackedFloat64Arra
 	for entry in sim.queue.entries:
 		if entry.recipe == recipe.id:
 			return false
-	var victim := _least_useful(capacity, need, capacity[item] / maxf(need[item], 0.001) * 1.6 + 0.08)
+	# Something nobody makes at all is worth any other machine.
+	var victim := _least_useful(capacity, need, capacity[item] / maxf(need[item], 0.001) * 1.6 + 0.08 if capacity[item] > 0.0 else -1.0)
 	if victim.is_empty():
 		return false
 	if sim.slot_at(victim["world"], victim["slot"]).building == recipe.building:

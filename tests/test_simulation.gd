@@ -68,6 +68,22 @@ func test_stock_stays_within_the_store() -> void:
 	sim.dispose()
 
 
+## A store nobody uses any more empties by itself instead of rotting there.
+func test_abandoned_goods_find_their_way_home() -> void:
+	var sim := Play.rich(0.0)
+	Play.unlock_all(sim)
+	var pebble := sim.db.world("pebble").index
+	var wire := sim.db.item("wire").index
+	sim.worlds[pebble].colonized = true
+	sim.fleet.add_ship(Sim.HOME)
+	sim.economy.add(pebble, wire, 100.0)
+	sim.mark_dirty()
+	sim.connect_worlds(Sim.HOME, pebble)
+	sim.advance(400.0)
+	assert_float(sim.economy.home_stock(wire)).is_greater(90.0)
+	sim.dispose()
+
+
 func test_offline_limit_runs_fast() -> void:
 	var sim := Play.after(5400.0)
 	var started := Time.get_ticks_msec()

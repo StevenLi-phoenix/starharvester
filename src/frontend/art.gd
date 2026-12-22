@@ -144,8 +144,15 @@ static func short_number(value: float) -> String:
 	return str(int(value))
 
 
+## 2, 1.5, 0.35
+static func factor(value: float) -> String:
+	return str(roundi(value)) if is_equal_approx(value, roundf(value)) else String.num(value, 2)
+
+
 static func rate_text(per_second: float) -> String:
 	var per_minute := per_second * 60.0
+	if per_minute < 0.05:
+		return "0"
 	return ("%.1f" % per_minute if per_minute < 10.0 else short_number(per_minute))
 
 

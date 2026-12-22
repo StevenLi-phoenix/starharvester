@@ -29,8 +29,12 @@ var key_hint: String = ""
 var caption: String = ""
 var caption_stays: bool = false
 var caption_side: Side = SIDE_BOTTOM
+## Keep the whole name on the screen; off for buttons that scroll.
+var caption_clamped: bool = true
 var caption_size: int = 19
 var caption_color: Color = Art.CREAM
+## Drawn in front of the caption.
+var caption_icon: Texture2D
 
 ## A live miniature of a world instead of an icon; -1 for none.
 var world_face: int = -1:
@@ -144,7 +148,7 @@ func _process(delta: float) -> void:
 	_shake = move_toward(_shake, 0.0, delta * 3.2)
 	_pop = move_toward(_pop, 0.0, delta * 4.0)
 	_shown_progress = lerpf(_shown_progress, clampf(progress, 0.0, 1.0), 1.0 - exp(-delta * 10.0))
-	var look := [icon, tint, face, rim, icon_scale, mark, mark_tint, progress < 0.0, progress_color, badge, badge_color, dimmed, calling, caption, caption_color, numeral]
+	var look := [icon, tint, face, rim, icon_scale, mark, mark_tint, progress < 0.0, progress_color, badge, badge_color, dimmed, calling, caption, caption_color, caption_icon, numeral]
 	if calling or look != _look or before != [_hover, _press, _shake, _shown_progress, _pop]:
 		_look = look
 		queue_redraw()
@@ -201,17 +205,21 @@ func _draw_caption(radius: float) -> void:
 	var words := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size).x
 	var key := font.get_string_size(key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	var gap := 9.0 if caption != "" and key_hint != "" else 0.0
-	var at := Vector2(-(words + gap + key) * 0.5, radius + caption_size + 3.0)
-	var total := words + gap + key
+	var picture := caption_size * 1.35 if caption_icon != null else 0.0
+	var total := picture + words + gap + key
+	var at := Vector2(-total * 0.5, radius + caption_size + 3.0)
 	match caption_side:
 		SIDE_RIGHT:
 			at = Vector2(radius + 14.0, caption_size * 0.36)
 		SIDE_LEFT:
 			at = Vector2(-radius - 14.0 - total, caption_size * 0.36)
-		_:
+		SIDE_BOTTOM when caption_clamped:
 			# Buttons near the edge keep their names on the screen.
 			var middle := global_position.x + size.x * 0.5
 			at.x = clampf(at.x, 10.0 - middle, maxf(10.0 - middle, get_viewport_rect().size.x - 10.0 - middle - total))
+	if caption_icon != null:
+		draw_texture_rect(caption_icon, Rect2(at + Vector2(-2.0, -caption_size * 0.98), Vector2.ONE * caption_size * 1.25), false, Color(1, 1, 1, strength))
+		at.x += picture
 	if caption != "":
 		draw_string_outline(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size, 7, Color(Art.INK, 0.85 * strength))
 		draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size, Color(caption_color, strength))

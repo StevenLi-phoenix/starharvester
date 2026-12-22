@@ -4,7 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+- Worlds away from home list what lies there and how it changes; the strip on top says it counts the home world
+- A launch and every blueprint show what they still lack; machines at the level cap name the technology that lifts it
+- Fourteen goals between the fourth world and the sphere, for ships, levels, fuel and panels
+
 ### Changed
+- The hand never runs dry: it works around a full research queue, the level cap, starving machines and empty lanes
+- Recipes and buildings keep their place in the ring; a full research queue refuses instead of dropping the last entry
 - Machines on the home world keep about a third of any material a blueprint waits for, so building no longer stalls the factory
 - Deep space, star sails and the launcher need fewer packs
 - The hand suggests faster labs, and moving a ship from an idle lane before buying one
@@ -20,6 +27,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - Goods left on a world that no longer makes or uses them are shipped to where they are wanted
 - Banners from the title screen's demo system no longer show up in a new game
 - The settings panel no longer grows to twice its height when opened again; Escape closes the lane card first
+- Loading a save continues exactly as the original would have, with blueprints half paid and ships under way
+- Doctrine cards are centred every time; long stock numbers are no longer cut off late in the game
 - Lane buttons no longer cover each other; the pointing hand no longer leaves the screen
 
 ## [0.2.0-alpha.2] - 2026-12-21

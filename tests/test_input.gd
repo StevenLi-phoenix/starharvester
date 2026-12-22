@@ -66,6 +66,13 @@ func _button(down: bool, which: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	await _frames(1)
 
 
+## One notch: a press and a release, as every mouse sends it.
+func _wheel(which: MouseButton) -> void:
+	await _button(true, which)
+	await _button(false, which)
+	await _frames(20)
+
+
 func _click(at: Vector2, which: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	await _move(at)
 	await _button(true, which)
@@ -186,6 +193,55 @@ func test_research_and_doctrine() -> void:
 	assert_int(sim.doctrines.size()).is_equal(1)
 
 
+func test_the_chart_still_answers_after_the_wheel() -> void:
+	var sim := Sim.new()
+	await _play(sim)
+	main.chart.open()
+	await _frames(5)
+	await _move(Vector2(960, 700))
+	await _wheel(MOUSE_BUTTON_WHEEL_DOWN)
+	await _wheel(MOUSE_BUTTON_WHEEL_UP)
+	await _click(_middle(main.chart._nodes["solar"]))
+	assert_array(sim.research.queue).contains_exactly(["solar"])
+	# A full queue refuses instead of dropping something silently.
+	for id: String in ["drill1", "rocketry", "refit1", "surge"]:
+		assert_bool(sim.research.enqueue(id)).is_true()
+	var before := sim.research.queue.duplicate()
+	await _click(_middle(main.chart._nodes["electronics"]))
+	assert_array(sim.research.queue).contains_exactly(before)
+
+
+func test_doctrine_cards_are_centred_every_time() -> void:
+	var sim := Sim.new()
+	await _play(sim)
+	for unlocked: String in ["electronics", "metallurgy", "deep_space"]:
+		sim.research.completed[unlocked] = 1
+		main.picker.open()
+		await _frames(30)
+		assert_float(main.picker._row.get_global_rect().get_center().x).is_equal_approx(SCREEN.x * 0.5, 1.0)
+		await _click(_middle(main.picker._row.get_child(1) as Control))
+		assert_bool(main.picker.visible).is_false()
+	assert_int(sim.doctrines.size()).is_equal(3)
+
+
+func test_menu_places_never_change() -> void:
+	var sim := Sim.new()
+	await _play(sim)
+	var places := {}
+	var spot := sim.worlds[Sim.HOME].free_slot()
+	for step in ["", "solar", "depot", "amplifier", "launcher"]:
+		if step != "":
+			sim.unlocked["building"][step] = true
+		main.dial.open(Sim.HOME, spot)
+		await _frames(3)
+		var options := sim.buildable(Sim.HOME, spot)
+		for i in options.size():
+			var angle: float = main.dial._buttons[i].get_meta("angle")
+			assert_float(places.get(options[i].id, angle)).is_equal(angle)
+			places[options[i].id] = angle
+		main.dial.close()
+
+
 func test_settle_connect_and_add_ships() -> void:
 	var sim := Play.rich()
 	Play.unlock_all(sim)
@@ -243,7 +299,7 @@ func test_keys_wheel_and_settings() -> void:
 	await _click(_middle(main.hud._pause))
 	assert_bool(main.session.paused).is_false()
 	await _move(SCREEN * 0.5)
-	await _button(true, MOUSE_BUTTON_WHEEL_DOWN)
+	await _wheel(MOUSE_BUTTON_WHEEL_DOWN)
 	assert_int(main.space.rig.focus).is_equal(-1)
 	await _key(KEY_1)
 	assert_int(main.space.rig.focus).is_equal(0)

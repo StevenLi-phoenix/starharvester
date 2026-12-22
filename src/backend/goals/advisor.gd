@@ -15,6 +15,9 @@ const LIMIT_OUTPUT := 2
 const LIMIT_POWER := 3
 ## Seconds of research nobody needs to shorten.
 const WORTH_WAITING := 40.0
+const RUNNING_WELL := 0.85
+## After this many technologies idle labs are a waste; before, goals name each one.
+const SCHOOL := 4
 
 var sim: Sim
 var _limits: PackedInt32Array = []
@@ -34,10 +37,16 @@ func advise() -> Dictionary:
 	_limit_cells = sim.economy.native.get_limit_cells()
 	_utilization = sim.economy.native.get_utilization()
 	if not sim.queue.entries.is_empty():
-		return _for_blueprints()
+		var found := _for_blueprints()
+		if not found.is_empty() or _is_trickling() or sim.queue.is_full():
+			return found
 	var goal := sim.goals.active()
 	if goal == null:
 		return {}
+	if sim.research.queue.is_empty() and sim.research.completed.size() > SCHOOL and _count("lab") > 0:
+		var next := _next_tech()
+		if next != "":
+			return {"do": "research", "tech": next}
 	var condition := goal.condition
 	match condition["type"]:
 		"tech":
@@ -55,7 +64,7 @@ func advise() -> Dictionary:
 		"lanes":
 			return _for_lane()
 		"ships":
-			return {"do": "ship", "link": 0} if not sim.fleet.links.is_empty() else _for_lane()
+			return {"do": "ship", "link": _busiest_lane()} if not sim.fleet.links.is_empty() else _for_lane()
 		"doctrine":
 			return {"do": "doctrine"} if not sim.open_doctrine_tiers().is_empty() else {}
 		"pipes":
@@ -87,13 +96,36 @@ func _for_blueprints() -> Dictionary:
 	return {}
 
 
+## The cheapest thing the labs could be busy with.
+func _next_tech() -> String:
+	var best := ""
+	var least := INF
+	for tech in sim.db.techs:
+		if sim.research.is_available(tech.id):
+			var price := sim.research.total_cycles(tech.id) * tech.packs.size()
+			if price < least:
+				least = price
+				best = tech.id
+	return best
+
+
+## Everything the blueprints still lack arrives by itself soon enough.
+func _is_trickling() -> bool:
+	for entry in sim.queue.entries:
+		for item: int in entry.cost:
+			if entry.missing(item) > 60.0 * _made_everywhere(item):
+				return false
+	return true
+
+
 func _for_tech(id: String) -> Dictionary:
 	var research := sim.research
 	if research.is_done(id):
 		return {}
 	if _count("lab") == 0:
 		return _build("lab")
-	if not research.queue.has(id):
+	# With no room left in the queue, what helps is finishing what is in it.
+	if not research.queue.has(id) and research.queue.size() < sim.db.balance.research_queue:
 		var wanted := id
 		while not research.can_queue(wanted):
 			var before := wanted
@@ -191,6 +223,10 @@ func _for_level(level: int) -> Dictionary:
 			for i in world.slots.size():
 				if not world.slots[i].is_empty() and world.slots[i].level < level and not sim.upgrade_cost(world.index, i).is_empty():
 					return {"do": "upgrade", "world": world.index, "slot": i}
+	if level > sim.level_cap():
+		for tech in sim.db.techs:
+			if not sim.research.is_done(tech.id) and tech.effects.any(func(effect: Dictionary) -> bool: return effect.get("key", "") == "level_cap"):
+				return _for_tech(tech.id)
 	return {}
 
 
@@ -210,7 +246,7 @@ func _for_sphere() -> Dictionary:
 
 ## What keeps this machine from running, or {} when it runs well enough.
 func _unblock(world: int, slot: SlotState) -> Dictionary:
-	if slot.machine < 0 or slot.machine >= _limits.size() or _utilization[slot.machine] > 0.85:
+	if slot.machine < 0 or slot.machine >= _limits.size() or _utilization[slot.machine] > RUNNING_WELL:
 		return {}
 	match _limits[slot.machine]:
 		LIMIT_INPUT:
@@ -247,6 +283,9 @@ func _need(item: int, world: int, new_machine: bool = false) -> Dictionary:
 			var deeper := _unblock(best_world, best)
 			if not deeper.is_empty():
 				return deeper
+			# Another one next to it would starve as well.
+			if _utilization[best.machine] <= RUNNING_WELL:
+				return _where_plenty(item)
 		LIMIT_OUTPUT:
 			# Plenty there, too little here: the way between them is too thin.
 			return _more_ships() if best_world != world else {}
@@ -262,6 +301,8 @@ func _more_ships() -> Dictionary:
 	var laziest := -1
 	var fleet := sim.fleet
 	for i in fleet.links.size():
+		if fleet.ships_on(i) == 0 and fleet.has_freight(i):
+			return {"do": "ship", "link": i}
 		if busiest < 0 or fleet.links[i].backlog > fleet.links[busiest].backlog:
 			busiest = i
 		if fleet.ships_on(i) >= 3 and fleet.links[i].fill < 0.3 and (laziest < 0 or fleet.links[i].fill < fleet.links[laziest].fill):
@@ -271,6 +312,16 @@ func _more_ships() -> Dictionary:
 	if laziest >= 0 and laziest != busiest and fleet.idle_ships() == 0:
 		return {"do": "recall", "link": laziest}
 	return {"do": "ship", "link": busiest}
+
+
+func _busiest_lane() -> int:
+	var busiest := 0
+	for i in sim.fleet.links.size():
+		if sim.fleet.ships_on(i) == 0 and sim.fleet.has_freight(i):
+			return i
+		if sim.fleet.links[i].backlog > sim.fleet.links[busiest].backlog:
+			busiest = i
+	return busiest
 
 
 func _start_making(item: int) -> Dictionary:
@@ -286,6 +337,22 @@ func _start_making(item: int) -> Dictionary:
 	for recipe in sim.db.recipes:
 		if recipe.main_output() == item:
 			return _for_unlock("recipe", recipe.id)
+	return {}
+
+
+## Make `item` on a world that has all it takes lying around.
+func _where_plenty(item: int) -> Dictionary:
+	for recipe in sim.db.recipes:
+		if recipe.main_output() != item or recipe.input_items.is_empty() or not sim.is_recipe_unlocked(recipe.id):
+			continue
+		for world in sim.worlds:
+			if not world.colonized:
+				continue
+			var enough := sim.economy.capacity(world.index) * 0.4
+			if recipe.input_items.keys().all(func(input: int) -> bool: return sim.economy.stock(world.index, input) >= enough):
+				var found := _build(recipe.building, recipe.id, world.index)
+				if not found.is_empty():
+					return found
 	return {}
 
 
@@ -335,12 +402,22 @@ func _make_room(building: String, recipe: String, world: int) -> Dictionary:
 			var slot := candidate.slots[i]
 			if slot.machine < 0 or slot.machine >= _limits.size() or slot.deposit >= 0 or slot.recipe == recipe and recipe != "":
 				continue
-			if _limits[slot.machine] == LIMIT_OUTPUT and _utilization[slot.machine] < 0.5:
+			if _limits[slot.machine] == LIMIT_OUTPUT and _utilization[slot.machine] < 0.5 and not _is_last_of_its_kind(slot):
 				if slot.building == building and recipe != "":
 					return {"do": "recipe", "world": candidate.index, "slot": i, "recipe": recipe}
 				if clear.is_empty():
 					clear = {"do": "clear", "world": candidate.index, "slot": i}
 	return clear
+
+
+## Idle for now, but nothing else makes what it makes.
+func _is_last_of_its_kind(slot: SlotState) -> bool:
+	var product := sim.economy.product_of(slot)
+	for world in sim.worlds:
+		for other in world.slots:
+			if other != slot and product >= 0 and sim.economy.product_of(other) == product:
+				return false
+	return product >= 0
 
 
 ## Would this machine share a pipe with a neighbour? `ignoring` is a slot that

@@ -160,6 +160,8 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 			slot.recipe = entry["recipe"] if db.recipe(entry["recipe"]) != null else ""
 			slot.invested = _by_index(db, entry["invested"])
 			slot.stunned_until = int(entry["stunned"])
+	# Routes are laid out in this order, and the last digits depend on it.
+	sim.fleet.strays.sort()
 	for id: String in research["queue"]:
 		if sim.research.can_queue(id):
 			sim.research.queue.append(id)
@@ -195,6 +197,10 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 		sim.stats[key] = int(data["stats"][key])
 
 	var flows := _decode_flows(sim, data["flows"])
+	_restore_loose(sim, flows.get("loose", PackedFloat64Array()))
+	for ship in sim.fleet.ships:
+		for item: int in ship.cargo:
+			sim.economy.native.add_transit(sim.economy.cell(ship.to, item), ship.cargo[item])
 	sim.economy.set_stocks(flows["stock"] if _agrees(flows.get("stock", []), stock) else stock)
 	_restore_rates(sim, flows)
 	sim.rebuild(true)
@@ -215,6 +221,7 @@ static func _encode_flows(sim: Sim) -> Dictionary:
 		"used": sim.economy.used,
 		"utilization": native.get_utilization(),
 		"availability": native.get_availability(),
+		"loose": _loose(sim),
 	}
 	if sim.tick % Sim.SETTLE != 0:
 		arrays["interval_produced"] = native.get_interval_produced()
@@ -224,6 +231,36 @@ static func _encode_flows(sim: Sim) -> Dictionary:
 		if not arrays[key].is_empty():
 			flows[key] = Marshalls.raw_to_base64((arrays[key] as PackedFloat64Array).to_byte_array())
 	return flows
+
+
+## Goods that are in no stockpile: in the holds, then paid into blueprints.
+static func _loose(sim: Sim) -> PackedFloat64Array:
+	var amounts := PackedFloat64Array()
+	for pile in _piles(sim):
+		for item in sim.db.items.size():
+			if pile.has(item):
+				amounts.append(pile[item])
+	return amounts
+
+
+static func _restore_loose(sim: Sim, exact: PackedFloat64Array) -> void:
+	if not _agrees(exact, _loose(sim)):
+		return
+	var at := 0
+	for pile in _piles(sim):
+		for item in sim.db.items.size():
+			if pile.has(item):
+				pile[item] = exact[at]
+				at += 1
+
+
+static func _piles(sim: Sim) -> Array[Dictionary]:
+	var piles: Array[Dictionary] = []
+	for ship in sim.fleet.ships:
+		piles.append(ship.cargo)
+	for entry in sim.queue.entries:
+		piles.append(entry.paid)
+	return piles
 
 
 ## Which cell means which item on which world; mods may change it.
@@ -297,8 +334,6 @@ static func _decode_ship(sim: Sim, entry: Dictionary) -> void:
 	ship.boosted = entry["boosted"]
 	ship.docked_tick = int(entry["docked"])
 	sim.fleet.ships.append(ship)
-	for item in ship.cargo:
-		sim.economy.native.add_transit(sim.economy.cell(ship.to, item), ship.cargo[item])
 
 
 static func _decode_blueprint(sim: Sim, entry: Dictionary) -> void:

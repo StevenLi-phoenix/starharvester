@@ -281,5 +281,5 @@ func _on_colony(world: int) -> void:
 func _on_alignment(worlds: PackedInt32Array) -> void:
 	if worlds.is_empty():
 		return
-	toasts.show_banner(Art.tex("ui/align"), "×2", Art.GOLD_LIGHT)
+	toasts.show_banner(Art.tex("ui/align"), "%s ×%s" % [tr("ALIGNED"), Art.factor(session.sim.db.balance.syzygy_power + session.sim.mods.add("syzygy.power"))], Art.GOLD_LIGHT)
 	Sfx.play("align")

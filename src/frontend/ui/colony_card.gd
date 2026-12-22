@@ -8,6 +8,8 @@ var space: SpaceView
 var _root: VBoxContainer
 var _button: Medallion
 var _row: CostRow
+var _bill: Bill
+var _plaque: PanelContainer
 var _world: int = -1
 var _pending: bool = false
 
@@ -32,11 +34,14 @@ func _process(_delta: float) -> void:
 		_pending = waiting
 		_build()
 	_root.position = space.worlds[world].center_on_screen() - _root.size * 0.5
+	queue_redraw()
 	var entry := session.sim.queue.for_colony(world)
 	if entry != null:
 		_button.progress = entry.progress()
+		_bill.refresh(entry)
 	elif waiting:
 		_button.progress = 1.0
+		_plaque.visible = false
 	else:
 		_row.refresh(session.sim)
 		var covered := 0.0
@@ -47,7 +52,16 @@ func _process(_delta: float) -> void:
 		_button.calling = covered >= 1.0
 
 
+## Dusk over the planet's face, so that the figures stand out.
+func _draw() -> void:
+	if _world >= 0:
+		var view := space.worlds[_world]
+		draw_circle(view.center_on_screen(), view.def.radius * space.rig.current_zoom() * 1.02, Color(Art.INK, 0.58), true, -1.0, true)
+
+
 func _clear() -> void:
+	if _world >= 0:
+		queue_redraw()
 	_world = -1
 	if _root != null:
 		_root.queue_free()
@@ -70,27 +84,38 @@ func _build() -> void:
 		if deposit != "":
 			ores[deposit] = ores.get(deposit, 0) + 1
 	for id: String in ores:
-		gifts.add_child(UiTheme.icon(Art.item(sim.db.item(id).index), 40))
+		gifts.add_child(UiTheme.icon(Art.item(sim.db.item(id).index), 54))
 	_root.add_child(gifts)
 	var perks := HBoxContainer.new()
 	perks.alignment = BoxContainer.ALIGNMENT_CENTER
 	perks.add_theme_constant_override("separation", 6)
-	perks.add_child(UiTheme.icon(Art.tex("ui/sun"), 26, Art.GOLD_LIGHT if def.solar >= 1.0 else Art.MUTED))
-	perks.add_child(UiTheme.label("×%s" % String.num(def.solar, 2), 22, Art.CREAM if def.solar >= 1.0 else Art.MUTED))
+	perks.add_child(UiTheme.icon(Art.tex("ui/sun"), 32, Art.GOLD_LIGHT if def.solar >= 1.0 else Art.MUTED))
+	perks.add_child(UiTheme.label("×%s" % Art.factor(def.solar), 27, Art.CREAM if def.solar >= 1.0 else Art.MUTED))
 	for building: String in def.traits:
-		perks.add_child(UiTheme.icon(Art.building(building), 36))
-		perks.add_child(UiTheme.label("×%s" % String.num(def.traits[building], 1), 22, Art.TEAL))
+		perks.add_child(UiTheme.icon(Art.building(building), 44))
+		perks.add_child(UiTheme.label("×%s" % Art.factor(def.traits[building]), 27, Art.TEAL))
 	if def.richness > 1.0:
-		perks.add_child(UiTheme.icon(Art.tex("ui/drill"), 26, Art.TEAL))
-		perks.add_child(UiTheme.label("×%s" % String.num(def.richness, 1), 22, Art.TEAL))
+		perks.add_child(UiTheme.icon(Art.tex("ui/drill"), 32, Art.TEAL))
+		perks.add_child(UiTheme.label("×%s" % Art.factor(def.richness), 27, Art.TEAL))
 	_root.add_child(perks)
 	_button = Medallion.make(Art.tex("ships/pod"), 104.0, _launch)
 	_button.icon_scale = 0.62
 	_button.enabled = not _pending
 	_root.add_child(_button)
-	_row = CostRow.make(sim.db.cost(def.cost), sim, 26.0)
+	_plaque = PanelContainer.new()
+	_plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plaque.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var style := UiTheme.panel(Color(Art.INK, 0.86), Color(Art.GOLD, 0.35), 22, 1)
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	_plaque.add_theme_stylebox_override("panel", style)
+	_root.add_child(_plaque)
+	_row = CostRow.make(sim.db.cost(def.cost), sim, 30.0)
 	_row.visible = not _pending
-	_root.add_child(_row)
+	_plaque.add_child(_row)
+	_bill = Bill.new()
+	_bill.visible = _pending
+	_plaque.add_child(_bill)
 
 
 func _launch() -> void:

@@ -1,7 +1,8 @@
 class_name Bot
 extends RefCounted
 ## Plays through the public orders of Sim. Three temperaments:
-##   novice   acts every few seconds, half at random, ignores layout and shortages
+##   novice   acts every few seconds, half at random, ignores layout and shortages;
+##            when lost for a while, does what the pointing hand shows
 ##   normal   follows goals and the visible bottleneck, reacts slowly, no fine tuning
 ##   expert   the same without delay or doubt: best gain per cost, every surge and comet
 
@@ -22,6 +23,8 @@ var _converted: Dictionary = {}
 var _last_conversion: float = -100.0
 const SETTLE_SLOT := 150.0
 const SETTLE_ANY := 12.0
+## The hand appears after 45 seconds of standing still at the latest.
+const LOST := 45.0
 
 
 func _init(p_sim: Sim, p_style: String, p_seed: int, p_picks: Array = []) -> void:
@@ -52,6 +55,8 @@ func think() -> void:
 	var acted := false
 	if _is_stuck():
 		acted = _follow_goal(true) or _give_up_a_blueprint()
+	elif style == "novice" and sim.time() - last_action > LOST:
+		acted = _follow_goal(true)
 	elif style == "novice" and rng.randf() < 0.5:
 		acted = _act_randomly()
 	elif style != "novice" and rng.randf() < 0.5 and _follow_goal():
@@ -100,6 +105,10 @@ func _follow_goal(even_while_building: bool = false) -> bool:
 			return sim.colonize(advice["world"]) != null
 		"lane":
 			return sim.connect_worlds(advice["from"], advice["to"]) >= 0
+		"ship":
+			return sim.add_ship(advice["link"])
+		"clear":
+			return sim.demolish(advice["world"], advice["slot"])
 	return false
 
 

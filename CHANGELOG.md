@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+- The macOS build of 0.2.0-alpha.3 is signed with a Developer ID and notarised by Apple; the release asset was replaced, the game data is the same
+
 ## [0.2.0-alpha.3] - 2026-12-22
 
 ### Added

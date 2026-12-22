@@ -3,6 +3,8 @@ extends Node2D
 ## A planet with everything standing on it.
 
 const EXTENT := 1.7
+## An unsettled world shows this much of its colours.
+const HINT := 0.5
 
 var session: GameSession
 var index: int
@@ -42,7 +44,7 @@ func setup(p_session: GameSession, p_index: int, p_rig: CameraRig) -> void:
 	_ground.view = self
 	add_child(_ground)
 	fx = FxLayer.new()
-	_reveal = 1.0 if state.colonized else 0.0
+	_reveal = 1.0 if state.colonized else HINT
 	_sync_slots()
 	add_child(fx)
 
@@ -107,11 +109,17 @@ func update(delta: float) -> void:
 	visible = state.colonized or unlocked
 	if not visible:
 		return
-	_reveal = move_toward(_reveal, 1.0 if state.colonized else 0.0, delta * 0.8)
+	_reveal = move_toward(_reveal, 1.0 if state.colonized else HINT, delta * 0.8)
 	_material.set_shader_parameter("light", sun)
 	_material.set_shader_parameter("reveal", _reveal)
 	_material.set_shader_parameter("flare", 1.0 if session.sim.events.sunlight() > 1.0 else 0.0)
 	var detail := rig.current_zoom() > 0.75 and rig.to_screen(position).length() < 6000.0
+	# Several machines often lack the same thing: one says so, the others nod.
+	var said := {}
+	for view in slots:
+		var lack := view.lack()
+		view.echo = lack != "" and said.has(lack)
+		said[lack] = true
 	for view in slots:
 		view.animate(delta, sun, detail)
 	_roots.detail = detail

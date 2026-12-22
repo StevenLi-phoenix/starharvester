@@ -33,7 +33,7 @@ func is_available(id: String) -> bool:
 		return false
 	if tech.endless and not sim.dyson.is_complete():
 		return false
-	for id_before in tech.prerequisites:
+	for id_before in tech.needs:
 		if not completed.has(id_before):
 			return false
 	return true
@@ -46,7 +46,7 @@ func can_queue(id: String) -> bool:
 		return false
 	if tech.endless and not sim.dyson.is_complete():
 		return false
-	for id_before in tech.prerequisites:
+	for id_before in tech.needs:
 		if not completed.has(id_before) and not queue.has(id_before):
 			return false
 	return true

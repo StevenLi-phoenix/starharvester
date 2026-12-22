@@ -51,7 +51,7 @@ void fragment() {
 	vec3 rgb = mix(vec3(0.026, 0.034, 0.090), vec3(0.050, 0.062, 0.150), smoothstep(0.2, 0.8, cloud));
 	rgb += vec3(0.10, 0.045, 0.155) * smoothstep(0.50, 0.80, cloud) * veil;
 	rgb += vec3(0.015, 0.085, 0.105) * smoothstep(0.52, 0.82, veil) * (1.0 - cloud);
-	rgb += vec3(0.16, 0.10, 0.03) * gold;
+	rgb += vec3(0.055, 0.050, 0.075) * gold * (0.4 + 0.6 * smoothstep(0.35, 0.8, cloud));
 
 	rgb += stars(px / depth + drift * 0.04, 46.0 * scale, 0.85 * scale, 0.42, 1.0) * 0.42;
 	rgb += stars(px / depth + drift * 0.08 + 310.0, 104.0 * scale, 1.35 * scale, 0.40, 1.0) * 0.72;

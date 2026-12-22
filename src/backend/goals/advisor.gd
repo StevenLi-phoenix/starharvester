@@ -97,7 +97,7 @@ func _for_tech(id: String) -> Dictionary:
 		var wanted := id
 		while not research.can_queue(wanted):
 			var before := wanted
-			for needed in sim.db.tech(wanted).prerequisites:
+			for needed in sim.db.tech(wanted).needs:
 				if not research.is_done(needed) and not research.queue.has(needed):
 					wanted = needed
 					break

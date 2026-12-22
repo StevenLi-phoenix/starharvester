@@ -8,7 +8,9 @@ signal closed
 
 enum Page { NONE, BUILD, RECIPE, INSPECT }
 
-const OPTION := 66.0
+## Radius of the home world's face; layouts are drawn for it and scaled.
+const FACE := 253.0
+const LAUNCH_ROOM := 96.0
 
 var session: GameSession
 var space: SpaceView
@@ -113,6 +115,15 @@ func face_radius() -> float:
 	return space.worlds[world].def.radius * space.rig.target_zoom()
 
 
+## Small worlds have small faces: everything shrinks a little to fit.
+func _fit() -> float:
+	return clampf(face_radius() / FACE, 0.70, 1.10)
+
+
+func _font(size_at_home: int) -> int:
+	return maxi(18, roundi(size_at_home * _fit()))
+
+
 # --- pages --------------------------------------------------------------------
 
 func _place(button: Medallion, angle: float, distance: float) -> void:
@@ -123,9 +134,14 @@ func _place(button: Medallion, angle: float, distance: float) -> void:
 
 
 func _fan(buttons: Array[Medallion]) -> void:
-	var distance := clampf(face_radius() * 0.70, 108.0, 168.0)
-	var step := minf(TAU / maxf(buttons.size(), 1), deg_to_rad(52.0))
+	var distance := face_radius() * 0.69
+	var step := minf(TAU / maxf(buttons.size(), 1), deg_to_rad(50.0))
 	var start := -PI * 0.5 - step * (buttons.size() - 1) * 0.5
+	# As large as the fan allows.
+	var diameter := clampf(2.0 * distance * sin(step * 0.5) - 12.0, 60.0, LAUNCH_ROOM * _fit())
+	for button in buttons:
+		button.custom_minimum_size = Vector2.ONE * diameter
+		button.size = Vector2.ONE * diameter
 	for i in buttons.size():
 		_place(buttons[i], start + step * i, distance)
 
@@ -135,8 +151,8 @@ func _build_page() -> void:
 	var options := sim.buildable(world, slot)
 	var buttons: Array[Medallion] = []
 	for def in options:
-		var button := Medallion.make(Art.building(def.id), OPTION)
-		button.icon_scale = 0.74
+		var button := Medallion.make(Art.building(def.id), LAUNCH_ROOM)
+		button.icon_scale = 0.78
 		var cost := sim.build_cost(def.id)
 		button.pressed.connect(_pick_building.bind(def.id))
 		button.hovered.connect(func(inside: bool) -> void:
@@ -161,8 +177,8 @@ func _recipe_page() -> void:
 	var id := session.sim.slot_at(world, slot).building if changing else _building
 	var buttons: Array[Medallion] = []
 	for recipe in session.sim.recipes_for(id):
-		var button := Medallion.make(Art.item(recipe.main_output()), OPTION)
-		button.icon_scale = 0.66
+		var button := Medallion.make(Art.item(recipe.main_output()), LAUNCH_ROOM)
+		button.icon_scale = 0.62
 		button.face = Color(Art.INK_PANEL.lerp(Art.item_color(recipe.main_output()), 0.16), 0.97)
 		if changing and session.sim.slot_at(world, slot).recipe == recipe.id:
 			button.rim = Art.GOLD_LIGHT
@@ -204,24 +220,25 @@ func _order_build(id: String, recipe: String) -> void:
 			button.refuse()
 
 
+## Top to bottom: what it is, what it does, what it could become.
 func _inspect_page() -> void:
 	var sim := session.sim
 	var state := sim.slot_at(world, slot)
 	var pending := sim.queue.at_slot(world, slot)
-	var distance := clampf(face_radius() * 0.66, 100.0, 158.0)
+	var fit := _fit()
 	if pending != null:
-		var cancel := Medallion.make(Art.tex("ui/close"), 74.0, func() -> void:
+		var cancel := Medallion.make(Art.tex("ui/close"), 70.0 * fit, func() -> void:
 			sim.cancel_blueprint(pending.id)
 			Sfx.play("pick", 0.8)
 			close())
 		cancel.tint = Art.CORAL
-		_place(cancel, PI * 0.5, distance)
+		_seat(cancel, Vector2(0, 172) * fit)
 		_describe_pending(pending)
 		return
 	_describe_machine(state)
 
 	var cost := sim.upgrade_cost(world, slot)
-	var upgrade := Medallion.make(Art.tex("ui/upgrade"), 92.0)
+	var upgrade := Medallion.make(Art.tex("ui/upgrade"), 96.0 * fit)
 	upgrade.tint = Art.GOLD_LIGHT
 	upgrade.badge = str(state.level)
 	upgrade.badge_color = Art.GOLD
@@ -236,24 +253,27 @@ func _inspect_page() -> void:
 				Sfx.play("upgrade")
 			else:
 				upgrade.refuse())
-	_place(upgrade, -PI * 0.5, distance)
+	_seat(upgrade, Vector2(0, 122) * fit)
 	if not cost.is_empty():
-		var row := CostRow.make(cost, sim, 24.0)
-		row.set_meta("anchor", Vector2(0, -distance + 64.0))
+		var row := CostRow.make(cost, sim, 29.0 * fit)
+		row.set_meta("anchor", Vector2(0, 28.0) * fit)
 		_center.add_child(row)
 		_costs.append(row)
 
 	if sim.recipes_for(state.building).size() > 1:
-		var recipe := Medallion.make(Art.tex("ui/recipe"), OPTION, func() -> void: _show(Page.RECIPE))
-		recipe.hovered.connect(func(_inside: bool) -> void: pass)
-		_place(recipe, PI * 0.80, distance)
-	var remove := Medallion.make(Art.tex("ui/remove"), OPTION)
+		var recipe := Medallion.make(Art.tex("ui/recipe"), 70.0 * fit, func() -> void: _show(Page.RECIPE))
+		_seat(recipe, Vector2(-128, 106) * fit)
+	var remove := Medallion.make(Art.tex("ui/remove"), 70.0 * fit)
 	remove.tint = Art.CORAL
 	remove.pressed.connect(func() -> void:
 		sim.demolish(world, slot)
 		Sfx.play("remove")
 		close())
-	_place(remove, PI * 0.20, distance)
+	_seat(remove, Vector2(128, 106) * fit)
+
+
+func _seat(button: Medallion, at: Vector2) -> void:
+	_place(button, at.angle(), at.length())
 
 
 # --- centre read-outs ---------------------------------------------------------
@@ -289,11 +309,11 @@ func _describe(text: String, cost: Dictionary, _extra: Array) -> void:
 	var column := _reset_hint()
 	if text == "" or column == null:
 		return
-	var title := UiTheme.title(text, 26)
+	var title := UiTheme.title(text, _font(32))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 	if not cost.is_empty():
-		column.add_child(CostRow.make(cost, session.sim, 24.0))
+		column.add_child(CostRow.make(cost, session.sim, 29.0 * _fit()))
 
 
 ## inputs -> product, all in icons.
@@ -301,7 +321,7 @@ func _describe_recipe(recipe: RecipeDef) -> void:
 	var column := _reset_hint()
 	if recipe == null or column == null:
 		return
-	var title := UiTheme.title(tr("ITEM_" + session.sim.db.items[recipe.main_output()].id), 24)
+	var title := UiTheme.title(tr("ITEM_" + session.sim.db.items[recipe.main_output()].id), _font(32))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 	column.add_child(_formula(recipe.input_items, recipe.main_output(), 1.0, false))
@@ -313,20 +333,23 @@ func _formula(inputs: Dictionary, output: int, scale_by: float, as_rate: bool) -
 	row.add_theme_constant_override("separation", 7)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for item: int in inputs:
-		row.add_child(UiTheme.icon(Art.item(item), 28))
+		row.add_child(UiTheme.icon(Art.item(item), 33.0 * _fit()))
 		var amount: float = inputs[item] * scale_by
-		row.add_child(UiTheme.label(Art.rate_text(amount) if as_rate else "×%d" % int(amount), 19, Art.MUTED))
+		row.add_child(UiTheme.label(Art.rate_text(amount) if as_rate else "×%d" % int(amount), _font(24), Color(Art.CREAM, 0.8)))
 	if output >= 0:
 		if not inputs.is_empty():
-			var arrow := UiTheme.icon(Art.tex("ui/play"), 15, Art.GOLD)
+			var arrow := UiTheme.icon(Art.tex("ui/play"), 18, Art.GOLD)
 			row.add_child(arrow)
-		row.add_child(UiTheme.icon(Art.item(output), 36))
+		row.add_child(UiTheme.icon(Art.item(output), 44.0 * _fit()))
 	return row
 
 
 func _describe_pending(entry: Blueprint) -> void:
 	var column := _reset_hint()
-	var ring := Medallion.make(Art.building(entry.building), 92.0)
+	var title := UiTheme.title(tr("BUILDING_" + entry.building), _font(32))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+	var ring := Medallion.make(Art.building(entry.building), 104.0 * _fit())
 	ring.icon_scale = 0.74
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(ring)
@@ -335,8 +358,8 @@ func _describe_pending(entry: Blueprint) -> void:
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 6)
-		row.add_child(UiTheme.icon(Art.item(item), 24))
-		var text := UiTheme.label("", 20)
+		row.add_child(UiTheme.icon(Art.item(item), 30.0 * _fit()))
+		var text := UiTheme.label("", _font(24))
 		row.add_child(text)
 		column.add_child(row)
 		_refreshers.append(func() -> void:
@@ -348,6 +371,11 @@ func _describe_pending(entry: Blueprint) -> void:
 func _describe_machine(state: SlotState) -> void:
 	var sim := session.sim
 	var column := _reset_hint()
+	column.set_meta("top", -212.0 * _fit())
+	column.add_theme_constant_override("separation", roundi(3.0 * _fit()))
+	var title := UiTheme.title(tr("BUILDING_" + state.building), _font(34))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
 	var product := sim.economy.product_of(state)
 	var inputs := sim.economy.inputs_of(state)
 	var rate := sim.economy.nominal_rate(world, state)
@@ -356,7 +384,7 @@ func _describe_machine(state: SlotState) -> void:
 		if state.recipe != "" and product >= 0:
 			out = sim.db.recipe(state.recipe).output_items[product]
 		column.add_child(_formula(inputs, product, rate, true))
-		var made := UiTheme.label("", 34, Art.CREAM)
+		var made := UiTheme.label("", _font(44), Art.CREAM)
 		made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(made)
 		_refreshers.append(func() -> void:
@@ -365,11 +393,11 @@ func _describe_machine(state: SlotState) -> void:
 			made.add_theme_color_override("font_color", Art.CREAM if share > 0.6 else Art.CORAL))
 	elif state.building == "solar":
 		var supply := sim.db.building("solar").power_supply * state.level * sim.worlds[world].def.solar * sim.mods.mul("solar") * state.boost
-		column.add_child(_badge_row([["ui/sun", "×%s" % String.num(sim.worlds[world].def.solar, 2)], ["ui/bolt", "+%d" % roundi(supply)]], 30))
+		column.add_child(_badge_row([["ui/sun", "×%s" % String.num(sim.worlds[world].def.solar, 2)], ["ui/bolt", "+%d" % roundi(supply)]], _font(34)))
 	elif state.building == "amplifier":
-		column.add_child(_badge_row([["ui/upgrade", "+%d%%" % roundi(sim.economy.amplifier_bonus(state.level) * 100.0)]], 32))
+		column.add_child(_badge_row([["ui/upgrade", "+%d%%" % roundi(sim.economy.amplifier_bonus(state.level) * 100.0)]], _font(38)))
 	elif state.building == "depot":
-		column.add_child(_badge_row([["ui/crate", Art.short_number(sim.economy.capacity(world))]], 32))
+		column.add_child(_badge_row([["ui/crate", Art.short_number(sim.economy.capacity(world))]], _font(38)))
 	var notes := []
 	if not state.pipes.is_empty():
 		notes.append(["ui/pipe", "+%d%%" % roundi(state.pipes.size() * sim.db.balance.adjacency_bonus * sim.mods.mul("adjacency") * 100.0)])
@@ -377,7 +405,7 @@ func _describe_machine(state: SlotState) -> void:
 	if draw > 0.0:
 		notes.append(["ui/power", str(roundi(draw))])
 	if not notes.is_empty():
-		column.add_child(_badge_row(notes, 19))
+		column.add_child(_badge_row(notes, _font(24)))
 
 
 func _badge_row(entries: Array, size: int) -> HBoxContainer:
@@ -419,7 +447,10 @@ func _process(delta: float) -> void:
 	if _hint != null:
 		for child: Control in _hint.get_children():
 			child.position = -child.size * 0.5
-			child.position.y += 14.0 if page == Page.INSPECT else 0.0
+			if child.has_meta("top"):
+				child.position.y = child.get_meta("top")
+			elif page == Page.INSPECT:
+				child.position.y -= 34.0 * _fit()
 	queue_redraw()
 
 

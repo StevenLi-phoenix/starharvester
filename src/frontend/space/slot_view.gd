@@ -28,6 +28,8 @@ var _bubble_item: int = -1
 var _bubble_kind: String = ""
 var _bubble_size: float = 0.0
 var _lift: float = 0.0
+## Another machine nearby already says what is missing.
+var echo: bool = false
 var dragged: bool = false
 var hovered: bool = false
 
@@ -156,7 +158,7 @@ func animate(delta: float, sun: Vector2, detail: bool) -> void:
 	shade = shade.lerp(Color(1.7, 1.5, 1.1), _flash)
 	_body.modulate = Color(shade, 0.55 if dragged else 1.0)
 	if _lit != null:
-		_lit.modulate = Color(1.9, 1.7, 1.45, clampf(1.0 - day * 1.6, 0.0, 1.0))
+		_lit.modulate = Color(2.5, 2.2, 1.8, clampf(1.0 - day * 1.6, 0.0, 1.0) * (1.0 if _activity > 0.05 or state.machine < 0 else 0.45))
 	if detail:
 		_animate_parts(delta, sun)
 		_update_bubble(delta)
@@ -245,6 +247,11 @@ func _update_bubble(delta: float) -> void:
 	_bubble_size = move_toward(_bubble_size, 1.0 if show else 0.0, delta * 5.0)
 
 
+## What this machine is asking for, "" if nothing.
+func lack() -> String:
+	return "" if _bubble_size <= 0.0 or _bubble_kind in ["", "full"] else "%s%d" % [_bubble_kind, _bubble_item]
+
+
 func _draw() -> void:
 	if state == null or state.is_empty():
 		return
@@ -253,6 +260,10 @@ func _draw() -> void:
 		var bob := sin(session.now() * 3.0 + slot) * 1.2
 		if _bubble_kind == "full":
 			_draw_surplus(bob)
+			return
+		if echo:
+			draw_circle(Vector2(0, -56.0 + bob), 3.4 * _bubble_size, Color(Art.INK, 0.9), true, -1.0, true)
+			draw_circle(Vector2(0, -56.0 + bob), 2.3 * _bubble_size, Color(Art.CORAL, 0.9), true, -1.0, true)
 			return
 		draw_set_transform(Vector2(0, -62.0 + bob), -global_rotation, Vector2.ONE * _bubble_size)
 		draw_circle(Vector2.ZERO, 9.4, Color(Art.INK, 0.92), true, -1.0, true)

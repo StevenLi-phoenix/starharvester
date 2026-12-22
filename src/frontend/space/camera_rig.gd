@@ -22,6 +22,8 @@ var focus: int = -1
 ## Zoom the system view settles on.
 var system_zoom: float = 0.4
 var trauma: float = 0.0
+## Grows during the finale, when the star is the hero.
+var star_boost: float = 1.0
 
 var _offset: Vector2 = Vector2.ZERO
 var _pan: Vector2 = Vector2.ZERO
@@ -62,6 +64,18 @@ func target_zoom() -> float:
 
 func fit_radius(radius: float) -> float:
 	return clampf(view_size().y * 0.46 / radius, MIN_ZOOM, MAX_ZOOM)
+
+
+## Frames the star and every settled world where they are right now, inside a
+## share of the screen.
+func frame_settled(share: Vector2) -> void:
+	var area := Rect2(Vector2.ZERO, Vector2.ZERO).grow(400.0)
+	for world in session.sim.worlds:
+		if world.colonized:
+			area = area.merge(Rect2(session.sim.orrery.position(world.index, session.now()), Vector2.ZERO).grow(world.def.radius * 2.0))
+	var room := view_size() * share
+	system_zoom = clampf(minf(room.x / area.size.x, room.y / area.size.y), MIN_ZOOM, MAX_ZOOM)
+	center_system(area.get_center())
 
 
 func zoom_by(factor: float, at: Vector2) -> void:
@@ -105,7 +119,7 @@ func world_scale() -> float:
 
 ## The same for the star.
 func star_scale() -> float:
-	return clampf(READABLE_STAR / (Orrery.STAR_RADIUS * SunView.SHELL * _zoom_now), 1.0, 1.7)
+	return clampf(READABLE_STAR / (Orrery.STAR_RADIUS * SunView.SHELL * _zoom_now), 1.0, 1.7) * star_boost
 
 
 ## Where a world is drawn. Moons keep their distance in proportion to the

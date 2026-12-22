@@ -14,20 +14,21 @@ const TEAL := Color("45bca8")
 const CORAL := Color("f0705a")
 const SURGE := Color("b99bff")
 const DAY := Color(1.0, 0.98, 0.95)
-const NIGHT := Color(0.40, 0.44, 0.74)
+const NIGHT := Color(0.52, 0.57, 0.90)
 
+## Picture, then a small second glyph; "#" marks a numeral, "world:" a planet.
 const TECH_ICONS := {
-	"solar": ["buildings/solar_head_0"], "drill1": ["ui/drill", "ui/upgrade"], "rocketry": ["ships/pod"],
-	"refit1": ["ui/upgrade"], "surge": ["ui/bolt"], "electronics": ["items/circuit"], "cargo1": ["ui/crate", "ui/upgrade"],
-	"inner_orbit": ["world:cinder"], "outer_orbit": ["world:rust"], "smelt1": ["buildings/smelter_0", "ui/upgrade"],
-	"amplifier": ["buildings/amplifier_0"], "engines1": ["ships/shuttle", "ui/upgrade"], "depot": ["buildings/depot_0"],
-	"scaffold1": ["ui/slot"], "assembly1": ["buildings/assembler_0", "ui/upgrade"], "lab1": ["buildings/lab_0", "ui/upgrade"],
-	"metallurgy": ["items/alloy"], "refit2": ["ui/upgrade"], "belt": ["world:anvil"], "drill2": ["ui/drill", "ui/upgrade"],
-	"solar2": ["buildings/solar_head_1", "ui/upgrade"], "computing": ["items/core"], "cargo2": ["ui/crate", "ui/upgrade"],
-	"surge2": ["ui/bolt", "ui/plus"], "deep_space": ["world:goliath"], "smelt2": ["buildings/smelter_1", "ui/upgrade"],
-	"assembly2": ["buildings/assembler_1", "ui/upgrade"], "lab2": ["buildings/lab_1", "ui/upgrade"], "engines2": ["ships/shuttle", "ui/upgrade"],
-	"refit3": ["ui/upgrade"], "fusion": ["buildings/reactor_0"], "sails": ["items/sail"], "launcher": ["buildings/launcher_0"],
-	"drill3": ["ui/drill", "ui/upgrade"], "swarm2": ["buildings/launcher_1", "ui/upgrade"], "beaming": ["ui/sphere", "ui/power"],
+	"solar": ["buildings/solar_head_0"], "drill1": ["ui/drill", "#I"], "rocketry": ["ships/pod"],
+	"refit1": ["ui/upgrade", "#I"], "surge": ["ui/bolt"], "electronics": ["items/circuit"], "cargo1": ["ui/crate", "#I"],
+	"inner_orbit": ["world:cinder"], "outer_orbit": ["world:rust"], "smelt1": ["buildings/smelter_0", "#I"],
+	"amplifier": ["buildings/amplifier_0"], "engines1": ["ships/shuttle", "#I"], "depot": ["buildings/depot_0"],
+	"scaffold1": ["ui/slot"], "assembly1": ["buildings/assembler_0", "#I"], "lab1": ["buildings/lab_0", "#I"],
+	"metallurgy": ["items/alloy"], "refit2": ["ui/upgrade", "#II"], "belt": ["world:anvil"], "drill2": ["ui/drill", "#II"],
+	"solar2": ["buildings/solar_head_1", "#II"], "computing": ["items/core"], "cargo2": ["ui/crate", "#II"],
+	"surge2": ["ui/bolt", "#II"], "deep_space": ["world:goliath"], "smelt2": ["buildings/smelter_1", "#II"],
+	"assembly2": ["buildings/assembler_1", "#II"], "lab2": ["buildings/lab_1", "#II"], "engines2": ["ships/shuttle", "#II"],
+	"refit3": ["ui/upgrade", "#III"], "fusion": ["buildings/reactor_0"], "sails": ["items/sail"], "launcher": ["buildings/launcher_0"],
+	"drill3": ["ui/drill", "#III"], "swarm2": ["buildings/launcher_1", "#II"], "beaming": ["ui/sphere", "ui/power"],
 	"endless_industry": ["buildings/assembler_2", "ui/infinity"], "endless_fleet": ["ships/shuttle", "ui/infinity"], "endless_light": ["ui/sphere", "ui/infinity"],
 }
 
@@ -44,6 +45,7 @@ const PLANETS := {
 	"lava": {"kind": 2, "deep": "3a2438", "mid": "5e3444", "high": "ffe08a", "accent": "ff7a3a", "air": "ff9a5a", "strength": 0.55},
 	"desert": {"kind": 3, "deep": "a84a34", "mid": "d8754a", "high": "f0a268", "accent": "fbe9d8", "air": "ffb98a", "strength": 0.50},
 	"asteroid": {"kind": 4, "deep": "5b5470", "mid": "7d7590", "high": "a9a0b8", "accent": "e3b566", "air": "a9a0ff", "strength": 0.10},
+	"crystal": {"kind": 4, "deep": "2f4a72", "mid": "5a7fae", "high": "a8d4ea", "accent": "9af0e4", "air": "a8e8ff", "strength": 0.34},
 	"gas": {"kind": 5, "deep": "b8683f", "mid": "e0a468", "high": "f8dcab", "accent": "d8583f", "air": "ffd9a0", "strength": 0.60},
 	"ice": {"kind": 6, "deep": "5aa5cc", "mid": "a8dcee", "high": "e4f7fc", "accent": "ffffff", "air": "a8f0ff", "strength": 0.50},
 }

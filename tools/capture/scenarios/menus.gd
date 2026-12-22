@@ -47,10 +47,10 @@ func play() -> void:
 		await stage.wait(1.6)
 		await stage.shot("system_early")
 		main.dial.close()
-		(main._game_ui.get_child(3) as LanePanel).open(0)
+		main.lanes.open(0)
 		await stage.wait(0.6)
 		await stage.shot("menu_lane")
-		(main._game_ui.get_child(3) as LanePanel).close()
+		main.lanes.close()
 		sim.unlocked["world"]["rust"] = true
 		sim.unlocked["world"]["cinder"] = true
 		space.rig.focus_on(3)

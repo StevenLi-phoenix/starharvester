@@ -103,7 +103,7 @@ richness = 3.0
 traits = {}
 cost = {"alloy": 60, "motor": 40, "circuit": 40}
 at_start = false
-kind = "asteroid"
+kind = "crystal"
 
 [sub_resource type="Resource" id="goliath"]
 script = ExtResource("2")

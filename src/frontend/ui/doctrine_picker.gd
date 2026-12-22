@@ -68,7 +68,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_open = move_toward(_open, 1.0, delta * 3.0)
-	_row.position = (size - _row.size) * 0.5
+	_row.position = (size - _row.size) * 0.5 + Vector2(0, 46)
 	for i in _row.get_child_count():
 		var card := _row.get_child(i) as Control
 		var t := clampf(_open * 1.8 - i * 0.28, 0.0, 1.0)
@@ -79,3 +79,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.027, 0.075, 0.86 * _open))
+	UiTheme.shared()
+	var top := _row.position.y - 96.0
+	draw_string(UiTheme.display, Vector2(0, top), tr("DOCTRINE_PICK"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 58, Color(Art.GOLD_LIGHT, _open))
+	draw_string(UiTheme.numbers, Vector2(0, top + 42), tr("DOCTRINE_ONCE"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 25, Color(Art.CREAM, 0.85 * _open))

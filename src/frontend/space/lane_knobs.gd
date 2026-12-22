@@ -1,13 +1,15 @@
 class_name LaneKnobs
 extends Node2D
 ## A small button in the middle of every lane: how many ships it has, how full
-## they fly (ring) and, in red, that goods are piling up for want of ships.
+## they fly (ring) and, in red, where goods pile up most for want of ships.
 
 const RADIUS := 17.0
 
 var session: GameSession
 var rig: CameraRig
 var lanes: LaneLayer
+## Set while the sky should be free of instruments.
+var hushed: bool = false
 
 
 func setup(p_session: GameSession, p_rig: CameraRig) -> void:
@@ -25,19 +27,33 @@ func at(point: Vector2) -> int:
 	return -1
 
 
+## The lane with the longest queue at its docks, if any is short of ships. One
+## alarm at a time: it is where the next ship does most good.
+func _worst() -> int:
+	var best := -1
+	var most := 1.5
+	for i in session.sim.fleet.links.size():
+		var link := session.sim.fleet.links[i]
+		if link.fill > 0.6 and link.backlog > most:
+			most = link.backlog
+			best = i
+	return best
+
+
 func _process(_delta: float) -> void:
 	queue_redraw()
 
 
 func _draw() -> void:
-	if session == null or session.sim == null or lanes == null or rig.focus >= 0 or session.scenery:
+	if session == null or session.sim == null or lanes == null or rig.focus >= 0 or session.scenery or hushed:
 		return
 	var zoom_now := rig.current_zoom()
 	var font := UiTheme.numbers
+	var worst := _worst()
 	for i in session.sim.fleet.links.size():
 		var link := session.sim.fleet.links[i]
 		var ships := session.sim.fleet.ships_on(i)
-		var short := link.backlog > 1.5 and link.fill > 0.6 or ships == 0
+		var short := i == worst or ships == 0
 		var active := i == lanes.hovered or i == lanes.selected
 		var color := Art.CORAL if short else Art.GOLD
 		draw_set_transform(lanes.middle(i), 0.0, Vector2.ONE / zoom_now)

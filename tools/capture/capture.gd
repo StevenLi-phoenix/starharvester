@@ -107,8 +107,12 @@ func reset_frame_times() -> void:
 # --- helpers for scenarios ----------------------------------------------------
 
 func wait(seconds: float) -> void:
-	for i in maxi(1, roundi(seconds * 60.0)):
+	var left := seconds
+	while true:
 		await get_tree().process_frame
+		left -= get_process_delta_time()
+		if left <= 0.001:
+			return
 
 
 func shot(name: String) -> void:
@@ -128,7 +132,7 @@ func film(name: String) -> void:
 
 func move_mouse(to: Vector2, seconds: float = 0.0) -> void:
 	var from := _mouse
-	var frames := maxi(1, roundi(seconds * 60.0))
+	var frames := maxi(1, roundi(seconds / maxf(get_process_delta_time(), 0.001)))
 	for i in frames:
 		var t := (i + 1.0) / frames
 		var before := _mouse

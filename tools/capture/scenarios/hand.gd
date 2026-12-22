@@ -2,7 +2,7 @@ extends CaptureScenario
 ## A player who only does what the pointing hand shows, with real mouse input.
 ## Proves that every step of the opening can be found and carried out.
 ##
-##   godot --headless --fixed-fps 60 res://tools/capture/capture.tscn -- --scenario=hand --minutes=40
+##   godot --headless --fixed-fps 20 res://tools/capture/capture.tscn -- --scenario=hand --minutes=40
 
 const LOST_AFTER := 90.0
 
@@ -65,6 +65,8 @@ func play() -> void:
 		if String(stage.options.get("until", "")) == (sim.db.goals[sim.goals.current - 1].id if sim.goals.current > 0 else "-"):
 			stage.failed = false
 			break
+	var file := FileAccess.open(stage.out + "/hand.json", FileAccess.WRITE)
+	file.store_string(JSON.stringify(SaveCodec.encode(sim), "", true, true))
 	print("reached goal %d of %d at %s" % [sim.goals.current, sim.db.goals.size(), _clock(sim.time())])
 
 

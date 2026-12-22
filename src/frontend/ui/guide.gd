@@ -55,7 +55,7 @@ func _input(event: InputEvent) -> void:
 ## Newcomers get help sooner; later the hand waits until nothing happens at all.
 func _patience() -> float:
 	var step := session.sim.goals.current
-	return 2.0 if step < 2 else 7.0 if step < 24 else 40.0
+	return 2.0 if step < 2 else 7.0 if step < 10 else 18.0 if step < 24 else 45.0
 
 
 func _process(delta: float) -> void:

@@ -82,6 +82,10 @@ func _init(p_db: GameDB = null, p_seed: int = 20260) -> void:
 
 ## Breaks the reference cycles with the modules. Call when done with a Sim.
 func dispose() -> void:
+	# A listener that mentions this Sim would keep it alive as well.
+	for signal_info in get_signal_list():
+		for connection in get_signal_connection_list(signal_info["name"]):
+			(connection["signal"] as Signal).disconnect(connection["callable"])
 	for module: RefCounted in [research, dyson, surge, events, queue, economy, fleet, goals]:
 		module.set("sim", null)
 

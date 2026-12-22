@@ -32,6 +32,7 @@ var won_before_leaving: int = -1
 
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false
 	Settings.load_file()
 	Settings.install_strings()
 	Settings.apply_window()
@@ -219,7 +220,19 @@ func _enter(sim: Sim) -> void:
 func quit() -> void:
 	if not on_title:
 		session.save()
+	# The mixer lets go of the music a moment after it stops.
+	audio.hush()
+	await get_tree().create_timer(0.12).timeout
 	get_tree().quit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit()
+
+
+func _exit_tree() -> void:
+	get_tree().auto_accept_quit = true
 
 
 func _process(_delta: float) -> void:

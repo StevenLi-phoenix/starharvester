@@ -347,3 +347,11 @@ func test_the_goal_button_calls_the_hand() -> void:
 	await _frames(5)
 	assert_dict(main.guide._intention).is_not_empty()
 	assert_dict(main.guide._target).is_not_empty()
+
+
+func test_leaving_a_game_lets_go_of_it() -> void:
+	await _play(Play.after(300.0))
+	var left: WeakRef = weakref(main.session.sim)
+	main.show_title()
+	await _frames()
+	assert_object(left.get_ref()).is_null()

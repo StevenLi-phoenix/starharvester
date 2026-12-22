@@ -29,6 +29,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - The settings panel no longer grows to twice its height when opened again; Escape closes the lane card first
 - Loading a save continues exactly as the original would have, with blueprints half paid and ships under way
 - Doctrine cards are centred every time; long stock numbers are no longer cut off late in the game
+- Leaving a game frees its memory, and quitting leaves nothing behind
 - Lane buttons no longer cover each other; the pointing hand no longer leaves the screen
 
 ## [0.2.0-alpha.2] - 2026-12-21

@@ -19,6 +19,7 @@ var orbits: OrbitLayer
 var belt: BeltLayer
 var beam: BeamLayer
 var lanes: LaneLayer
+var knobs: LaneKnobs
 var ships: FleetLayer
 var sky: SkyLayer
 var worlds: Array[WorldView] = []
@@ -48,7 +49,7 @@ func setup(p_session: GameSession) -> void:
 
 
 func _rebuild(sim: Sim) -> void:
-	for node: Node in [orbits, belt, beam, lanes, sun, ships, sky]:
+	for node: Node in [orbits, belt, beam, lanes, sun, ships, sky, knobs]:
 		if node != null:
 			node.queue_free()
 	for view in worlds:
@@ -61,6 +62,8 @@ func _rebuild(sim: Sim) -> void:
 	sun = SunView.new()
 	ships = FleetLayer.new()
 	sky = SkyLayer.new()
+	knobs = LaneKnobs.new()
+	knobs.lanes = lanes
 	for node: Node in [orbits, belt, beam, lanes, sun]:
 		add_child(node)
 		node.call("setup", session, rig)
@@ -69,7 +72,7 @@ func _rebuild(sim: Sim) -> void:
 		add_child(view)
 		view.setup(session, i, rig)
 		worlds.append(view)
-	for node: Node in [ships, sky]:
+	for node: Node in [ships, knobs, sky]:
 		add_child(node)
 		node.call("setup", session, rig)
 	hovered_world = -1
@@ -154,8 +157,10 @@ func _update_hover() -> void:
 				if slot >= 0:
 					world = rig.focus
 		else:
-			world = world_at(point)
-			if world < 0:
+			lanes.hovered = knobs.at(point)
+			if lanes.hovered < 0:
+				world = world_at(point)
+			if world < 0 and lanes.hovered < 0:
 				lanes.hovered = lanes.lane_at(point)
 	if world != hovered_world or slot != hovered_slot:
 		hovered_world = world
@@ -250,7 +255,7 @@ func _begin(at: Vector2) -> void:
 				elif not state.is_empty():
 					_press = Press.BUILDING
 		return
-	_press_world = world_at(point)
+	_press_world = world_at(point) if knobs.at(point) < 0 else -1
 	_press = Press.LANE if _press_world >= 0 and session.sim.worlds[_press_world].colonized else Press.PAN
 
 
@@ -326,7 +331,9 @@ func _click(point: Vector2) -> void:
 	if _press_world >= 0:
 		rig.focus_on(_press_world)
 		return
-	var lane := lanes.lane_at(point)
+	var lane := knobs.at(point)
+	if lane < 0:
+		lane = lanes.lane_at(point)
 	if lane >= 0:
 		lane_clicked.emit(lane)
 	else:

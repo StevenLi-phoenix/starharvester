@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=40 format=3]
+[gd_resource type="Resource" load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://src/backend/defs/catalog.gd" id="1"]
 [ext_resource type="Script" path="res://src/backend/defs/goal_def.gd" id="2"]
@@ -81,6 +81,12 @@ id = "land_pebble"
 condition = {"type": "colony", "world": "pebble"}
 reward = {"iron_ore": 60}
 
+[sub_resource type="Resource" id="first_lane"]
+script = ExtResource("2")
+id = "first_lane"
+condition = {"type": "lanes", "count": 1}
+reward = {"plate": 20}
+
 [sub_resource type="Resource" id="mine_silica"]
 script = ExtResource("2")
 id = "mine_silica"
@@ -98,6 +104,18 @@ script = ExtResource("2")
 id = "tech_electronics"
 condition = {"type": "tech", "tech": "electronics"}
 reward = {"plate": 30, "wire": 30}
+
+[sub_resource type="Resource" id="motor"]
+script = ExtResource("2")
+id = "motor"
+condition = {"type": "recipe", "recipe": "motor", "count": 1}
+reward = {"plate": 20}
+
+[sub_resource type="Resource" id="circuit"]
+script = ExtResource("2")
+id = "circuit"
+condition = {"type": "recipe", "recipe": "circuit", "count": 1}
+reward = {"glass": 15}
 
 [sub_resource type="Resource" id="green"]
 script = ExtResource("2")
@@ -227,4 +245,4 @@ reward = {}
 
 [resource]
 script = ExtResource("1")
-entries = [SubResource("first_miner"), SubResource("second_miner"), SubResource("copper"), SubResource("first_plate"), SubResource("first_wire"), SubResource("first_pack"), SubResource("first_lab"), SubResource("tech_solar"), SubResource("first_solar"), SubResource("pipes"), SubResource("upgrade"), SubResource("tech_rocketry"), SubResource("land_pebble"), SubResource("mine_silica"), SubResource("first_glass"), SubResource("tech_electronics"), SubResource("green"), SubResource("doctrine1"), SubResource("three_ships"), SubResource("new_world"), SubResource("tech_metallurgy"), SubResource("four_worlds"), SubResource("alloy"), SubResource("blue"), SubResource("belt"), SubResource("tech_computing"), SubResource("violet"), SubResource("tech_deep"), SubResource("goliath"), SubResource("reactor"), SubResource("gold"), SubResource("launcher"), SubResource("panel1"), SubResource("panel4"), SubResource("panel12"), SubResource("panel22"), SubResource("sphere")]
+entries = [SubResource("first_miner"), SubResource("second_miner"), SubResource("copper"), SubResource("first_plate"), SubResource("first_wire"), SubResource("first_pack"), SubResource("first_lab"), SubResource("tech_solar"), SubResource("first_solar"), SubResource("pipes"), SubResource("upgrade"), SubResource("tech_rocketry"), SubResource("land_pebble"), SubResource("first_lane"), SubResource("mine_silica"), SubResource("first_glass"), SubResource("tech_electronics"), SubResource("motor"), SubResource("circuit"), SubResource("green"), SubResource("doctrine1"), SubResource("three_ships"), SubResource("new_world"), SubResource("tech_metallurgy"), SubResource("four_worlds"), SubResource("alloy"), SubResource("blue"), SubResource("belt"), SubResource("tech_computing"), SubResource("violet"), SubResource("tech_deep"), SubResource("goliath"), SubResource("reactor"), SubResource("gold"), SubResource("launcher"), SubResource("panel1"), SubResource("panel4"), SubResource("panel12"), SubResource("panel22"), SubResource("sphere")]

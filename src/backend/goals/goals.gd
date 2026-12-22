@@ -52,6 +52,8 @@ func progress(condition: Dictionary) -> Vector2:
 			done = 1.0 if sim.worlds[sim.db.world(condition["world"]).index].colonized else 0.0
 		"colonies":
 			done = sim.colony_count()
+		"lanes":
+			done = sim.fleet.links.size()
 		"ships":
 			done = sim.fleet.ships.size()
 		"doctrine":

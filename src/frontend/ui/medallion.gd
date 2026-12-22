@@ -125,7 +125,7 @@ func _draw() -> void:
 	draw_arc(Vector2.ZERO, radius - 7.0, PI * 1.12, PI * 1.62, 18, Color(1, 1, 1, 0.13 * alpha), 3.0, true)
 	draw_arc(Vector2.ZERO, radius - 2.0, 0.0, TAU, 64, Color(rim.lerp(Art.GOLD_LIGHT, _hover), alpha), 2.6, true)
 	if progress >= 0.0:
-		draw_arc(Vector2.ZERO, radius - 2.0, 0.0, TAU, 64, Color(Art.INK, 0.85), 5.5, true)
+		draw_arc(Vector2.ZERO, radius - 2.0, 0.0, TAU, 64, Color(Art.INK.lerp(rim, 0.38), 0.95 * alpha), 5.5, true)
 		if _shown_progress > 0.004:
 			draw_arc(Vector2.ZERO, radius - 2.0, -PI * 0.5, -PI * 0.5 + TAU * _shown_progress, 64, Color(progress_color, alpha), 5.5, true)
 

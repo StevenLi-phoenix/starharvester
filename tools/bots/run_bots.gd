@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --headless --path . -s tools/bots/run_bots.gd -- [--style=normal] [--seeds=1] [--hours=8] [--picks=a,b,c,d] [--out=dir] [--quiet] [--snapshots=dir] [--require-finish]
+## godot --headless --path . -s tools/bots/run_bots.gd -- [--style=normal] [--seeds=1] [--hours=8] [--picks=doctrine,...] [--out=dir] [--quiet] [--snapshots=dir] [--require-finish]
 
 const SAMPLE := 30.0
 

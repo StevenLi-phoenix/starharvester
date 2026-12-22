@@ -11,6 +11,8 @@ var session: GameSession
 var space: SpaceView
 var stock: StockStrip
 
+var colony_card: ColonyCard
+
 var _worlds: VBoxContainer
 var _world_buttons: Array[PlanetButton] = []
 var _research: Medallion
@@ -57,7 +59,8 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	_packs.add_theme_constant_override("separation", 4)
 	_packs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_packs)
-	_goal = Medallion.make(null, 80.0, _on_goal)
+	_goal = Medallion.make(null, 92.0, _on_goal)
+	_goal.key_hint = "?"
 	add_child(_goal)
 	_doctrine = Medallion.make(Art.tex("ui/star"), 80.0, func() -> void: doctrine_requested.emit())
 	_doctrine.tint = Art.GOLD_LIGHT
@@ -200,11 +203,15 @@ func _process(_delta: float) -> void:
 
 
 func _layout(view: Vector2) -> void:
+	# Containers grow by themselves but never shrink again.
+	for box: Control in [_worlds, _packs, _queue]:
+		if box.size != box.get_combined_minimum_size():
+			box.reset_size()
 	_worlds.position = Vector2(26, (view.y - _worlds.size.y) * 0.5)
 	_research.position = Vector2(view.x - 134, 26)
 	_packs.position = Vector2(minf(view.x - 82 - _packs.size.x * 0.5, view.x - _packs.size.x - 14), 138)
-	_goal.position = Vector2(view.x - 122, 192)
-	_doctrine.position = Vector2(view.x - 122, 296)
+	_goal.position = Vector2(view.x - 128, 192)
+	_doctrine.position = Vector2(view.x - 122, 312)
 	_queue.position = Vector2(26, view.y - 106)
 	_surge.position = Vector2(view.x * 0.5 - 44 + (260 if space.rig.focus >= 0 else 0), view.y - 116)
 	_dyson.position = Vector2(view.x - 122, view.y - 186)
@@ -324,6 +331,9 @@ func _update_goal(sim: Sim) -> void:
 			_goal.mark = Art.tex("ui/chart")
 		"colony", "colonies":
 			_goal.icon = Art.tex("ships/pod")
+		"lanes":
+			_goal.icon = Art.tex("ui/ship")
+			_goal.tint = Art.GOLD_LIGHT
 		"ships":
 			_goal.icon = Art.tex("ships/shuttle")
 		"doctrine":

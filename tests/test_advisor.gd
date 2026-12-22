@@ -1,0 +1,88 @@
+extends GdUnitTestSuite
+## The advice is always an order that can be given right now.
+
+
+func test_advice_is_sound_all_the_way_through() -> void:
+	for seed_value in 3:
+		var sim := Sim.new(null, seed_value)
+		var bot := Bot.new(sim, "normal", seed_value)
+		var advisor := Advisor.new(sim)
+		var silent := 0
+		for minute in 100:
+			for i in 60:
+				bot.think()
+				sim.advance(1.0)
+			var advice := advisor.advise()
+			silent += 1 if advice.is_empty() else 0
+			assert_str(_objection(sim, advice)).is_empty()
+		assert_int(silent).is_less(90)
+		bot.plan.sim = null
+		sim.dispose()
+
+
+func test_following_advice_alone_plays_the_opening() -> void:
+	var sim := Sim.new()
+	var advisor := Advisor.new(sim)
+	while sim.time() < 3600.0 and sim.goals.active().id != "doctrine1":
+		_obey(sim, advisor.advise())
+		sim.advance(2.0)
+	assert_str(sim.goals.active().id).is_equal("doctrine1")
+	assert_float(sim.time()).is_less(1500.0)
+	sim.dispose()
+
+
+func _obey(sim: Sim, advice: Dictionary) -> void:
+	match advice.get("do", ""):
+		"tap":
+			sim.tap(advice["world"], advice["slot"])
+		"build":
+			sim.build(advice["world"], advice["slot"], advice["building"], advice["recipe"])
+		"upgrade":
+			sim.upgrade(advice["world"], advice["slot"])
+		"recipe":
+			sim.set_recipe(advice["world"], advice["slot"], advice["recipe"])
+		"clear":
+			sim.demolish(advice["world"], advice["slot"])
+		"move":
+			sim.move(advice["world"], advice["from"], advice["to"])
+		"research":
+			sim.research.enqueue(advice["tech"])
+		"colonize":
+			sim.colonize(advice["world"])
+		"lane":
+			sim.connect_worlds(advice["from"], advice["to"])
+		"ship":
+			sim.add_ship(advice["link"])
+
+
+## Why the order could not be carried out, or "".
+func _objection(sim: Sim, advice: Dictionary) -> String:
+	match advice.get("do", ""):
+		"":
+			return ""
+		"tap":
+			return "" if sim.slot_at(advice["world"], advice["slot"]).is_empty() else "vein is taken"
+		"build":
+			var slot := sim.slot_at(advice["world"], advice["slot"])
+			if not slot.is_empty():
+				return "slot is taken"
+			return "" if sim.is_building_unlocked(advice["building"]) and (advice["recipe"] == "" or sim.is_recipe_unlocked(advice["recipe"])) else "not unlocked: %s" % advice
+		"upgrade":
+			return "" if not sim.upgrade_cost(advice["world"], advice["slot"]).is_empty() else "cannot upgrade"
+		"recipe":
+			return "" if sim.is_recipe_unlocked(advice["recipe"]) else "recipe is locked"
+		"clear":
+			return "" if not sim.slot_at(advice["world"], advice["slot"]).is_empty() else "nothing to clear"
+		"move":
+			return "" if sim.can_move(advice["world"], advice["from"], advice["to"]) else "cannot move"
+		"research":
+			return "" if sim.research.can_queue(advice["tech"]) else "cannot research %s" % advice["tech"]
+		"colonize":
+			return "" if sim.can_colonize(advice["world"]) else "cannot settle"
+		"lane":
+			return "" if sim.fleet.find_link(advice["from"], advice["to"]) < 0 else "lane exists"
+		"ship":
+			return "" if advice["link"] < sim.fleet.links.size() else "no such lane"
+		"doctrine":
+			return "" if not sim.open_doctrine_tiers().is_empty() else "no choice open"
+	return "unknown advice %s" % advice

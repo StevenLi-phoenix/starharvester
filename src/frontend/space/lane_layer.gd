@@ -51,6 +51,20 @@ func middle(index: int) -> Vector2:
 	return curve(index)[16]
 
 
+## Where a lane's button sits. Between a planet and its moon there is no room on
+## the lane itself, so it moves aside.
+func knob(index: int) -> Vector2:
+	var link := session.sim.fleet.links[index]
+	var from := rig.display_position(link.a)
+	var to := rig.display_position(link.b)
+	var bodies := (session.sim.db.worlds[link.a].radius + session.sim.db.worlds[link.b].radius + 100.0) * rig.world_scale()
+	var crowded := clampf(bodies + 60.0 / rig.current_zoom() - from.distance_to(to), 0.0, 90.0 / rig.current_zoom())
+	var at := middle(index)
+	var bulge := at - (from + to) * 0.5
+	var side := bulge.normalized() if bulge.length() > 1.0 else (to - from).orthogonal().normalized()
+	return at + side * crowded
+
+
 func _process(_delta: float) -> void:
 	queue_redraw()
 

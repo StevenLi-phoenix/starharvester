@@ -36,6 +36,7 @@ signal meteor_hit(world: int, slot: int)
 signal flare_changed(active: bool)
 signal goal_completed(goal: GoalDef, reward: Dictionary)
 signal dyson_panel_closed(panels: int)
+signal ring_closed(rings: int)
 signal sphere_completed
 
 var db: GameDB

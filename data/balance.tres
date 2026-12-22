@@ -32,5 +32,6 @@ dyson_panels = 32
 dyson_base_parts = 20.0
 dyson_growth = 1.06
 dyson_power = 15.0
+ring_rate = 0.03
 endless_growth = 1.35
 offline_limit = 43200.0

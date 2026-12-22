@@ -7,7 +7,7 @@ extends RefCounted
 ##   tap{world,slot}  build{world,building,recipe,item}  upgrade{world,slot}
 ##   recipe{world,slot,recipe}  clear{world,slot}  move{world,from,to}
 ##   research{tech}  colonize{world}  lane{from,to}  ship{link}  recall{link}
-##   doctrine{}
+##   doctrine{}  cancel{world,slot}
 ## Empty means: nothing to do but watch.
 
 const LIMIT_INPUT := 1
@@ -16,6 +16,10 @@ const LIMIT_POWER := 3
 ## Seconds of research nobody needs to shorten.
 const WORTH_WAITING := 40.0
 const RUNNING_WELL := 0.85
+## Seconds after which a blueprint only stands in the way.
+const HOPELESS := 480.0
+## Nor is anything worth starting that takes longer than this to pay for.
+const TOO_DEAR := 180.0
 ## After this many technologies idle labs are a waste; before, goals name each one.
 const SCHOOL := 4
 ## What one more round of an endless technology adds to the output.
@@ -39,6 +43,9 @@ func advise() -> Dictionary:
 	_limit_cells = sim.economy.native.get_limit_cells()
 	_utilization = sim.economy.native.get_utilization()
 	if not sim.queue.entries.is_empty():
+		var hopeless := _hopeless_blueprint() if sim.queue.is_full() and sim.research.completed.size() > SCHOOL else {}
+		if not hopeless.is_empty():
+			return hopeless
 		var found := _for_blueprints()
 		if not found.is_empty() or _is_trickling() or sim.queue.is_full():
 			return found
@@ -76,7 +83,8 @@ func advise() -> Dictionary:
 		"dyson":
 			return _for_sphere()
 		"flow":
-			return _need(sim.db.item(condition["item"]).index, Sim.HOME)
+			var found := _need(sim.db.item(condition["item"]).index, Sim.HOME)
+			return found if not found.is_empty() else _for_sphere()
 	return {}
 
 
@@ -100,8 +108,22 @@ func _for_blueprints() -> Dictionary:
 	return {}
 
 
-## The cheapest thing the labs could be busy with. The endless technologies cost
-## a sail a cycle: before the sphere is done they only pay while much of it is left.
+## All places taken and one of them for ages: its materials would do more elsewhere.
+func _hopeless_blueprint() -> Dictionary:
+	var worst := {}
+	var longest := HOPELESS
+	for entry in sim.queue.entries:
+		if entry.kind != Blueprint.Kind.BUILD and entry.kind != Blueprint.Kind.UPGRADE:
+			continue
+		for item: int in entry.cost:
+			var wait := entry.missing(item) / maxf(_made_everywhere(item), 0.001)
+			if wait > longest:
+				longest = wait
+				worst = {"do": "cancel", "world": entry.world, "slot": entry.slot}
+	return worst
+
+
+## The cheapest thing the labs could be busy with.
 func _next_tech() -> String:
 	var best := ""
 	var least := INF
@@ -116,13 +138,14 @@ func _next_tech() -> String:
 	return best
 
 
+## A round of packs takes about as much as one part of the sphere: before that is
+## done, endless research only pays while much of it is left.
 func pays_off(tech: TechDef) -> bool:
 	if sim.dyson.is_complete():
 		return true
 	if tech.id != "endless_industry":
 		return false
-	var sails: float = sim.db.recipe("launch").input_items[sim.db.item("sail").index]
-	return sim.dyson.parts_left() * sails * ENDLESS_GAIN > sim.research.total_cycles(tech.id)
+	return sim.dyson.parts_left() * ENDLESS_GAIN > sim.research.total_cycles(tech.id)
 
 
 ## Everything the blueprints still lack arrives by itself soon enough.
@@ -219,18 +242,36 @@ func _for_lane() -> Dictionary:
 	return {}
 
 
+## The swap that joins most neighbours; an empty place counts as well.
 func _for_pipes() -> Dictionary:
+	var best := {}
+	var most := 0
 	for world in sim.worlds:
 		if not world.colonized:
 			continue
+		var before := _pipes_of(world, -1, -1)
 		for from in world.slots.size():
-			var slot := world.slots[from]
-			if slot.is_empty() or slot.deposit >= 0 or not slot.pipes.is_empty():
+			if world.slots[from].is_empty() or world.slots[from].deposit >= 0:
 				continue
 			for to in world.slots.size():
-				if world.slots[to].is_empty() and sim.can_move(world.index, from, to) and would_connect(world, to, slot.building, slot.recipe, from):
-					return {"do": "move", "world": world.index, "from": from, "to": to}
-	return {}
+				if sim.can_move(world.index, from, to):
+					var gain := _pipes_of(world, from, to) - before
+					if gain > most:
+						most = gain
+						best = {"do": "move", "world": world.index, "from": from, "to": to}
+	return best
+
+
+## Pipes between neighbours if two slots changed places.
+func _pipes_of(world: WorldState, a: int, b: int) -> int:
+	var total := 0
+	for i in world.slots.size():
+		var n := world.right_of(i)
+		var left := world.slots[b if i == a else a if i == b else i]
+		var right := world.slots[b if n == a else a if n == b else n]
+		if not left.is_empty() and not right.is_empty() and sim.economy.pipe_item(left, right) >= 0:
+			total += 1
+	return total
 
 
 func _for_level(level: int) -> Dictionary:
@@ -249,13 +290,20 @@ func _for_level(level: int) -> Dictionary:
 func _for_sphere() -> Dictionary:
 	if _count("launcher") == 0:
 		return _for_unlock("building", "launcher")
+	var weakest := {}
+	var lowest := 99
 	for world in sim.worlds:
-		for slot in world.slots:
+		for i in world.slots.size():
+			var slot := world.slots[i]
 			if slot.building == "launcher" and slot.machine >= 0:
 				var found := _unblock(world.index, slot)
 				if not found.is_empty():
 					return found
-	return {}
+				if slot.level < lowest and _utilization[slot.machine] > RUNNING_WELL and not sim.upgrade_cost(world.index, i).is_empty():
+					lowest = slot.level
+					weakest = {"do": "upgrade", "world": world.index, "slot": i}
+	# Launchers that never pause are what the sphere waits for.
+	return weakest if sim.dyson.seconds_left() > WORTH_WAITING else {}
 
 
 # --- bottlenecks --------------------------------------------------------------
@@ -294,6 +342,9 @@ func _need(item: int, world: int, new_machine: bool = false) -> Dictionary:
 		return _start_making(item)
 	if best_world != world and not _connected(best_world, world):
 		return {"do": "lane", "from": best_world, "to": world}
+	var cheap := _best_upgrade(item, world)
+	if not cheap.is_empty():
+		return cheap
 	match _limits[best.machine]:
 		LIMIT_INPUT, LIMIT_POWER:
 			var deeper := _unblock(best_world, best)
@@ -306,9 +357,49 @@ func _need(item: int, world: int, new_machine: bool = false) -> Dictionary:
 			# Plenty there, too little here: the way between them is too thin.
 			return _more_ships() if best_world != world else {}
 	var position := sim.worlds[best_world].slots.find(best)
-	if not sim.upgrade_cost(best_world, position).is_empty():
-		return {"do": "upgrade", "world": best_world, "slot": position}
-	return _start_making(item)
+	var cost := sim.upgrade_cost(best_world, position)
+	var upgrade := {"do": "upgrade", "world": best_world, "slot": position} if not cost.is_empty() else {}
+	if not upgrade.is_empty() and _wait_for(cost) <= TOO_DEAR:
+		return upgrade
+	var another := _start_making(item)
+	return another if not another.is_empty() else upgrade
+
+
+## The maker of `item` that runs at full speed and gains most for what it costs.
+func _best_upgrade(item: int, world: int) -> Dictionary:
+	var best := {}
+	var most := 0.0
+	for candidate in sim.worlds:
+		if not candidate.colonized or (candidate.index != world and not _connected(candidate.index, world)):
+			continue
+		for i in candidate.slots.size():
+			var slot := candidate.slots[i]
+			if slot.machine < 0 or slot.machine >= _limits.size() or sim.economy.product_of(slot) != item or _utilization[slot.machine] <= RUNNING_WELL or not _free(candidate.index, i):
+				continue
+			var cost := sim.upgrade_cost(candidate.index, i)
+			if cost.is_empty() or _wait_for(cost) > TOO_DEAR:
+				continue
+			var gain := sim.economy.static_rate(slot) / slot.level / _price(cost)
+			if gain > most:
+				most = gain
+				best = {"do": "upgrade", "world": candidate.index, "slot": i}
+	return best
+
+
+## Seconds until the home store could pay for it.
+func _wait_for(cost: Dictionary) -> float:
+	var longest := 0.0
+	for item: int in cost:
+		longest = maxf(longest, (cost[item] - sim.economy.home_stock(item)) / maxf(_made_everywhere(item), 0.001))
+	return longest
+
+
+## Seconds of the whole system's work in it.
+func _price(cost: Dictionary) -> float:
+	var total := 0.0
+	for item: int in cost:
+		total += cost[item] / maxf(_made_everywhere(item), 0.05)
+	return maxf(total, 0.01)
 
 
 ## A ship for the busiest lane; one that idles elsewhere is cheaper than a new one.
@@ -327,6 +418,9 @@ func _more_ships() -> Dictionary:
 		return {}
 	if laziest >= 0 and laziest != busiest and fleet.idle_ships() == 0:
 		return {"do": "recall", "link": laziest}
+	# Every ship costs more than the last; at some point they are not the way.
+	if fleet.idle_ships() == 0 and _wait_for(fleet.next_ship_cost()) > TOO_DEAR:
+		return {}
 	return {"do": "ship", "link": busiest}
 
 
@@ -408,32 +502,70 @@ func _build(building: String, recipe: String = "", world: int = -1) -> Dictionar
 	return _make_room(building, recipe, world)
 
 
-## Every slot is taken: retool or clear the machine whose product nobody wants.
+## Every slot is taken: retool or clear the machine that will be missed least.
 func _make_room(building: String, recipe: String, world: int) -> Dictionary:
-	var clear := {}
+	var best := {}
+	var least := INF
 	for candidate in sim.worlds:
 		if not candidate.colonized or (world >= 0 and candidate.index != world):
 			continue
 		for i in candidate.slots.size():
 			var slot := candidate.slots[i]
-			if slot.machine < 0 or slot.machine >= _limits.size() or slot.deposit >= 0 or slot.recipe == recipe and recipe != "":
+			if slot.deposit >= 0 or slot.is_empty() or not _free(candidate.index, i) or (slot.recipe == recipe and recipe != ""):
 				continue
-			if _limits[slot.machine] == LIMIT_OUTPUT and _utilization[slot.machine] < 0.5 and not _is_last_of_its_kind(slot):
-				if slot.building == building and recipe != "":
-					return {"do": "recipe", "world": candidate.index, "slot": i, "recipe": recipe}
-				if clear.is_empty():
-					clear = {"do": "clear", "world": candidate.index, "slot": i}
-	return clear
+			var loss := _loss(candidate, slot)
+			var retool := slot.building == building and recipe != ""
+			if retool:
+				loss -= 0.5
+			if loss < least:
+				least = loss
+				best = {"do": "recipe", "world": candidate.index, "slot": i, "recipe": recipe} if retool else {"do": "clear", "world": candidate.index, "slot": i}
+	return best
 
 
-## Idle for now, but nothing else makes what it makes.
-func _is_last_of_its_kind(slot: SlotState) -> bool:
+## How much a machine would be missed; INF when it must stay.
+func _loss(world: WorldState, slot: SlotState) -> float:
+	match slot.building:
+		"solar":
+			var supply := sim.db.building("solar").power_supply * slot.level * world.def.solar * sim.mods.mul("solar") * slot.boost
+			var spare := sim.economy.power_supply[world.index] - supply - sim.economy.power_demand[world.index] * 1.2
+			return 2.0 + 0.01 * slot.level if spare > 0.0 else INF
+		"lab":
+			if _count("lab") < 2 or slot.machine >= _limits.size() or slot.machine < 0:
+				return INF
+			return 1.0 + 0.01 * slot.level if _utilization[slot.machine] < 0.5 else 5.0
+		"amplifier":
+			return 1.5 + 0.01 * slot.level
+		"depot":
+			return 2.5 + 0.01 * slot.level
+		"smelter", "assembler":
+			if slot.machine < 0:
+				return 0.0
+			if slot.machine >= _limits.size() or not _others_suffice(slot):
+				return INF
+			var idle := _limits[slot.machine] == LIMIT_OUTPUT and _utilization[slot.machine] < 0.5
+			return 0.01 * slot.level if idle else 3.0 + _utilization[slot.machine]
+	return INF
+
+
+## Could the other makers of its product cover what is used, and match this one?
+## An idle machine may still be the one everything will lean on in a minute.
+func _others_suffice(slot: SlotState) -> bool:
 	var product := sim.economy.product_of(slot)
+	if product < 0:
+		return true
+	var others := 0.0
+	var used := 0.0
 	for world in sim.worlds:
+		used += sim.economy.used[sim.economy.cell(world.index, product)]
 		for other in world.slots:
-			if other != slot and product >= 0 and sim.economy.product_of(other) == product:
-				return false
-	return product >= 0
+			if other != slot and sim.economy.product_of(other) == product:
+				others += sim.economy.static_rate(other) * _output_of(other)
+	return others >= maxf(used * 1.25, sim.economy.static_rate(slot) * _output_of(slot))
+
+
+func _output_of(slot: SlotState) -> float:
+	return float(sim.db.recipe(slot.recipe).output_items[sim.economy.product_of(slot)]) if slot.recipe != "" else 1.0
 
 
 ## Would this machine share a pipe with a neighbour? `ignoring` is a slot that

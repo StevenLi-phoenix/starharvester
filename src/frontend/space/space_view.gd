@@ -89,6 +89,7 @@ func _rebuild(sim: Sim) -> void:
 	sim.world_changed.connect(func(world: int) -> void: worlds[world].refresh())
 	sim.colony_landed.connect(_on_landed)
 	sim.dyson_panel_closed.connect(func(panels: int) -> void: sun.flash_panel(panels - 1))
+	sim.ring_closed.connect(func(_rings: int) -> void: sun.flash_ring())
 	sim.meteor_popped.connect(func(world: int, index: int, _loot: Dictionary) -> void: _meteor_fx(world, index, true))
 	sim.meteor_hit.connect(_on_meteor_hit)
 	sim.surge_used.connect(_on_surge)

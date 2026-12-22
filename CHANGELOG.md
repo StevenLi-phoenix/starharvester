@@ -14,10 +14,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - A countdown to the next alignment with a dotted line where it will be; boosted worlds show how much and for how long
 - The sphere's button tells when the open panel will close and what the launchers wait for
 - Starting over puts the old system on a shelf on the title screen, from where it can be taken back
+- Launchers go on after the ending: sails lay rings round the closed sphere, and every ring adds 3 % to all output
 - Pointing at a stock shows on which worlds the rest of it lies; holding the button on a vein keeps digging
 
 ### Changed
-- Endless research opens with the launcher and competes with the sphere for sails; idle labs no longer hoard packs
+- Endless research opens with the launcher and costs half as much; idle labs no longer hoard packs
+- The hand weighs price against gain: no upgrade or ship that takes minutes to pay for, no clearing of a machine others lean on, and it gives up a blueprint that would take ages
 - Surge and alignment buttons moved to the right edge, off the planets; price tags fill up with what is in stock
 - The hand stays with one hint until the player acts; output shown in a machine's menu is averaged over a few seconds
 - Small planets are drawn smoothly; the comet has a proper head and tails; removing a grown machine asks first
@@ -36,6 +38,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - The finale clears the sky of instruments and frames the star with every settled world
 
 ### Fixed
+- Someone who fills every slot early, or who only follows the hand, can no longer get stuck short of the ending
 - Two quick clicks on "New system" no longer put a finished game out of reach
 - Goods left on a world that no longer makes or uses them are shipped to where they are wanted
 - Banners from the title screen's demo system no longer show up in a new game

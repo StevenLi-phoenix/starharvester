@@ -141,6 +141,9 @@ func _connect_sim(sim: Sim) -> void:
 			Sfx.play("panel", pow(2.0, [0, 2, 4, 7, 9][panels % 5] / 12.0))
 		if sim.db.doctrines.any(func(def: DoctrineDef) -> bool: return def.unlocked_by == "" and def.unlocked_panels == panels):
 			toasts.show_banner(Art.tex("ui/star"), tr("DOCTRINE_PICK"), Art.GOLD_LIGHT))
+	sim.ring_closed.connect(func(rings: int) -> void:
+		Sfx.play("panel", pow(2.0, [0, 2, 4, 7, 9][rings % 5] / 12.0))
+		toasts.show_banner(Art.tex("ui/sphere"), "+%d%%" % roundi(sim.db.balance.ring_rate * 100.0), Art.GOLD_LIGHT))
 	sim.sphere_completed.connect(func() -> void:
 		if not time_lapse.visible:
 			finale.play())

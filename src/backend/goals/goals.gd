@@ -15,6 +15,7 @@ var current: int = 0
 ## Item id -> most ever made per minute, and the record to break next.
 var records: Dictionary = {}
 var record: GoalDef = null
+var _chain: Array[int] = []
 
 
 func _init(p_sim: Sim) -> void:
@@ -41,6 +42,8 @@ func process() -> void:
 func _process_record() -> void:
 	if record == null:
 		_next_record(-1)
+	elif not _is_wanted(sim.db.item(record.condition["item"]).index):
+		_next_record(-1)
 	elif is_met(record.condition):
 		var beaten := record
 		var item := sim.db.item(beaten.condition["item"]).index
@@ -58,10 +61,30 @@ func _next_record(after: int) -> void:
 	var count := sim.db.items.size()
 	for i in range(1, count + 1):
 		var item := sim.db.items[posmod(after + i, count)]
-		if item.tier in [2, 3] and sim.economy.flow[item.index] > 0.01:
+		if item.tier in [2, 3] and sim.economy.flow[item.index] > 0.01 and _is_wanted(item.index):
 			var most := maxf(sim.economy.flow[item.index] * 60.0 * RECORD_STEP, float(records.get(item.id, 0)) * RECORD_AGAIN)
 			set_record(item.id, _round_up(maxf(RECORD_FLOOR, most)))
 			return
+
+
+## Things nobody uses fill the stores and stop flowing: no record in them.
+func _is_wanted(item: int) -> bool:
+	return sim.research.is_running() or _launch_chain().has(item)
+
+
+## Everything a launch is made of, down to the ore.
+func _launch_chain() -> Array[int]:
+	if _chain.is_empty():
+		_chain.assign(sim.db.recipe("launch").input_items.keys())
+		var next := 0
+		while next < _chain.size():
+			for recipe in sim.db.recipes:
+				if recipe.main_output() == _chain[next]:
+					for input: int in recipe.input_items:
+						if not _chain.has(input):
+							_chain.append(input)
+			next += 1
+	return _chain
 
 
 func set_record(item: String, per_minute: int) -> void:

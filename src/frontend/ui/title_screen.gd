@@ -114,6 +114,8 @@ func _draw() -> void:
 	draw_polygon(shade, PackedColorArray([Color(Art.INK, 0.8), Color(Art.INK, 0.8), Color(Art.INK, 0), Color(Art.INK, 0)]))
 	var floor_y := size.y * 0.62
 	draw_polygon(PackedVector2Array([Vector2(0, floor_y), Vector2(size.x, floor_y), size, Vector2(0, size.y)]), PackedColorArray([Color(Art.INK, 0), Color(Art.INK, 0), Color(Art.INK, 0.85), Color(Art.INK, 0.85)]))
+	if not earlier.is_empty():
+		draw_style_box(UiTheme.panel(Color(Art.INK, 0.72), Color(Art.GOLD, 0.35), 22, 1), Rect2(_shelf.position, _shelf.size).grow_individual(24, 14, 24, 10))
 	var chinese := TranslationServer.get_locale().begins_with("zh")
 	var title := tr("GAME_TITLE")
 	var title_size := 148 if chinese else 124

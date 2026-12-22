@@ -259,18 +259,19 @@ func _update_alignment(sim: Sim) -> void:
 ## How long the open panel will take, and what the launchers are short of.
 func _update_sphere(sim: Sim, delta: float) -> void:
 	_dyson.visible = sim.is_building_unlocked("launcher") or sim.dyson.panels > 0
-	_dyson.progress = sim.dyson.progress()
-	_dyson.badge = str(sim.dyson.panels) if sim.dyson.panels > 0 else ""
+	var layers := sim.dyson.panels + sim.dyson.rings
+	_dyson.progress = sim.dyson.parts_done() / sim.dyson.parts_needed() if sim.dyson.is_complete() else sim.dyson.progress()
+	_dyson.badge = "+%d" % sim.dyson.rings if sim.dyson.is_complete() else str(layers) if layers > 0 else ""
 	_dyson.badge_color = Art.GOLD
-	var left := INF if sim.dyson.is_complete() else sim.dyson.seconds_left()
+	var left := sim.dyson.seconds_left()
 	if left > 3600.0:
 		_panel_left = INF
-	elif _panel_left == INF or sim.dyson.panels != _panel_seen or absf(left - _panel_left) > left * 0.5:
+	elif _panel_left == INF or layers != _panel_seen or absf(left - _panel_left) > left * 0.5:
 		_panel_left = left
 	else:
 		_panel_left = lerpf(_panel_left, left, 1.0 - exp(-delta * 0.7))
-	_panel_seen = sim.dyson.panels
-	_dyson.caption = "" if sim.dyson.is_complete() else Art.clock_text(_panel_left)
+	_panel_seen = layers
+	_dyson.caption = Art.clock_text(_panel_left)
 	var short := _launchers_lack(sim)
 	_dyson.caption_icon = Art.item(short) if short >= 0 else null
 	_dyson.caption_color = Art.CORAL if _panel_left == INF else Art.CREAM

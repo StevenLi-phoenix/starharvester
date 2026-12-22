@@ -304,8 +304,6 @@ func _rate_of(world: WorldState, slot: SlotState, bonus: Dictionary) -> float:
 			return 0.0
 		seconds = db.recipe("research").seconds
 	elif slot.building == "launcher":
-		if sim.dyson.is_complete():
-			return 0.0
 		seconds = db.recipe("launch").seconds
 	elif slot.building == "miner":
 		seconds = db.recipe("mine").seconds
@@ -321,6 +319,7 @@ func _rate_of(world: WorldState, slot: SlotState, bonus: Dictionary) -> float:
 	rate *= bonus["all"]
 	rate *= 1.0 + sim.mods.add("specialist") * (same - 1)
 	rate *= 1.0 + sim.mods.add("dyson.rate") * sim.dyson.panels
+	rate *= 1.0 + db.balance.ring_rate * sim.dyson.rings
 	if slot.building == "miner":
 		rate *= world.def.richness
 	return rate

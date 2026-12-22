@@ -59,6 +59,8 @@ func _obey(sim: Sim, advice: Dictionary) -> void:
 			sim.set_recipe(advice["world"], advice["slot"], advice["recipe"])
 		"clear":
 			sim.demolish(advice["world"], advice["slot"])
+		"cancel":
+			sim.cancel_blueprint(sim.queue.at_slot(advice["world"], advice["slot"]).id)
 		"move":
 			sim.move(advice["world"], advice["from"], advice["to"])
 		"research":
@@ -91,6 +93,8 @@ func _objection(sim: Sim, advice: Dictionary) -> String:
 			return "" if sim.is_recipe_unlocked(advice["recipe"]) else "recipe is locked"
 		"clear":
 			return "" if not sim.slot_at(advice["world"], advice["slot"]).is_empty() else "nothing to clear"
+		"cancel":
+			return "" if sim.queue.at_slot(advice["world"], advice["slot"]) != null else "no blueprint there"
 		"move":
 			return "" if sim.can_move(advice["world"], advice["from"], advice["to"]) else "cannot move"
 		"research":
@@ -104,6 +108,40 @@ func _objection(sim: Sim, advice: Dictionary) -> String:
 		"doctrine":
 			return "" if not sim.open_doctrine_tiers().is_empty() else "no choice open"
 	return "unknown advice %s" % advice
+
+
+func test_the_only_wire_maker_is_not_cleared_for_room() -> void:
+	var sim := Play.rich()
+	Play.unlock_all(sim)
+	sim.build(Sim.HOME, 1, "smelter", "wire")
+	sim.build(Sim.HOME, 3, "smelter", "wire")
+	sim.advance(5.0)
+	var strong := sim.slot_at(Sim.HOME, 1)
+	strong.level = 8
+	sim.mark_dirty()
+	sim.advance(1.0)
+	var advisor := Advisor.new(sim)
+	advisor.advise()
+	assert_bool(advisor._others_suffice(strong)).is_false()
+	assert_bool(advisor._others_suffice(sim.slot_at(Sim.HOME, 3))).is_true()
+	sim.dispose()
+
+
+func test_a_blueprint_that_would_take_ages_is_given_up() -> void:
+	var sim := Play.after(2400.0)
+	sim.queue.entries.clear()
+	for world in sim.worlds:
+		for i in world.slots.size():
+			if world.colonized and not sim.queue.is_full() and not sim.upgrade_cost(world.index, i).is_empty():
+				sim.upgrade(world.index, i)
+	assert_bool(sim.queue.is_full()).is_true()
+	assert_str(Advisor.new(sim).advise().get("do", "")).is_not_equal("cancel")
+	for item: int in sim.queue.entries[1].cost:
+		sim.queue.entries[1].cost[item] = 1e7
+	var advice := Advisor.new(sim).advise()
+	assert_str(advice.get("do", "")).is_equal("cancel")
+	assert_int(advice["slot"]).is_equal(sim.queue.entries[1].slot)
+	sim.dispose()
 
 
 func test_a_level_above_the_cap_leads_to_research() -> void:

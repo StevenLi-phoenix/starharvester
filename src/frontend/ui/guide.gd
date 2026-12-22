@@ -144,7 +144,7 @@ func _show_on_world(intention: Dictionary) -> Dictionary:
 			return {"at": _slot(view, intention["from"])["at"], "to": _slot(view, intention["to"])["at"]}
 		"build":
 			return _show_build(view, intention)
-	# Upgrade, retool and clear all start with the machine's own menu.
+	# Upgrade, retool, clear and cancel all start with the machine's own menu.
 	if not dial.is_open() or dial.world != world or dial.slot != intention["slot"]:
 		return _slot(view, intention["slot"])
 	if dial.page == Dial.Page.RECIPE:
@@ -154,7 +154,7 @@ func _show_on_world(intention: Dictionary) -> Dictionary:
 			return _control(dial._buttons[0])
 		"recipe":
 			return _control(dial._buttons[1]) if dial._buttons.size() > 2 else {}
-		"clear":
+		"clear", "cancel":
 			return _control(dial._buttons[-1])
 	return {}
 

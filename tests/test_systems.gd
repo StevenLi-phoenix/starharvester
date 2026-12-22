@@ -241,7 +241,46 @@ func test_the_last_panel_ends_the_story_but_not_the_game() -> void:
 	assert_int(finished[0]).is_equal(1)
 	assert_int(sim.won_tick).is_greater(0)
 	assert_bool(sim.research.can_queue("endless_industry")).is_true()
+	assert_int(sim.dyson.rings).is_equal(3)
 	sim.advance(60.0)
+	sim.dispose()
+
+
+## With the sphere done the factory still has something to work for.
+func test_launchers_lay_rings_round_the_closed_sphere() -> void:
+	var sim := Play.rich(100.0)
+	Play.unlock_all(sim)
+	sim.economy.refund(sim.db.item("alloy").index, 100.0)
+	sim.build(Sim.HOME, 1, "launcher")
+	sim.build(Sim.HOME, 3, "smelter", "plate")
+	sim.dyson.panels = sim.dyson.total_panels()
+	sim.economy.refund(sim.db.item("sail").index, 50.0)
+	sim.economy.refund(sim.db.item("frame").index, 50.0)
+	sim.advance(10.0)
+	var before := sim.economy.static_rate(sim.slot_at(Sim.HOME, 3))
+	assert_float(sim.dyson.parts_done()).is_greater(0.0)
+	sim.economy.native.add_stock(sim.economy.dyson_cell, sim.dyson.parts_needed())
+	sim.advance(1.0)
+	assert_int(sim.dyson.rings).is_equal(1)
+	assert_float(sim.economy.static_rate(sim.slot_at(Sim.HOME, 3))).is_equal_approx(before * (1.0 + sim.db.balance.ring_rate), 0.001)
+	var copy := Play.copy_of(sim)
+	assert_int(copy.dyson.rings).is_equal(1)
+	copy.dispose()
+	sim.dispose()
+
+
+func test_no_record_is_asked_for_what_nobody_uses() -> void:
+	var sim := Play.after(2400.0)
+	sim.goals.current = sim.db.goals.size()
+	sim.research.queue.clear()
+	sim.goals.set_record("circuit", 1 << 30)
+	sim.advance(1.0)
+	assert_bool(sim.research.is_running()).is_false()
+	var record := sim.goals.active()
+	if record != null:
+		assert_bool(sim.goals._launch_chain().has(sim.db.item(record.condition["item"]).index)).is_true()
+	assert_array(sim.goals._launch_chain()).contains([sim.db.item("sail").index, sim.db.item("iron_ore").index])
+	assert_array(sim.goals._launch_chain()).not_contains([sim.db.item("circuit").index])
 	sim.dispose()
 
 

@@ -9,6 +9,8 @@ var fx: FxLayer
 var beam: BeamLayer
 var _sails: Array[Dictionary] = []
 var _sail_debt: float = 0.0
+## No rings that ask to be clicked.
+var quiet: bool = false
 var hovered_meteor: int = -1
 ## Kept after the comet is gone, so its loot can fly from the right place.
 var last_comet: Vector2 = Vector2.ZERO
@@ -212,4 +214,5 @@ func _draw_meteors(zoom_now: float) -> void:
 			rock.append(at + Vector2.from_angle(TAU * k / 7.0 + session.now() * (1.0 + i * 0.2)) * size * [1.0, 0.82, 1.08, 0.9, 1.0, 0.8, 0.95][k])
 		draw_colored_polygon(rock, Color("8a7c98"))
 		draw_circle(at - away.rotated(0.8) * size * 0.25, size * 0.34, Color("5c5270"), true, -1.0, true)
-		draw_arc(at, size * 1.7, 0, TAU, 24, Color(Art.GOLD_LIGHT, 0.75), 1.6 / zoom_now, true)
+		if not quiet:
+			draw_arc(at, size * 1.7, 0, TAU, 24, Color(Art.GOLD_LIGHT, 0.75), 1.6 / zoom_now, true)

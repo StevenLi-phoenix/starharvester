@@ -49,6 +49,8 @@ func play() -> void:
 	space.rig.system_zoom = 0.95
 	space.knobs.hushed = true
 	space.lanes.visible = false
+	space.boosts.visible = false
+	space.sky.quiet = true
 	Sfx.play("dark")
 
 
@@ -60,6 +62,8 @@ func cancel() -> void:
 	space.rig.star_boost = 1.0
 	space.knobs.hushed = false
 	space.lanes.visible = true
+	space.boosts.visible = true
+	space.sky.quiet = false
 	for item in curtain:
 		item.modulate.a = 1.0
 

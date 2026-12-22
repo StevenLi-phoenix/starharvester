@@ -94,6 +94,7 @@ func _show(p_page: Page) -> void:
 	view.selected_slot = slot
 	view.preview_slot = -1
 	view.preview_building = ""
+	_reach = _face() if _face() > face_radius() * 1.02 else 0.0
 	_hint = Control.new()
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_center.add_child(_hint)
@@ -119,9 +120,14 @@ func face_radius() -> float:
 	return space.worlds[world].def.radius * space.rig.target_zoom()
 
 
-## Small worlds have small faces: everything shrinks a little to fit.
+## Small worlds have small faces: everything shrinks a little to fit, and the
+## dial grows past the rim before the words get too small to read.
 func _fit() -> float:
-	return clampf(face_radius() / FACE, 0.70, 1.10)
+	return clampf(face_radius() / FACE, 0.88, 1.10)
+
+
+func _face() -> float:
+	return maxf(face_radius(), FACE * _fit())
 
 
 func _font(size_at_home: int) -> int:
@@ -141,10 +147,10 @@ func _place(button: Medallion, angle: float, distance: float) -> void:
 ## it; what is not known yet leaves a gap.
 func _ring(buttons: Array[Medallion], places: Array[int], count: int) -> void:
 	var step := TAU / count
-	var distance := maxf(face_radius() * 0.69, (SMALLEST + 8.0) * 0.5 / sin(step * 0.5))
+	var distance := maxf(_face() * 0.69, (SMALLEST + 8.0) * 0.5 / sin(step * 0.5))
 	# As large as the fan allows.
 	var diameter := clampf(2.0 * distance * sin(step * 0.5) - 12.0, SMALLEST, LAUNCH_ROOM * _fit())
-	_reach = distance + diameter * 0.5 + 14.0
+	_reach = maxf(_reach, distance + diameter * 0.5 + 14.0)
 	for i in buttons.size():
 		_place(buttons[i], -PI * 0.5 + step * places[i], distance)
 		# Only a control inside the tree forgets the size it was made with.

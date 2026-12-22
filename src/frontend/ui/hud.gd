@@ -124,6 +124,7 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	(_plate as NamePlate).setup(session, space)
 	add_child(_plate)
 	session.sim_changed.connect(_rebuild)
+	space.surge_refused.connect(func(_world: int) -> void: _surge.refuse())
 
 
 func _rebuild(sim: Sim) -> void:
@@ -230,6 +231,8 @@ func _process(delta: float) -> void:
 	_surge.dimmed = sim.surge.charges == 0
 	_surge.progress = sim.surge.charge_progress if sim.surge.charges < sim.surge.capacity() else 1.0
 	# Full charges go to waste: ask for a target.
+	_surge.caption_stays = space.aiming_surge
+	_surge.caption = tr("SURGE_AIM") if space.aiming_surge else tr("SURGE")
 	_surge.calling = space.aiming_surge or (sim.surge.capacity() > 0 and sim.surge.charges >= sim.surge.capacity())
 	_update_alignment(sim)
 	_update_sphere(sim, delta)
@@ -267,11 +270,11 @@ func _update_sphere(sim: Sim, delta: float) -> void:
 	# Launchers fire in bursts, as their goods arrive: judge by the last while.
 	var pace := sim.economy.made[sim.economy.dyson_cell]
 	if session.is_running():
-		_panel_pace = pace if _panel_seen < 0 else lerpf(_panel_pace, pace, 1.0 - exp(-delta / 12.0))
+		_panel_pace = pace if _panel_seen < 0 else lerpf(_panel_pace, pace, 1.0 - exp(-delta / 20.0))
 	var left := (sim.dyson.parts_needed() - sim.dyson.parts_done()) / maxf(_panel_pace, 0.0001)
 	_panel_left = left if left < 3600.0 else INF
 	_panel_seen = layers
-	_dyson.caption = Art.clock_text(_panel_left)
+	_dyson.caption = Art.about_text(_panel_left)
 	var short := _launchers_lack(sim)
 	_dyson.caption_icon = Art.item(short) if short >= 0 else null
 	_dyson.caption_color = Art.CORAL if _panel_left == INF else Art.CREAM

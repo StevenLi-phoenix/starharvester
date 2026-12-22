@@ -242,8 +242,14 @@ func _free_spot(node: Medallion) -> Vector2:
 	for id: String in _nodes:
 		var other: Medallion = _nodes[id]
 		if other != node and other.visible:
-			taken.append(Rect2(other.global_position, other.size + Vector2(0, 24)))
-	return Placement.beside(Rect2(node.global_position, node.size + Vector2(0, 24)), _card.size, taken, Rect2(Vector2(16, 16), size - Vector2(32, 32)))
+			taken.append(_with_name(other))
+	return Placement.beside(_with_name(node), _card.size, taken, Rect2(Vector2(16, 16), size - Vector2(32, 32)))
+
+
+## A star and the name written under it.
+func _with_name(node: Medallion) -> Rect2:
+	var wide := maxf(node.size.x, UiTheme.numbers.get_string_size(node.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, node.caption_size).x)
+	return Rect2(node.global_position + Vector2((node.size.x - wide) * 0.5, 0), Vector2(wide, node.size.y + 26.0))
 
 
 func _clear_card() -> void:

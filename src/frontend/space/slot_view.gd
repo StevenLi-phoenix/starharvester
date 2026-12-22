@@ -67,8 +67,9 @@ func refresh(what: String = "") -> void:
 			_drop = 0.0
 		"upgraded":
 			_flash = 1.0
-			fx.ring(chest(), 6.0, 36.0, Art.GOLD_LIGHT, 0.55)
-			fx.burst(chest(8.0), up(), Art.GOLD_LIGHT, 16, 70.0)
+			fx.ring(chest(), 6.0, 44.0, Art.GOLD_LIGHT, 0.6)
+			fx.ring(chest(), 2.0, 26.0, Art.CREAM, 0.35)
+			fx.burst(chest(8.0), up(), Art.GOLD_LIGHT, 26, 95.0)
 	queue_redraw()
 
 
@@ -150,17 +151,21 @@ func animate(delta: float, sun: Vector2, detail: bool) -> void:
 	elif _drop < 1.0:
 		set_meta("falling", true)
 	_body.position = Vector2(0, -height - _lift * 6.0)
-	var squash := sin(clampf(_flash, 0.0, 1.0) * PI) * 0.10
+	# An upgrade hops: crouch, leap, land.
+	var hop := 1.0 - clampf(_flash, 0.0, 1.0)
+	if _flash > 0.0:
+		_body.position.y -= 13.0 * maxf(0.0, sin((hop - 0.18) / 0.52 * PI)) if hop > 0.18 and hop < 0.70 else 0.0
+	var squash := 0.22 * sin(hop * TAU * 1.5) * (1.0 - hop) * -1.0 if _flash > 0.0 else 0.0
 	_body.scale = Vector2(1.0 - squash * 0.6, 1.0 + squash)
 	var shade := Art.NIGHT.lerp(Art.DAY, day)
 	if state.stunned_until > session.sim.tick:
 		shade = shade.lerp(Color(0.35, 0.35, 0.45), 0.6)
 	if session.sim.worlds[world].surge_until > session.sim.tick:
 		shade = shade.lerp(Color(1.25, 1.1, 1.5), 0.45 + 0.25 * sin(session.now() * 14.0 + _phase))
-	shade = shade.lerp(Color(1.7, 1.5, 1.1), _flash)
+	shade = shade.lerp(Color(2.4, 2.1, 1.5), _flash)
 	_body.modulate = Color(shade, 0.55 if dragged else 1.0)
 	if _lit != null:
-		_lit.modulate = Color(2.5, 2.2, 1.8, clampf(1.0 - day * 1.6, 0.0, 1.0) * (1.0 if _activity > 0.05 or state.machine < 0 else 0.45))
+		_lit.modulate = Color(2.8, 2.4, 1.8, clampf(1.0 - day * 1.6, 0.0, 1.0) * (1.0 if _activity > 0.05 or state.machine < 0 else 0.35))
 	if detail:
 		_animate_parts(delta, sun)
 		_update_bubble(delta)

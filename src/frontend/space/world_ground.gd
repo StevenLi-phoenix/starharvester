@@ -34,13 +34,12 @@ func _draw_ghost(at: Vector2, up: Vector2, building: String, alpha: float, progr
 	var size := Vector2(192, 224) * SlotView.UNIT
 	draw_set_transform(at, up.angle() + PI * 0.5, Vector2.ONE)
 	var foot := size.y * 208.0 / 224.0
-	draw_texture_rect(texture, Rect2(-size.x * 0.5, -foot, size.x, size.y), false, Color(0.55, 0.78, 1.0, alpha * 0.75))
+	draw_texture_rect(texture, Rect2(-size.x * 0.5, -foot, size.x, size.y), false, Color(Art.BLUEPRINT, alpha * 0.85))
 	if progress > 0.0:
 		var source := texture.get_size()
 		var line := lerpf(208.0, 20.0, progress) / 224.0
 		draw_texture_rect_region(texture, Rect2(-size.x * 0.5, -foot + size.y * line, size.x, size.y * (1.0 - line)),
 			Rect2(0, source.y * line, source.x, source.y * (1.0 - line)), Color(1, 1, 1, 0.92))
-		draw_line(Vector2(-20, -foot + size.y * line), Vector2(20, -foot + size.y * line), Color(Art.GOLD_LIGHT, 0.9), 0.9, true)
 	draw_set_transform(Vector2.ZERO)
 
 

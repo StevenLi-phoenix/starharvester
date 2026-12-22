@@ -316,6 +316,40 @@ func test_events_and_surge_answer_to_clicks() -> void:
 	assert_int(sim.worlds[main.space.rig.focus].surge_until).is_greater(sim.tick)
 
 
+func test_a_surge_that_cannot_be_used_asks_again() -> void:
+	var sim := Play.rich()
+	Play.unlock_all(sim)
+	sim.surge.charges = 2
+	await _play(sim)
+	main.space.show_system()
+	await _frames(60)
+	assert_bool(sim.use_surge(Sim.HOME)).is_true()
+	await _click(_middle(main.hud._surge))
+	assert_bool(main.space.aiming_surge).is_true()
+	await _click(_world(Sim.HOME))
+	assert_bool(main.space.aiming_surge).override_failure_message("still looking for a world").is_true()
+	assert_int(main.space.rig.focus).is_equal(-1)
+	assert_int(sim.surge.charges).is_equal(1)
+	await _click(Vector2(400, 900))
+	assert_bool(main.space.aiming_surge).is_false()
+
+
+func test_the_open_panel_faces_the_player() -> void:
+	var sim := Play.rich()
+	Play.unlock_all(sim)
+	await _play(sim)
+	main.space.show_system()
+	var sun := main.space.sun
+	for panel in [0, 7, 19, 31]:
+		sim.dyson.panels = panel
+		await _frames(150)
+		var center := Vector3.ZERO
+		for corner in sun._faces[panel]:
+			center += corner
+		var seen := Basis(Vector3.UP, sun._spin) * SunView.TILT * center
+		assert_float(seen.z).override_failure_message("panel %d is hidden behind the star" % panel).is_greater(0.0)
+
+
 func test_keys_wheel_and_settings() -> void:
 	var sim := Play.after(900.0)
 	await _play(sim)

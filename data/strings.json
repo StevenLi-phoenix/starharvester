@@ -579,6 +579,10 @@
 		"zh": "脉冲",
 		"en": "Surge"
 	},
+	"SURGE_AIM": {
+		"zh": "点一颗星球",
+		"en": "Pick a world"
+	},
 	"SPHERE": {
 		"zh": "戴森球",
 		"en": "Dyson sphere"

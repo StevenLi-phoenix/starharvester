@@ -106,7 +106,13 @@ func _reconsider(advice: Dictionary) -> void:
 
 func _show(intention: Dictionary) -> Dictionary:
 	if chart.visible:
-		return _control(chart._nodes[intention["tech"]]) if intention.get("do", "") == "research" else _control(chart._close_button)
+		if intention.get("do", "") != "research":
+			return _control(chart._close_button)
+		# From above, or the hand would lie on the name of what it points at.
+		var spot := _control(chart._nodes[intention["tech"]])
+		if not spot.is_empty():
+			spot["above"] = true
+		return spot
 	if intention.is_empty():
 		return {}
 	match intention["do"]:
@@ -222,7 +228,7 @@ func _draw() -> void:
 	var beat := fposmod(time * (2.6 if _target.get("fast", false) else 1.1), 1.0)
 	var push := maxf(0.0, sin(beat * PI)) * 12.0
 	draw_arc(_shown_at, 20.0 + beat * 34.0, 0, TAU, 48, Color(Art.GOLD_LIGHT, (1.0 - beat) * _alpha), 4.0, true)
-	var side := Vector2(-1.0 if _shown_at.x > size.x - 60.0 else 1.0, -1.0 if _shown_at.y > size.y - 90.0 else 1.0)
+	var side := Vector2(-1.0 if _shown_at.x > size.x - 60.0 else 1.0, -1.0 if _from_above(_shown_at) else 1.0)
 	_draw_hand(_shown_at + (Vector2(6, 8) + Vector2(12, 14) * (1.0 - push / 12.0)) * side, _alpha)
 
 
@@ -241,10 +247,14 @@ func _draw_drag(time: float) -> void:
 	_draw_hand(from.lerp(to, pull) + Vector2(6, 8) + lifted, _alpha * smoothstep(0.0, 0.12, phase) * (1.0 - smoothstep(0.88, 1.0, phase)))
 
 
+func _from_above(tip: Vector2) -> bool:
+	return tip.y > size.y - 90.0 or _target.get("above", false)
+
+
 ## `tip` is where the finger touches. Near the lower or right edge the hand
 ## reaches in from the other side instead of leaving the screen.
 func _draw_hand(tip: Vector2, alpha: float) -> void:
-	var flip := Vector2(-1.0 if tip.x > size.x - 60.0 else 1.0, -1.0 if tip.y > size.y - 90.0 else 1.0)
+	var flip := Vector2(-1.0 if tip.x > size.x - 60.0 else 1.0, -1.0 if _from_above(tip) else 1.0)
 	var box := Rect2(Vector2(-29, -4), Vector2(68, 68))
 	draw_set_transform(tip + Vector2(2, 4), 0.0, flip)
 	draw_texture_rect(Art.tex("ui/hand"), box, false, Color(Art.INK, 0.6 * alpha))

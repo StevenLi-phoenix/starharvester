@@ -174,7 +174,10 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius - 1.0, Color(face.lerp(Color.WHITE, 0.10 * _hover), face.a), true, -1.0, true)
 	# Sheen on the upper half of the enamel.
 	draw_arc(Vector2.ZERO, radius - 7.0, PI * 1.12, PI * 1.62, 18, Color(1, 1, 1, 0.13 * alpha), 3.0, true)
-	draw_arc(Vector2.ZERO, radius - 2.0, 0.0, TAU, 64, Color(rim.lerp(Art.GOLD_LIGHT, 1.0 if price >= 1.0 else _hover), alpha), 5.0 if price >= 1.0 else 2.6, true)
+	var edge := rim.lerp(Art.GOLD_LIGHT, 1.0 if price >= 1.0 else _hover)
+	if price >= 0.0 and price < 1.0:
+		edge = Art.BLUEPRINT.lerp(Color.WHITE, 0.6 * _hover)
+	draw_arc(Vector2.ZERO, radius - 2.0, 0.0, TAU, 64, Color(edge, alpha), 5.0 if price >= 1.0 else 2.6, true)
 	if progress >= 0.0:
 		draw_arc(Vector2.ZERO, radius - 2.0, 0.0, TAU, 64, Color(Art.INK.lerp(rim, 0.38), 0.95 * alpha), 5.5, true)
 		if _shown_progress > 0.004:
@@ -186,9 +189,8 @@ func _draw() -> void:
 		var fit := box * (source / maxf(source.x, source.y))
 		if price >= 0.0 and price < 1.0:
 			var empty := 1.0 - price
-			draw_texture_rect(icon, Rect2(-fit * 0.5, fit), false, Color(0.62, 0.84, 1.0, 0.80 * alpha))
+			draw_texture_rect(icon, Rect2(-fit * 0.5, fit), false, Color(Art.BLUEPRINT, 0.80 * alpha))
 			draw_texture_rect_region(icon, Rect2(-fit.x * 0.5, fit.y * (empty - 0.5), fit.x, fit.y * price), Rect2(0.0, source.y * empty, source.x, source.y * price), Color(tint, tint.a * alpha))
-			draw_line(Vector2(-fit.x * 0.42, fit.y * (empty - 0.5)), Vector2(fit.x * 0.42, fit.y * (empty - 0.5)), Color(Art.GOLD_LIGHT, 0.9 * alpha), 2.0, true)
 		else:
 			draw_texture_rect(icon, Rect2(-fit * 0.5, fit), false, Color(tint, tint.a * alpha))
 	if mark != null:

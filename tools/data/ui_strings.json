@@ -30,6 +30,7 @@
 	"ALIGNED": {"zh": "连珠 产能", "en": "Aligned: output"},
 	"PAUSED": {"zh": "已暂停", "en": "Paused"},
 	"SURGE": {"zh": "脉冲", "en": "Surge"},
+	"SURGE_AIM": {"zh": "点一颗星球", "en": "Pick a world"},
 	"SPHERE": {"zh": "戴森球", "en": "Dyson sphere"},
 	"SYSTEM": {"zh": "全系", "en": "System"},
 	"RESEARCH": {"zh": "科研", "en": "Research"},

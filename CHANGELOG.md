@@ -18,6 +18,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - Pointing at a stock shows on which worlds the rest of it lies; holding the button on a vein keeps digging
 
 ### Changed
+- The sphere turns the panel being built towards the player, and a closed one drops into its frame
+- Choosing a world for a surge marks the ones that can take it; one that is still running refuses and the choice stays open
+- What is not paid for has a blue rim; menus on small worlds are larger; upgrades hop and flash
+- Lane numbers keep clear of surge labels and of the buttons at the edges; meteors carry a turning target instead of a ring
+- Machines on the night side keep their colours; far-off countdowns are rounded to minutes
 - Buttons that cannot be paid for yet look like a blueprint filling up, not like something switched off: clicking always works
 - Power from the sphere that a world does not need drives its machines harder, up to 10 % per 100 units; the name plate shows it
 - Home also ships what it hoards to worlds that need it and cannot make it
@@ -49,6 +54,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - The finale clears the sky of instruments and frames the star with every settled world
 
 ### Fixed
+- The card in the star chart and the pointing hand no longer cover the names of technologies
 - Recipes no longer cover each other on the faces of small worlds
 - Someone who fills every slot early, or who only follows the hand, can no longer get stuck short of the ending
 - Two quick clicks on "New system" no longer put a finished game out of reach

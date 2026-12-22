@@ -64,5 +64,7 @@
 	"EFFECT_surge.recharge": {"zh": "充能", "en": "Recharge"},
 	"EFFECT_dyson.power": {"zh": "戴森球供电", "en": "Sphere power"},
 	"PER_MINUTE": {"zh": "/分", "en": "/min"},
-	"FINALE_TITLE": {"zh": "星光尽收", "en": "The star is yours"}
+	"FINALE_TITLE": {"zh": "星光尽收", "en": "The star is yours"},
+	"CHORUS_TITLE": {"zh": "群星收割者", "en": "Star Harvester"},
+	"ALIGN": {"zh": "连珠", "en": "Alignment"}
 }

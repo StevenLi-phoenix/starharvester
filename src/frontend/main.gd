@@ -28,6 +28,7 @@ var title: TitleScreen
 var settings: SettingsPanel
 var time_lapse: TimeLapse
 var finale: Finale
+var chorus: Chorus
 var audio: AudioDirector
 
 var _game_ui: Control
@@ -56,7 +57,8 @@ func _ready() -> void:
 	space.backdrop.seeds.arrived.connect(_on_star)
 	space.backdrop.seeds.sang.connect(func(note: int) -> void:
 		if not on_title:
-			Sfx.play("panel", _note(note)))
+			Sfx.play("panel", _note(note))
+			chorus.sing(note))
 	show_title()
 
 
@@ -107,6 +109,10 @@ func _build_ui() -> void:
 	_game_ui.add_child(finale)
 	finale.setup(session, space)
 	finale.curtain = [hud, toasts, flying]
+	chorus = Chorus.new()
+	_game_ui.add_child(chorus)
+	chorus.setup(session, space)
+	chorus.curtain = finale.curtain
 
 	title = TitleScreen.new()
 	layer.add_child(title)
@@ -169,6 +175,7 @@ func show_title() -> void:
 	on_title = true
 	time_lapse.cancel()
 	finale.cancel()
+	chorus.cancel()
 	session.saving_enabled = false
 	_game_ui.visible = false
 	title.can_continue = session.store.exists()
@@ -242,6 +249,7 @@ func _enter(sim: Sim) -> void:
 	on_title = false
 	time_lapse.cancel()
 	finale.cancel()
+	chorus.cancel()
 	# Whatever happened behind the title stays there.
 	toasts.clear()
 	flying.clear()
@@ -274,7 +282,7 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
-	space.input_locked = on_title or settings.visible or chart.visible or picker.visible or time_lapse.visible or finale.visible
+	space.input_locked = on_title or settings.visible or chart.visible or picker.visible or time_lapse.visible or finale.visible or chorus.visible
 	if not on_title and not time_lapse.visible:
 		# Reading the chart or choosing a doctrine should never cost anything.
 		session.held = settings.visible or picker.visible
@@ -341,6 +349,12 @@ func _on_star(number: int) -> void:
 	if not Voyages.closes_constellation(number):
 		Sfx.play("panel", 1.5)
 		toasts.show_banner(Art.tex("ui/star"), prize, Art.GOLD_LIGHT)
+		return
+	if posmod(number, Voyages.total_stars()) == 0:
+		# The whole sky is lit: the second ending.
+		chart.close()
+		picker.close()
+		chorus.play()
 		return
 	space.celebrate()
 	toasts.show_banner(Art.tex("ui/star"), "%s  %s" % [tr("CONSTELLATION_%d" % SeedSky.seat(number).x), prize], Art.GOLD_LIGHT)

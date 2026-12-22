@@ -625,3 +625,83 @@ func test_the_coming_alignment_draws_only_what_is_on_the_screen() -> void:
 	var dots := beam.dots()
 	assert_int(dots.size()).is_between(12, 100)
 	assert_bool(dots[0].dot(dots[-1]) < 0.0).is_true()
+
+
+func test_asking_what_to_do_is_always_answered() -> void:
+	var sim := Play.after(900.0)
+	await _play(sim)
+	# One blueprint fills by itself and nothing else is worth an order.
+	var entry := Blueprint.new()
+	entry.kind = Blueprint.Kind.UPGRADE
+	entry.world = Sim.HOME
+	entry.slot = 0
+	entry.building = sim.slot_at(Sim.HOME, 0).building
+	entry.cost = {sim.db.item("plate").index: 5000.0}
+	sim.queue.entries = [entry]
+	main.guide._advisor = _Silent.new(sim)
+	await _frames(5)
+	await _click(_middle(main.hud._goal))
+	await _frames(20)
+	assert_bool(main.guide._target.get("wait", false)).is_true()
+	assert_vector(main.guide._target["at"]).is_equal(_middle(main.hud.blueprint_button(entry.id)))
+	sim.queue.entries = []
+	await _frames(20)
+	assert_bool(main.guide._target.has("at")).override_failure_message("something is always shown").is_true()
+
+
+## An advisor with nothing to say.
+class _Silent extends Advisor:
+	func advise() -> Dictionary:
+		return {}
+
+
+func test_the_hand_leads_to_the_end_of_the_way() -> void:
+	var sim := Play.after(2400.0)
+	await _play(sim)
+	var guide := main.guide
+	guide._summoned = 1.0
+	guide._reconsider({"do": "upgrade", "world": 1, "slot": 0})
+	guide._held = Guide.HOLD - 0.05
+	guide._alpha = 1.0
+	main.space.rig.focus_on(1, true)
+	await _frames(2)
+	assert_float(guide._held).is_less(1.0)
+	assert_float(guide._summoned).is_greater(Guide.LED - 1.0)
+
+
+func test_a_new_lane_asks_for_its_ship() -> void:
+	var sim := Play.rich()
+	Play.unlock_all(sim)
+	sim.colonize(1)
+	sim.advance(120.0)
+	# The ship that came with the world is gone.
+	sim.fleet.ships.clear()
+	await _play(sim, -1)
+	await _drag(_world(0), _world(1))
+	assert_int(sim.fleet.links.size()).is_equal(1)
+	assert_int(sim.queue.entries.size() + sim.fleet.ships_on(0)).is_equal(1)
+
+
+func test_the_last_star_of_all_makes_the_sky_sing() -> void:
+	var sim := Play.after(900.0)
+	sim.dyson.panels = sim.dyson.total_panels()
+	sim.goals.current = sim.db.goals.size()
+	sim.voyages.launched = Voyages.total_stars() - 1
+	sim.advance(1.0)
+	var circuit := sim.db.item("circuit").index
+	sim.voyages.cargo = {circuit: 100.0}
+	sim.voyages.loaded = {circuit: 100.0}
+	await _play(sim)
+	Engine.time_scale = 6.0
+	await _click(_middle(main.hud._goal))
+	assert_int(sim.voyages.launched).is_equal(Voyages.total_stars())
+	await get_tree().create_timer(SeedSky.FLIGHT + 1.5).timeout
+	assert_bool(main.chorus.visible).is_true()
+	assert_float(main.hud.modulate.a).is_less(0.2)
+	await get_tree().create_timer(SeedSky.SLOW_NOTE * Voyages.total_stars() + 8.0).timeout
+	Engine.time_scale = 1.0
+	assert_float(main.chorus._gathered()).is_equal(1.0)
+	await _click(SCREEN * 0.5)
+	assert_bool(main.chorus.visible).is_false()
+	assert_float(main.hud.modulate.a).is_equal(1.0)
+	assert_bool(main.space.lanes.visible).is_true()

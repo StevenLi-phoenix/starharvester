@@ -35,6 +35,8 @@ var _dusk: float = 0.0
 var _panel_left: float = INF
 var _panel_seen: int = -1
 var _panel_pace: float = 0.0
+var _panel_weight: float = 0.0
+var _launch_power: int = 0
 
 
 func setup(p_session: GameSession, p_space: SpaceView) -> void:
@@ -160,13 +162,20 @@ func surge_center() -> Vector2:
 	return _surge.global_position + _surge.size * 0.5
 
 
-## Where to give up a blueprint: its cross, or its picture while that is hidden.
-func cancel_button(id: int) -> Medallion:
+func blueprint_button(id: int) -> Medallion:
 	for button in _queue.get_children():
 		if button.has_meta("entry") and (button.get_meta("entry") as Blueprint).id == id and not button.is_queued_for_deletion():
-			var cross: Medallion = button.get_meta("cross")
-			return cross if cross.visible else button
+			return button
 	return _goal
+
+
+## Where to give up a blueprint: its cross, or its picture while that is hidden.
+func cancel_button(id: int) -> Medallion:
+	var button := blueprint_button(id)
+	if not button.has_meta("cross"):
+		return button
+	var cross: Medallion = button.get_meta("cross")
+	return cross if cross.visible else button
 
 
 func celebrate_goal() -> void:
@@ -275,6 +284,8 @@ func _update_alignment(sim: Sim) -> void:
 	_align.calling = now
 	_align.progress = 1.0 - left / SkyEvents.FORECAST
 	_align.caption = "×" + Art.factor(sim.db.balance.syzygy_power + sim.mods.add("syzygy.power")) if now else Art.clock_text(left)
+	if _align._is_hover:
+		_align.caption = "%s  %s" % [tr("ALIGN"), _align.caption]
 	_align.caption_color = Art.GOLD_LIGHT if now or left < 15.0 else Art.CREAM
 
 
@@ -287,12 +298,27 @@ func _update_sphere(sim: Sim, delta: float) -> void:
 	_dyson.badge_color = Art.GOLD
 	# Launchers fire in bursts, as their goods arrive: judge by the last while.
 	var pace := sim.economy.made[sim.economy.dyson_cell]
-	if session.is_running():
-		_panel_pace = pace if _panel_seen < 0 else lerpf(_panel_pace, pace, 1.0 - exp(-delta / 20.0))
-	var left := (sim.dyson.parts_needed() - sim.dyson.parts_done()) / maxf(_panel_pace, 0.0001)
+	var power := 0
+	for slot in sim.economy.machine_slots:
+		if slot.building == "launcher":
+			power += slot.level
+	if _panel_seen < 0 or power != _launch_power:
+		# More launchers, a new pace: what was measured before counts for little.
+		var keep := 0.0 if _panel_seen < 0 else 0.1
+		_launch_power = power
+		_panel_weight *= keep
+		_panel_pace *= keep
+	if session.is_running() and (pace > 0.0 or _panel_weight > 0.0):
+		var share := 1.0 - exp(-delta / 20.0)
+		_panel_pace = lerpf(_panel_pace, pace, share)
+		_panel_weight = lerpf(_panel_weight, 1.0, share)
+	# Shortly after the first sail the average is young: weigh it accordingly.
+	var left := (sim.dyson.parts_needed() - sim.dyson.parts_done()) / maxf(_panel_pace / maxf(_panel_weight, 0.0001), 0.0001)
 	_panel_left = left if left < 3600.0 else INF
 	_panel_seen = layers
 	_dyson.caption = Art.about_text(_panel_left)
+	if _dyson._is_hover:
+		_dyson.caption = "%s  %s" % [tr("GOAL_dyson"), _dyson.caption]
 	var short := _launchers_lack(sim)
 	_dyson.caption_icon = Art.item(short) if short >= 0 else null
 	_dyson.caption_color = Art.CORAL if _panel_left == INF else Art.CREAM
@@ -407,12 +433,22 @@ func _update_research(sim: Sim) -> void:
 			for item in tech.pack_items:
 				var icon := UiTheme.icon(Art.item(item), 30)
 				icon.set_meta("item", item)
+				icon.draw.connect(_draw_shortage.bind(icon))
 				_packs.add_child(icon)
 	var missing := _missing_packs(sim)
 	for icon in _packs.get_children():
 		if icon.has_meta("item"):
 			var short: bool = missing.has(icon.get_meta("item"))
-			(icon as TextureRect).modulate = Color(1, 1, 1, 0.70 + 0.25 * sin(Time.get_ticks_msec() * 0.008)) if short else Color.WHITE
+			if short or icon.get_meta("short", false):
+				icon.queue_redraw()
+			icon.set_meta("short", short)
+
+
+## The pack all research waits for wears the colour of every other shortage.
+func _draw_shortage(icon: Control) -> void:
+	if icon.get_meta("short", false):
+		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
+		icon.draw_arc(icon.size * 0.5, 15.0 + 1.5 * beat, 0, TAU, 40, Color(Art.CORAL, 0.65 + 0.35 * beat), 2.6, true)
 
 
 ## Packs that labs are waiting for right now.

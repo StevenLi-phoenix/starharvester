@@ -114,8 +114,10 @@ func _draw() -> void:
 		var grow := 1.0 + 0.28 * sin(_pulse[item] * PI)
 		var icon_size := picture * grow
 		var icon_at := Vector2(rect.position.x + text_x - 3.0 - picture * 0.5, 23)
-		draw_texture_rect(Art.item(item), Rect2(icon_at - Vector2.ONE * icon_size * 0.5, Vector2.ONE * icon_size), false)
-		var color := Art.CREAM
+		# Among so many, what the store is full of steps back; what runs short stands out.
+		var plenty := dense and _shown[item] >= cap * 0.97 and not wanted.has(item) and _hover != item
+		draw_texture_rect(Art.item(item), Rect2(icon_at - Vector2.ONE * icon_size * 0.5, Vector2.ONE * icon_size), false, Color(1, 1, 1, 0.5 if plenty else 1.0))
+		var color := Art.MUTED if plenty else Art.CREAM
 		if wanted.has(item):
 			color = Art.CORAL
 		elif _pulse[item] > 0.0:
@@ -123,7 +125,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(rect.position.x + text_x, 30), Art.short_number(_shown[item]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20 if dense else 21, color)
 		var line := Rect2(rect.position.x + 8, CHIP.y - 13, rect.size.x - 18, 3)
 		draw_rect(line, Color(Art.INK, 0.9))
-		draw_rect(Rect2(line.position, Vector2(line.size.x * clampf(_shown[item] / cap, 0, 1), 3)), Color(Art.item_color(item), 0.95))
+		draw_rect(Rect2(line.position, Vector2(line.size.x * clampf(_shown[item] / cap, 0, 1), 3)), Color(Art.item_color(item), 0.45 if plenty else 0.95))
 	if _hover >= 0:
 		_draw_tip(_hover, font)
 

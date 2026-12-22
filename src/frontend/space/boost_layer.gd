@@ -50,7 +50,10 @@ func _draw() -> void:
 		draw_arc(at, radius, -PI * 0.5, tip, 96, Color(color, 0.95 * alpha), (5.0 if left > 0.0 else 3.0) * pixel, true)
 		if left > 0.0:
 			draw_circle(at + Vector2.from_angle(tip) * radius, 6.0 * pixel, Color(Art.CREAM, alpha), true, -1.0, true)
-		_draw_factor(at + Vector2.from_angle(-PI * 0.25) * radius, "×" + Art.factor(_last[index]), color, alpha, pixel * (1.0 + 0.5 * rig.closeness()))
+		# Between two machines, where neither has a word to say.
+		var step := TAU / world.slots.size()
+		var gap := (roundf(PI * 0.25 / step - 0.5) + 0.5) * step - PI * 0.5
+		_draw_factor(at + Vector2.from_angle(gap) * radius, "×" + Art.factor(_last[index]), color, alpha, pixel * (1.0 + 0.5 * rig.closeness()))
 
 
 func _draw_factor(at: Vector2, text: String, color: Color, alpha: float, pixel: float) -> void:

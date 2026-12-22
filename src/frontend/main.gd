@@ -142,6 +142,8 @@ func _connect_sim(sim: Sim) -> void:
 		if sim.db.doctrines.any(func(def: DoctrineDef) -> bool: return def.unlocked_by == "" and def.unlocked_panels == panels):
 			toasts.show_banner(Art.tex("ui/star"), tr("DOCTRINE_PICK"), Art.GOLD_LIGHT))
 	sim.ring_closed.connect(func(rings: int) -> void:
+		if time_lapse.visible:
+			return
 		Sfx.play("panel", pow(2.0, [0, 2, 4, 7, 9][rings % 5] / 12.0))
 		toasts.show_banner(Art.tex("ui/sphere"), "+%d%%" % roundi(sim.db.balance.ring_rate * 100.0), Art.GOLD_LIGHT))
 	sim.sphere_completed.connect(func() -> void:
@@ -310,7 +312,7 @@ func _on_colony(world: int) -> void:
 
 
 func _on_alignment(worlds: PackedInt32Array) -> void:
-	if worlds.is_empty():
+	if worlds.is_empty() or time_lapse.visible:
 		return
 	toasts.show_banner(Art.tex("ui/align"), "%s ×%s" % [tr("ALIGNED"), Art.factor(session.sim.db.balance.syzygy_power + session.sim.mods.add("syzygy.power"))], Art.GOLD_LIGHT)
 	Sfx.play("align")

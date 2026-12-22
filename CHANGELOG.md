@@ -41,6 +41,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - Someone who fills every slot early, or who only follows the hand, can no longer get stuck short of the ending
 - Two quick clicks on "New system" no longer put a finished game out of reach
 - Goods left on a world that no longer makes or uses them are shipped to where they are wanted
+- The label of a boosted world no longer covers what its machines are short of; the time-lapse after time away stays quiet
 - Banners from the title screen's demo system no longer show up in a new game
 - The settings panel no longer grows to twice its height when opened again; Escape closes the lane card first
 - Removing a machine or cancelling a blueprint gives everything back even when the store is full

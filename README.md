@@ -4,7 +4,7 @@
 
 A small solar system that turns like an orrery. You build it into one machine, and at the end you close that machine around the star.
 
-StarHarvester is a 2D incremental factory game made with Godot 4.6. Dig ore, smelt it, assemble it, research with it, and send ships between planets that never stand still. A first run takes a few hours and has an ending; after it you can keep going. There is no prestige reset. Chinese and English.
+StarHarvester is a 2D incremental factory game made with Godot 4.6. Dig ore, smelt it, assemble it, research with it, and send ships between planets that never stand still. A first run takes one to four hours and has an ending; after it you can keep going. There is no prestige reset. Chinese and English.
 
 | | |
 | --- | --- |

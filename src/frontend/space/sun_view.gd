@@ -178,6 +178,8 @@ func _draw_panels(layer: Node2D, front: bool) -> void:
 	# The more of it is closed, the harder the light presses through the seams.
 	var press := sim.dyson.progress()
 	var seam := Art.GOLD_LIGHT.lerp(Color(1.0, 0.98, 0.90), press)
+	# A flare is felt even through a closed shell.
+	press *= 1.0 + 1.6 * _flare
 	var breath := 0.88 + 0.12 * sin(Time.get_ticks_msec() * 0.0016)
 	for i in _faces.size():
 		var points := PackedVector2Array()
@@ -199,7 +201,7 @@ func _draw_panels(layer: Node2D, front: bool) -> void:
 		if i < sim.dyson.panels:
 			var facing := absf(center.z)
 			var tone := Color("8a4f16").lerp(Color("ffc95e"), pow(facing, 0.8)) if front else Color("4a2f1a")
-			tone = tone.lerp(Color.WHITE, _flash[i] * 0.85)
+			tone = tone.lerp(Color.WHITE, maxf(_flash[i] * 0.85, 0.35 * _flare * breath))
 			layer.draw_colored_polygon(points, Color(tone, 0.90 if front else 1.0))
 			var inner := PackedVector2Array()
 			var middle := Vector2(center.x, center.y) * radius

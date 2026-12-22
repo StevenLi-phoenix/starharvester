@@ -358,7 +358,7 @@ func _need(item: int, world: int, new_machine: bool = false) -> Dictionary:
 				return _where_plenty(item)
 		LIMIT_OUTPUT:
 			# Plenty there, too little here: the way between them is too thin.
-			return _more_ships() if best_world != world else {}
+			return _more_ships(best_world, world) if best_world != world else {}
 	var position := sim.worlds[best_world].slots.find(best)
 	var cost := sim.upgrade_cost(best_world, position)
 	var upgrade := {"do": "upgrade", "world": best_world, "slot": position} if not cost.is_empty() else {}
@@ -405,16 +405,18 @@ func _price(cost: Dictionary) -> float:
 	return maxf(total, 0.01)
 
 
-## A ship for the busiest lane; one that idles elsewhere is cheaper than a new one.
-func _more_ships() -> Dictionary:
+## A ship for the thinnest lane between two worlds; one that idles elsewhere is
+## cheaper than a new one.
+func _more_ships(from: int, to: int) -> Dictionary:
 	var busiest := -1
 	var laziest := -1
 	var fleet := sim.fleet
-	for i in fleet.links.size():
+	for i in fleet.route(from, to):
 		if fleet.ships_on(i) == 0 and fleet.has_freight(i):
 			return {"do": "ship", "link": i}
-		if busiest < 0 or fleet.links[i].backlog > fleet.links[busiest].backlog:
+		if busiest < 0 or fleet.links[i].backlog / fleet.ships_on(i) > fleet.links[busiest].backlog / fleet.ships_on(busiest):
 			busiest = i
+	for i in fleet.links.size():
 		if fleet.ships_on(i) >= 3 and fleet.links[i].fill < 0.3 and (laziest < 0 or fleet.links[i].fill < fleet.links[laziest].fill):
 			laziest = i
 	if busiest < 0 or fleet.links[busiest].backlog < 1.0:

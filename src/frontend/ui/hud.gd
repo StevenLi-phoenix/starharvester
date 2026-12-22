@@ -156,6 +156,10 @@ func goal_center() -> Vector2:
 	return _goal.global_position + _goal.size * 0.5
 
 
+func surge_center() -> Vector2:
+	return _surge.global_position + _surge.size * 0.5
+
+
 func celebrate_goal() -> void:
 	_goal.celebrate()
 
@@ -270,7 +274,7 @@ func _update_sphere(sim: Sim, delta: float) -> void:
 	_dyson.visible = sim.is_building_unlocked("launcher") or sim.dyson.panels > 0
 	var layers := sim.dyson.panels + sim.dyson.rings
 	_dyson.progress = sim.dyson.parts_done() / sim.dyson.parts_needed() if sim.dyson.is_complete() else sim.dyson.progress()
-	_dyson.badge = "+%d" % sim.dyson.rings if sim.dyson.is_complete() else str(layers) if layers > 0 else ""
+	_dyson.badge = ("+%d" % sim.dyson.rings if sim.dyson.rings > 0 else "") if sim.dyson.is_complete() else str(layers) if layers > 0 else ""
 	_dyson.badge_color = Art.GOLD
 	# Launchers fire in bursts, as their goods arrive: judge by the last while.
 	var pace := sim.economy.made[sim.economy.dyson_cell]
@@ -328,7 +332,7 @@ func _layout(view: Vector2) -> void:
 	_packs.position = Vector2(minf(view.x - 82 - _packs.size.x * 0.5, view.x - _packs.size.x - 14), 164)
 	_goal.position = Vector2(view.x - 128, 220)
 	_hold.position = Vector2(view.x - 82 - _hold.size.x * 0.5, 354)
-	_doctrine.position = Vector2(view.x - 122, 424 if _hold.visible else 362)
+	_doctrine.position = Vector2(view.x - 122, 450 if _hold.visible else 362)
 	_queue.position = Vector2(34, view.y - 128)
 	_align.position = Vector2(view.x - 114, view.y - 420)
 	_surge.position = Vector2(view.x - 126, view.y - 326)

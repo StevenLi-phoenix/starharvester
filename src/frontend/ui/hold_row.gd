@@ -1,7 +1,8 @@
 class_name HoldRow
 extends Control
 ## The hold of the seed ship under its button: three kinds of goods, each over a
-## line that fills. Coral: the home store has none left to load.
+## line that fills, and what the star will give. Coral: the home store has none
+## left to load.
 
 const SEAT := 48.0
 
@@ -11,7 +12,7 @@ var _hover: float = 0.0
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	size = Vector2(SEAT * Voyages.KINDS, 60.0)
+	size = Vector2(SEAT * Voyages.KINDS, 84.0)
 
 
 func _process(delta: float) -> void:
@@ -44,3 +45,8 @@ func _draw() -> void:
 			draw_string_outline(font, Vector2(left - 172, 4 + 24 * i), text, HORIZONTAL_ALIGNMENT_RIGHT, 160, 20, 7, Color(Art.INK, 0.9 * _hover))
 			draw_string(font, Vector2(left - 172, 4 + 24 * i), text, HORIZONTAL_ALIGNMENT_RIGHT, 160, 20, Color(Art.item_color(item).lightened(0.3), _hover))
 		i += 1
+	var prize := "+%d%%" % roundi(session.sim.db.balance.star_rate * 100.0)
+	var width := 28.0 + font.get_string_size(prize, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	var at := Vector2((size.x - width) * 0.5, 68)
+	draw_texture_rect(Art.tex("ui/star"), Rect2(at + Vector2(0, -18), Vector2.ONE * 22.0), false, Art.GOLD_LIGHT)
+	draw_string(font, at + Vector2(27, 0), prize, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Art.GOLD_LIGHT)

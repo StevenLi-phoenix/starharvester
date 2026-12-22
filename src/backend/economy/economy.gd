@@ -187,9 +187,14 @@ func beam_bonus(world: int) -> float:
 	return _beam[world]
 
 
-## All that the sphere and its rings add to the machines of a world.
+## What rings and lit stars add everywhere.
+func glory() -> float:
+	return db.balance.ring_rate * sim.dyson.rings + db.balance.star_rate * sim.voyages.launched
+
+
+## All that the sphere, its rings and the stars add to the machines of a world.
 func sphere_bonus(world: int) -> float:
-	return (1.0 + _beam[world]) * (1.0 + db.balance.ring_rate * sim.dyson.rings) - 1.0
+	return (1.0 + _beam[world]) * (1.0 + glory()) - 1.0
 
 
 ## Applies temporary effects (surges, alignments, stuns) on top of static rates.
@@ -349,7 +354,7 @@ func _rate_of(world: WorldState, slot: SlotState, bonus: Dictionary) -> float:
 	rate *= bonus["all"]
 	rate *= 1.0 + sim.mods.add("specialist") * (same - 1)
 	rate *= 1.0 + sim.mods.add("dyson.rate") * sim.dyson.panels
-	rate *= 1.0 + db.balance.ring_rate * sim.dyson.rings
+	rate *= 1.0 + glory()
 	if slot.building == "miner":
 		rate *= world.def.richness
 	return rate

@@ -204,8 +204,8 @@ func _process(delta: float) -> void:
 		node.face = Color("4a3a22") if done else Color(Art.INK_PANEL, 0.98)
 		node.dimmed = not done and not ready and place < 0
 		node.enabled = not done
-		node.badge = str(place + 1) if place >= 0 else str(research.completed.get(tech.id, 0)) if tech.endless and research.completed.has(tech.id) else ""
-		node.badge_color = Art.TEAL
+		node.badge = str(place + 1) if place >= 0 else "+%d" % research.completed[tech.id] if tech.endless and research.completed.has(tech.id) else ""
+		node.badge_color = Art.TEAL if place >= 0 else Art.GOLD
 		node.calling = ready and research.queue.is_empty() and research.is_available(tech.id)
 		node.progress = research.progress_of(tech.id) if not done and research.progress_of(tech.id) > 0.0 else -1.0
 		node.caption_color = Art.GOLD_LIGHT if done else Art.CREAM if ready or place >= 0 else Color(Art.MUTED, 0.8)

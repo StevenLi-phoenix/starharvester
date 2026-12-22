@@ -1,13 +1,19 @@
 class_name SeedSky
 extends Node2D
 ## The other stars. Every seed ship lights one; lit stars join into a sickle, a
-## ship and an ear of grain in the corners of the sky. Later ships come back to
-## the same stars and make them brighter.
+## ship, an ear of grain and the harvester in the corners of the sky. A figure
+## that closes sings, the last one makes all of them sing. Later ships come back
+## to the same stars and make them brighter.
 
 signal arrived(number: int)
+## One star of a singing figure, counted from its first.
+signal sang(note: int)
 
 const FLIGHT := 2.8
 const FLARE := 1.6
+## Seconds from one singing star to the next, and how long each glows.
+const NOTE := 0.13
+const GLOW := 1.1
 ## Per constellation: where it hangs (share of the screen, beside a planet seen up
 ## close), its size in pixels, its stars inside that box and the lines between them.
 const FIGURES := [
@@ -20,6 +26,9 @@ const FIGURES := [
 	{"at": Vector2(0.085, 0.600), "size": Vector2(300, 270),
 		"stars": [Vector2(0.02, 0.98), Vector2(0.24, 0.72), Vector2(0.18, 0.36), Vector2(0.52, 0.66), Vector2(0.50, 0.28), Vector2(0.80, 0.42), Vector2(0.94, 0.04)],
 		"lines": [[0, 1], [1, 2], [1, 3], [1, 4], [4, 5], [4, 6], [5, 6]]},
+	{"at": Vector2(0.735, 0.585), "size": Vector2(270, 300),
+		"stars": [Vector2(0.16, 0.98), Vector2(0.38, 0.66), Vector2(0.66, 0.96), Vector2(0.42, 0.34), Vector2(0.40, 0.06), Vector2(0.10, 0.44), Vector2(0.74, 0.22), Vector2(0.98, 0.50)],
+		"lines": [[0, 1], [1, 2], [1, 3], [3, 4], [3, 5], [3, 6], [6, 7]]},
 ]
 
 var session: GameSession
@@ -27,6 +36,9 @@ var rig: CameraRig
 ## 0..1 of the ship on its way, and of the flash after it arrives.
 var _flight: float = -1.0
 var _flare: float = -1.0
+## First and last star that sing, and for how long they have.
+var _choir: Vector2i = Vector2i.ZERO
+var _song: float = -1.0
 var _number: int = 0
 var _from: Vector2 = Vector2.ZERO
 var _shown: float = 0.0
@@ -35,6 +47,7 @@ var _shown: float = 0.0
 func reset() -> void:
 	_flight = -1.0
 	_flare = -1.0
+	_song = -1.0
 
 
 func launch(number: int, from: Vector2) -> void:
@@ -54,11 +67,24 @@ func update(p_rig: CameraRig, delta: float) -> void:
 		if _flight >= 1.0:
 			_flight = -1.0
 			_flare = 0.0
+			if Voyages.closes_constellation(_number):
+				var last := posmod(_number - 1, Voyages.total_stars()) + 1
+				var figure := seat(_number).x
+				_choir = Vector2i(1 if last == Voyages.total_stars() else last - Voyages.CONSTELLATIONS[figure] + 1, last)
+				_song = 0.0
 			arrived.emit(_number)
 	if _flare >= 0.0:
 		_flare += delta / FLARE
 		if _flare >= 1.0:
 			_flare = -1.0
+	if _song >= 0.0:
+		var before := floori(_song / NOTE)
+		_song += delta
+		for note in range(before, floori(_song / NOTE)):
+			if note <= _choir.y - _choir.x:
+				sang.emit(note)
+		if _song > NOTE * (_choir.y - _choir.x) + GLOW:
+			_song = -1.0
 	visible = _shown > 0.0
 	if visible:
 		queue_redraw()
@@ -113,13 +139,25 @@ func _draw() -> void:
 				if passes == 0:
 					var next := star == done
 					var beat := 0.5 + 0.5 * sin(time * 2.2)
-					draw_arc(_at(figure, star), 6.5, 0.0, TAU, 20, Color(Art.GOLD_LIGHT if next else Art.MUTED, (0.50 + 0.5 * beat if next else 0.55) * _shown), 2.0, true)
+					_draw_dim_star(_at(figure, star), 8.0 + 3.0 * beat if next else 6.0, Color(Art.GOLD_LIGHT if next else Art.MUTED, (0.45 + 0.5 * beat if next else 0.65) * _shown))
 				else:
 					var flash := 1.0 - _flare if _flare >= 0.0 and seat(_number) == Vector2i(figure, star) else 0.0
+					if _song >= 0.0 and number >= _choir.x and number <= _choir.y:
+						var sung := _song - NOTE * (number - _choir.x)
+						if sung >= 0.0:
+							flash = maxf(flash, 0.7 * maxf(0.0, 1.0 - sung / GLOW))
 					_draw_star(_at(figure, star), 1.55 + 0.25 * minf(passes - 1, 4.0), number, flash, time)
 		index += stars
 	if _flight >= 0.0:
 		_draw_ship()
+
+
+## A star nobody has reached: a faint spark, nothing that looks like a button.
+func _draw_dim_star(at: Vector2, reach: float, color: Color) -> void:
+	for k in 4:
+		var out := Vector2.from_angle(TAU * k / 4.0) * reach
+		var side := out.orthogonal().normalized() * 1.6
+		draw_colored_polygon(PackedVector2Array([at + out, at + side, at - side]), color)
 
 
 func _draw_star(at: Vector2, size: float, number: int, flash: float, time: float) -> void:

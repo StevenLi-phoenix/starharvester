@@ -5,7 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
-- Seed ships after the ending: each takes three kinds of goods from the home store, waits to be launched and lights another star; eighteen stars make three constellations
+- Seed ships after the ending: each takes three kinds of goods from the home store, waits to be launched and lights another star, which adds 2 % to all output; twenty-six stars make four constellations, and the last one sings
 - Coming back counts the faces, rings and technologies finished in the meantime, not only goods
 - Holding the upgrade button goes on upgrading while it can be paid for; U upgrades the machine under the mouse
 - Worlds away from home list what lies there and how it changes; the strip on top says it counts the home world
@@ -55,6 +55,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - The finale clears the sky of instruments and frames the star with every settled world
 
 ### Fixed
+- The hand asks for ships on the lane the missing goods travel, not on the busiest one anywhere
+- Holding the upgrade button orders a blueprint when it cannot be paid for; Escape right after a menu closed by itself no longer opens the settings
+- Queued endless technologies no longer show their place where their level was; flares are felt through the closed sphere
 - The name plate counts what the rings add; after the ending the title shows the player's own sphere
 - The lane card holds still under the mouse; a loaded game lists goods that are out of stock
 - The card in the star chart and the pointing hand no longer cover the names of technologies

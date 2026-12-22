@@ -5,7 +5,8 @@ extends Control
 
 signal pressed
 signal hovered(inside: bool)
-## Again and again while the button is held, when it `repeats`.
+## Again and again while the button is held, when it `repeats`. Whoever listens
+## and does something says so with `spend_hold`; otherwise it stays a click.
 signal repeated
 
 const REPEAT_AFTER := 0.45
@@ -123,6 +124,10 @@ func _gui_input(event: InputEvent) -> void:
 				refuse()
 
 
+func spend_hold() -> void:
+	_has_repeated = true
+
+
 func is_held() -> bool:
 	return _is_down
 
@@ -167,7 +172,6 @@ func _process(delta: float) -> void:
 		_held += delta
 		if _held >= REPEAT_AFTER:
 			_held -= REPEAT_EVERY
-			_has_repeated = true
 			repeated.emit()
 	var before := [_hover, _press, _shake, _shown_progress, _pop]
 	_hover = move_toward(_hover, 1.0 if _is_hover and enabled else 0.0, delta * 9.0)

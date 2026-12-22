@@ -298,6 +298,18 @@ func _next_hops() -> Array:
 	return result
 
 
+## The lanes freight takes from one world to another.
+func route(from: int, to: int) -> PackedInt32Array:
+	var next_hop := _next_hops()
+	var result := PackedInt32Array()
+	var at := from
+	while at != to and next_hop[at].has(to):
+		var step: int = next_hop[at][to]
+		result.append(find_link(at, step))
+		at = step
+	return result
+
+
 func items_between(from: int, to: int) -> PackedInt32Array:
 	return _manifest.get(from * 64 + to, PackedInt32Array())
 

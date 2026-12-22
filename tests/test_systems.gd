@@ -271,6 +271,20 @@ func test_a_seed_ship_loads_from_full_stores_and_leaves() -> void:
 	sim.dispose()
 
 
+func test_every_star_adds_to_all_output() -> void:
+	var sim := _circuit_town()
+	var smelter := sim.slot_at(Sim.HOME, 1)
+	sim.advance(1.0)
+	var before := sim.economy.static_rate(smelter)
+	sim.voyages.loaded = sim.voyages.cargo.duplicate()
+	assert_bool(sim.launch_seed()).is_true()
+	assert_bool(sim.launch_seed()).override_failure_message("the next hold is empty").is_false()
+	sim.advance(1.0)
+	assert_float(sim.economy.static_rate(smelter)).is_equal_approx(before * (1.0 + sim.db.balance.star_rate), 0.001)
+	assert_float(sim.economy.sphere_bonus(Sim.HOME)).is_greater_equal(sim.db.balance.star_rate - 0.0001)
+	sim.dispose()
+
+
 func test_a_broken_line_does_not_hold_the_seed_ship() -> void:
 	var sim := _circuit_town()
 	sim.advance(1.0)
@@ -286,8 +300,8 @@ func test_a_broken_line_does_not_hold_the_seed_ship() -> void:
 
 
 func test_constellations_close_after_five_six_and_seven_stars() -> void:
-	var closing := range(1, 24).filter(func(number: int) -> bool: return Voyages.closes_constellation(number))
-	assert_array(closing).is_equal([5, 11, 18, 23])
+	var closing := range(1, 32).filter(func(number: int) -> bool: return Voyages.closes_constellation(number))
+	assert_array(closing).is_equal([5, 11, 18, 26, 31])
 
 
 func test_comet_can_be_caught_once() -> void:

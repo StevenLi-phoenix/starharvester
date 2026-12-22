@@ -292,6 +292,7 @@ func _inspect_page() -> void:
 			# Holding buys what can be paid for; it never piles up orders.
 			var next := session.sim.upgrade_cost(world, slot)
 			if not next.is_empty() and session.sim.queue.affordable(next):
+				_upgrade.spend_hold()
 				upgrade_now())
 	var upgrade := _upgrade
 	upgrade.tint = Art.GOLD_LIGHT

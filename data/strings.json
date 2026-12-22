@@ -591,10 +591,6 @@
 		"zh": "发射",
 		"en": "Launch"
 	},
-	"STAR_LIT": {
-		"zh": "点亮第 %d 颗星",
-		"en": "Star %d lit"
-	},
 	"CONSTELLATION_0": {
 		"zh": "镰刀座",
 		"en": "The Sickle"
@@ -606,6 +602,10 @@
 	"CONSTELLATION_2": {
 		"zh": "麦穗座",
 		"en": "The Ear of Grain"
+	},
+	"CONSTELLATION_3": {
+		"zh": "收割者座",
+		"en": "The Harvester"
 	},
 	"SPHERE": {
 		"zh": "戴森球",

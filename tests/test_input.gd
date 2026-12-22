@@ -188,6 +188,17 @@ func test_holding_upgrade_goes_on_while_it_can_be_paid() -> void:
 	await _move(_slot(0, 1))
 	await _key(KEY_U)
 	assert_int(sim.slot_at(0, 1).level).is_equal(level + 1)
+	# Held or not, what cannot be paid for becomes a blueprint once.
+	for item in sim.db.items:
+		sim.economy.take(Sim.HOME, item.index, 1e9)
+	await _click(_slot(0, 1))
+	await _move(_middle(main.dial._buttons[0]))
+	await _button(true)
+	await get_tree().create_timer(0.9).timeout
+	assert_int(sim.queue.entries.size()).is_equal(0)
+	await _button(false)
+	await _frames(3)
+	assert_int(sim.queue.entries.size()).is_equal(1)
 
 
 func test_a_blueprint_can_be_cancelled() -> void:

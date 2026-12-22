@@ -1,11 +1,11 @@
 class_name Voyages
 extends RefCounted
 ## After the ending: seed ships. Each takes three kinds of goods from the home
-## store, waits for the word to go, leaves for another star and lights it. The sky fills up star by star,
-## and every finished constellation refills the surges.
+## store, waits for the word to go, leaves for another star and lights it. Every
+## star adds to all output, every finished constellation refills the surges.
 
 ## Stars per constellation.
-const CONSTELLATIONS: Array[int] = [5, 6, 7]
+const CONSTELLATIONS: Array[int] = [5, 6, 7, 8]
 const KINDS := 3
 ## A cargo is what the system makes of an item in this many minutes, but not more
 ## than one home store, and a little more with every ship ...
@@ -105,7 +105,8 @@ func launch() -> bool:
 	launched += 1
 	cargo = {}
 	loaded = {}
-	sim.surge.grant(sim.surge.capacity() if closes_constellation(launched) else 1)
+	if closes_constellation(launched):
+		sim.surge.grant(sim.surge.capacity())
 	_plan()
 	sim.seed_launched.emit(launched)
 	return true

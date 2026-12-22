@@ -17,6 +17,9 @@ var hud: Hud
 var dial: Dial
 var chart: TechChart
 var picker: DoctrinePicker
+## Escape right after a menu closed by itself was meant for the menu.
+const ESCAPE_GRACE := 900
+var _dial_closed_at: int = -ESCAPE_GRACE
 var toasts: Toasts
 var flying: FlyingItems
 var guide: Guide
@@ -49,7 +52,11 @@ func _ready() -> void:
 	_build_ui()
 	session.sim_changed.connect(_connect_sim)
 	space.ore_tapped.connect(_on_ore_tapped)
+	dial.closed.connect(func() -> void: _dial_closed_at = Time.get_ticks_msec())
 	space.backdrop.seeds.arrived.connect(_on_star)
+	space.backdrop.seeds.sang.connect(func(note: int) -> void:
+		if not on_title:
+			Sfx.play("panel", _note(note)))
 	show_title()
 
 
@@ -148,7 +155,7 @@ func _connect_sim(sim: Sim) -> void:
 	sim.ring_closed.connect(func(rings: int) -> void:
 		if time_lapse.visible:
 			return
-		Sfx.play("panel", pow(2.0, [0, 2, 4, 7, 9][rings % 5] / 12.0))
+		Sfx.play("panel", _note(rings % 5))
 		toasts.show_banner(Art.tex("ui/sphere"), "+%d%%" % roundi(sim.db.balance.ring_rate * 100.0), Art.GOLD_LIGHT))
 	sim.seed_launched.connect(_on_seed)
 	sim.sphere_completed.connect(func() -> void:
@@ -284,9 +291,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		space.aiming_surge = false
 	elif dial.is_open():
 		dial.close()
+		_dial_closed_at = -ESCAPE_GRACE
 	elif lanes.is_open():
 		lanes.close()
-	else:
+	elif Time.get_ticks_msec() - _dial_closed_at > ESCAPE_GRACE:
 		settings.open(true)
 
 
@@ -329,12 +337,19 @@ func _on_seed(_number: int) -> void:
 func _on_star(number: int) -> void:
 	if on_title:
 		return
-	Sfx.play("panel", 1.5)
-	if Voyages.closes_constellation(number):
-		space.celebrate()
-		toasts.show_banner(Art.tex("ui/star"), tr("CONSTELLATION_%d" % SeedSky.seat(number).x), Art.GOLD_LIGHT)
-	else:
-		toasts.show_banner(Art.tex("ships/seed"), tr("STAR_LIT") % number)
+	var prize := "+%d%%" % roundi(session.sim.db.balance.star_rate * 100.0)
+	if not Voyages.closes_constellation(number):
+		Sfx.play("panel", 1.5)
+		toasts.show_banner(Art.tex("ui/star"), prize, Art.GOLD_LIGHT)
+		return
+	space.celebrate()
+	toasts.show_banner(Art.tex("ui/star"), "%s  %s" % [tr("CONSTELLATION_%d" % SeedSky.seat(number).x), prize], Art.GOLD_LIGHT)
+	flying.fly_to(Art.tex("ui/bolt"), Art.SURGE, space.backdrop.seeds.place(number), hud.surge_center, session.sim.surge.capacity())
+
+
+## A scale that never sounds wrong, going up.
+func _note(step: int) -> float:
+	return pow(2.0, [0, 2, 4, 7, 9][step % 5] / 12.0 + minf(floorf(step / 5.0), 2.0) * 0.5)
 
 
 func _on_tech(id: String) -> void:

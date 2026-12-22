@@ -173,3 +173,35 @@ func test_a_full_research_queue_is_left_alone() -> void:
 	sim.advance(5.0)
 	assert_str(Advisor.new(sim)._for_tech("deep_space").get("do", "")).is_not_equal("research")
 	sim.dispose()
+
+
+## A busy lane elsewhere is no reason to point away from the one that is short.
+func test_ships_go_to_the_thin_lane_on_the_way_of_the_goods() -> void:
+	var sim := Play.after(1500.0)
+	Play.unlock_all(sim)
+	var ids := ["haven", "pebble", "goliath", "frost"]
+	var worlds := ids.map(func(id: String) -> int: return sim.db.world(id).index)
+	for world: int in worlds:
+		sim.worlds[world].colonized = true
+	for pair: Array in [[0, 1], [0, 2], [2, 3]]:
+		if sim.fleet.find_link(worlds[pair[0]], worlds[pair[1]]) < 0:
+			sim.fleet.add_link(worlds[pair[0]], worlds[pair[1]])
+	var near := sim.fleet.find_link(worlds[0], worlds[1])
+	var middle := sim.fleet.find_link(worlds[0], worlds[2])
+	var far := sim.fleet.find_link(worlds[2], worlds[3])
+	assert_array(sim.fleet.route(worlds[3], worlds[0])).is_equal(PackedInt32Array([far, middle]))
+	for i in 3:
+		sim.fleet.add_ship(Sim.HOME, middle)
+	for i in 1:
+		sim.fleet.add_ship(Sim.HOME, far)
+	# Nobody can be spared elsewhere.
+	for link in sim.fleet.links:
+		link.fill = 0.9
+	sim.fleet.links[near].backlog = 20.0
+	sim.fleet.links[middle].backlog = 6.0
+	sim.fleet.links[far].backlog = 4.0
+	for item in sim.db.items:
+		sim.economy.refund(item.index, 5000.0)
+	var advice := Advisor.new(sim)._more_ships(worlds[3], worlds[0])
+	assert_int(advice.get("link", -1)).is_equal(far)
+	sim.dispose()

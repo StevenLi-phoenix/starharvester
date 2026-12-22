@@ -734,3 +734,37 @@ func test_a_used_up_hint_is_not_held() -> void:
 	guide._held += Guide.HOLD
 	guide._reconsider({"do": "upgrade", "world": 0, "slot": 7})
 	assert_int(guide._intention["slot"]).is_equal(7)
+
+
+func test_giving_up_a_blueprint_under_an_open_menu() -> void:
+	var sim := Play.after(900.0)
+	await _play(sim)
+	var empty := -1
+	for i in sim.worlds[Sim.HOME].slots.size():
+		if not sim.slot_at(Sim.HOME, i).is_empty() and sim.slot_at(Sim.HOME, i).deposit < 0:
+			empty = i
+	sim.queue.entries = []
+	sim.demolish(Sim.HOME, empty)
+	for item in sim.db.items:
+		sim.economy.take(Sim.HOME, item.index, sim.economy.home_stock(item.index))
+	var entry := sim.build(Sim.HOME, empty, "smelter", sim.recipes_for("smelter")[0].id)
+	assert_object(entry).is_not_null()
+	main.dial.open(Sim.HOME, empty)
+	await _frames(3)
+	assert_bool(sim.slot_at(Sim.HOME, empty).is_empty()).is_true()
+	assert_int(main.dial.page).is_equal(Dial.Page.INSPECT)
+	sim.cancel_blueprint(entry.id)
+	await _frames(3)
+	assert_int(main.dial.page).is_equal(Dial.Page.BUILD)
+	assert_int(main.dial._buttons.size()).is_greater(0)
+	# The same for a machine that goes while its recipes are shown.
+	main.dial.close()
+	var maker := -1
+	for i in sim.worlds[Sim.HOME].slots.size():
+		if sim.slot_at(Sim.HOME, i).building == "smelter":
+			maker = i
+	main.dial.open(Sim.HOME, maker)
+	main.dial._show(Dial.Page.RECIPE)
+	sim.demolish(Sim.HOME, maker)
+	await _frames(3)
+	assert_int(main.dial.page).is_not_equal(Dial.Page.RECIPE)

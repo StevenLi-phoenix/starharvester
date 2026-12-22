@@ -1,0 +1,36 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/backend/defs/balance_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+home_period = 480.0
+home_orbit = 1000.0
+base_level_cap = 3
+base_storage = 150.0
+depot_storage = 1.0
+adjacency_bonus = 0.25
+amplifier_bonus = 0.25
+amplifier_growth = 0.1
+tap_yield = 1.0
+ship_speed = 90.0
+ship_capacity = 12.0
+ship_dock_time = 1.2
+ship_cost = {"plate": 15, "wire": 10}
+ship_cost_growth = 1.13
+ship_motor_from = 4
+ship_alloy_from = 14
+fuel_speed = 1.6
+blueprint_limit = 3
+research_queue = 3
+surge_duration = 20.0
+surge_power = 3.0
+surge_recharge = 75.0
+syzygy_width = 12.0
+syzygy_power = 2.0
+dyson_panels = 32
+dyson_base_parts = 20.0
+dyson_growth = 1.06
+dyson_power = 15.0
+endless_growth = 1.35
+offline_limit = 43200.0

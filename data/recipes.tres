@@ -1,0 +1,188 @@
+[gd_resource type="Resource" load_steps=23 format=3]
+
+[ext_resource type="Script" path="res://src/backend/defs/catalog.gd" id="1"]
+[ext_resource type="Script" path="res://src/backend/defs/recipe_def.gd" id="2"]
+
+[sub_resource type="Resource" id="mine"]
+script = ExtResource("2")
+id = "mine"
+building = "miner"
+seconds = 2.0
+inputs = {}
+outputs = {}
+at_start = true
+
+[sub_resource type="Resource" id="plate"]
+script = ExtResource("2")
+id = "plate"
+building = "smelter"
+seconds = 2.0
+inputs = {"iron_ore": 2}
+outputs = {"plate": 1}
+at_start = true
+
+[sub_resource type="Resource" id="wire"]
+script = ExtResource("2")
+id = "wire"
+building = "smelter"
+seconds = 2.0
+inputs = {"copper_ore": 1}
+outputs = {"wire": 1}
+at_start = true
+
+[sub_resource type="Resource" id="glass"]
+script = ExtResource("2")
+id = "glass"
+building = "smelter"
+seconds = 2.0
+inputs = {"silica": 2}
+outputs = {"glass": 1}
+at_start = false
+
+[sub_resource type="Resource" id="alloy"]
+script = ExtResource("2")
+id = "alloy"
+building = "smelter"
+seconds = 3.0
+inputs = {"plate": 2, "titanium": 1}
+outputs = {"alloy": 1}
+at_start = false
+
+[sub_resource type="Resource" id="fuel"]
+script = ExtResource("2")
+id = "fuel"
+building = "smelter"
+seconds = 2.0
+inputs = {"ice": 2}
+outputs = {"fuel": 1}
+at_start = false
+
+[sub_resource type="Resource" id="motor"]
+script = ExtResource("2")
+id = "motor"
+building = "assembler"
+seconds = 3.0
+inputs = {"plate": 2, "wire": 1}
+outputs = {"motor": 1}
+at_start = false
+
+[sub_resource type="Resource" id="circuit"]
+script = ExtResource("2")
+id = "circuit"
+building = "assembler"
+seconds = 3.0
+inputs = {"wire": 2, "glass": 1}
+outputs = {"circuit": 1}
+at_start = false
+
+[sub_resource type="Resource" id="core"]
+script = ExtResource("2")
+id = "core"
+building = "assembler"
+seconds = 5.0
+inputs = {"circuit": 3, "glass": 2}
+outputs = {"core": 1}
+at_start = false
+
+[sub_resource type="Resource" id="frame"]
+script = ExtResource("2")
+id = "frame"
+building = "assembler"
+seconds = 5.0
+inputs = {"alloy": 2, "motor": 1}
+outputs = {"frame": 1}
+at_start = false
+
+[sub_resource type="Resource" id="sail"]
+script = ExtResource("2")
+id = "sail"
+building = "assembler"
+seconds = 4.0
+inputs = {"glass": 3, "alloy": 1}
+outputs = {"sail": 1}
+at_start = false
+
+[sub_resource type="Resource" id="cell"]
+script = ExtResource("2")
+id = "cell"
+building = "assembler"
+seconds = 5.0
+inputs = {"hydrogen": 4, "fuel": 1}
+outputs = {"cell": 1}
+at_start = false
+
+[sub_resource type="Resource" id="red_pack"]
+script = ExtResource("2")
+id = "red_pack"
+building = "assembler"
+seconds = 4.0
+inputs = {"plate": 1, "wire": 1}
+outputs = {"red_pack": 1}
+at_start = true
+
+[sub_resource type="Resource" id="green_pack"]
+script = ExtResource("2")
+id = "green_pack"
+building = "assembler"
+seconds = 5.0
+inputs = {"motor": 1, "circuit": 1}
+outputs = {"green_pack": 1}
+at_start = false
+
+[sub_resource type="Resource" id="blue_pack"]
+script = ExtResource("2")
+id = "blue_pack"
+building = "assembler"
+seconds = 6.0
+inputs = {"alloy": 1, "circuit": 1}
+outputs = {"blue_pack": 1}
+at_start = false
+
+[sub_resource type="Resource" id="violet_pack"]
+script = ExtResource("2")
+id = "violet_pack"
+building = "assembler"
+seconds = 8.0
+inputs = {"core": 1, "frame": 1}
+outputs = {"violet_pack": 1}
+at_start = false
+
+[sub_resource type="Resource" id="gold_pack"]
+script = ExtResource("2")
+id = "gold_pack"
+building = "assembler"
+seconds = 8.0
+inputs = {"cell": 1, "sail": 1}
+outputs = {"gold_pack": 1}
+at_start = false
+
+[sub_resource type="Resource" id="research"]
+script = ExtResource("2")
+id = "research"
+building = "lab"
+seconds = 4.0
+inputs = {}
+outputs = {}
+at_start = true
+
+[sub_resource type="Resource" id="burn"]
+script = ExtResource("2")
+id = "burn"
+building = "reactor"
+seconds = 4.0
+inputs = {"hydrogen": 1}
+outputs = {}
+at_start = true
+
+[sub_resource type="Resource" id="launch"]
+script = ExtResource("2")
+id = "launch"
+building = "launcher"
+seconds = 6.0
+inputs = {"sail": 3, "frame": 1}
+outputs = {}
+at_start = true
+
+[resource]
+script = ExtResource("1")
+entries = [SubResource("mine"), SubResource("plate"), SubResource("wire"), SubResource("glass"), SubResource("alloy"), SubResource("fuel"), SubResource("motor"), SubResource("circuit"), SubResource("core"), SubResource("frame"), SubResource("sail"), SubResource("cell"), SubResource("red_pack"), SubResource("green_pack"), SubResource("blue_pack"), SubResource("violet_pack"), SubResource("gold_pack"), SubResource("research"), SubResource("burn"), SubResource("launch")]

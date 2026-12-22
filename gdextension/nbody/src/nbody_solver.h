@@ -3,7 +3,7 @@
 
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/vector2.hpp>
-#include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
 #include <vector>
 
 namespace godot {
@@ -45,6 +45,13 @@ public:
     double get_total_energy() const;
     int get_body_count() const;
     void clear();
+    // Drives a massive body from outside (planets run on analytic orbits so that
+    // launch windows stay predictable; only the small bodies are integrated).
+    void set_body_state(int id, Vector2 pos, Vector2 vel);
+    int get_particle_count() const;
+    // Writes particle origins into a 2D MultiMesh buffer laid out by Godot with
+    // `stride` floats per instance, leaving rotation, scale and colour untouched.
+    PackedFloat32Array write_particle_origins(PackedFloat32Array buffer, int stride) const;
     void set_gravitational_constant(double g);
     double get_gravitational_constant() const;
 };

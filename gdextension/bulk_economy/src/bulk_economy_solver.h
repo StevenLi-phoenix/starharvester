@@ -1,44 +1,73 @@
-#ifndef BULK_ECONOMY_SOLVER_H
-#define BULK_ECONOMY_SOLVER_H
+#pragma once
 
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
 #include <vector>
 
 namespace godot {
 
+// Fixed-step flow network. A "cell" is one item in one world's stockpile; a
+// "machine" moves quantities between cells. advance(n) runs n identical steps,
+// so advancing in one call or in n calls gives bit-identical results: live play,
+// the offline catch-up and the balance bots all share this exact code path.
 class BulkEconomySolver : public RefCounted {
-    GDCLASS(BulkEconomySolver, RefCounted)
-
-private:
-    std::vector<double> stockpiles;
-    std::vector<double> capacities;
-    std::vector<double> production_rates;
-    std::vector<double> consumption_rates;
-    int resource_count = 0;
-
-    double find_first_bottleneck(double dt) const;
-    void apply_rates(double dt);
-    void clamp_stockpiles();
-
-protected:
-    static void _bind_methods();
+	GDCLASS(BulkEconomySolver, RefCounted)
 
 public:
-    BulkEconomySolver();
-    ~BulkEconomySolver();
+	enum Limit {
+		LIMIT_NONE = 0,
+		LIMIT_INPUT = 1,
+		LIMIT_OUTPUT = 2,
+		LIMIT_POWER = 3,
+		LIMIT_OFF = 4,
+	};
 
-    void set_resource_count(int n);
-    void set_stockpiles(const PackedFloat64Array &data);
-    void set_capacities(const PackedFloat64Array &data);
-    void set_production_rates(const PackedFloat64Array &data);
-    void set_consumption_rates(const PackedFloat64Array &data);
-    PackedFloat64Array bulk_tick(double dt);
-    PackedFloat64Array get_stockpiles() const;
-    bool is_steady_state() const;
-    double get_bottleneck_time() const;
+	static constexpr double STEP = 0.1;
+
+	void set_cells(const PackedFloat64Array &p_stock, const PackedFloat64Array &p_capacity);
+	void set_capacity(const PackedFloat64Array &p_capacity);
+	void set_reserve(const PackedFloat64Array &p_reserve);
+	// Inputs and outputs are CSR arrays: machine i owns [ptr[i], ptr[i + 1]).
+	void set_machines(const PackedInt32Array &p_world,
+			const PackedInt32Array &p_in_ptr, const PackedInt32Array &p_in_cell, const PackedFloat64Array &p_in_qty,
+			const PackedInt32Array &p_out_ptr, const PackedInt32Array &p_out_cell, const PackedFloat64Array &p_out_qty);
+	void set_rates(const PackedFloat64Array &p_rates, const PackedFloat64Array &p_power_draw);
+	void set_power_supply(const PackedFloat64Array &p_supply);
+	void set_utilization(const PackedFloat64Array &p_utilization);
+
+	void advance(int p_steps);
+
+	double get_stock(int p_cell) const;
+	double add_stock(int p_cell, double p_amount);
+	double take_stock(int p_cell, double p_amount);
+
+	PackedFloat64Array get_stocks() const;
+	PackedFloat64Array get_utilization() const;
+	PackedInt32Array get_limits() const;
+	PackedInt32Array get_limit_cells() const;
+	PackedFloat64Array get_power_ratios() const;
+	PackedFloat64Array get_power_demand() const;
+	// Cumulative totals since set_cells, used for throughput and conservation.
+	PackedFloat64Array get_produced() const;
+	PackedFloat64Array get_consumed() const;
+
+protected:
+	static void _bind_methods();
+
+private:
+	void step();
+
+	std::vector<double> stock, capacity, reserve, produced, consumed;
+	std::vector<double> want_in, want_out, ratio_in, ratio_out;
+
+	std::vector<int> world, in_ptr, in_cell, out_ptr, out_cell;
+	std::vector<double> in_qty, out_qty, rate, power_draw, utilization, availability;
+	std::vector<int> limit, limit_cell;
+
+	std::vector<double> supply, demand, power_ratio;
 };
 
 } // namespace godot
 
-#endif // BULK_ECONOMY_SOLVER_H
+VARIANT_ENUM_CAST(BulkEconomySolver::Limit);

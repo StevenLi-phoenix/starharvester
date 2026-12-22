@@ -1,0 +1,410 @@
+{
+	"ITEM_iron_ore": {
+		"zh": "铁矿",
+		"en": "Iron ore"
+	},
+	"ITEM_copper_ore": {
+		"zh": "铜矿",
+		"en": "Copper ore"
+	},
+	"ITEM_silica": {
+		"zh": "硅石",
+		"en": "Silica"
+	},
+	"ITEM_titanium": {
+		"zh": "钛矿",
+		"en": "Titanium"
+	},
+	"ITEM_ice": {
+		"zh": "冰",
+		"en": "Ice"
+	},
+	"ITEM_hydrogen": {
+		"zh": "氢",
+		"en": "Hydrogen"
+	},
+	"ITEM_plate": {
+		"zh": "铁板",
+		"en": "Plate"
+	},
+	"ITEM_wire": {
+		"zh": "铜线",
+		"en": "Wire"
+	},
+	"ITEM_glass": {
+		"zh": "玻璃",
+		"en": "Glass"
+	},
+	"ITEM_alloy": {
+		"zh": "合金",
+		"en": "Alloy"
+	},
+	"ITEM_fuel": {
+		"zh": "燃料",
+		"en": "Fuel"
+	},
+	"ITEM_motor": {
+		"zh": "电机",
+		"en": "Motor"
+	},
+	"ITEM_circuit": {
+		"zh": "电路",
+		"en": "Circuit"
+	},
+	"ITEM_core": {
+		"zh": "核心",
+		"en": "Core"
+	},
+	"ITEM_frame": {
+		"zh": "框架",
+		"en": "Frame"
+	},
+	"ITEM_sail": {
+		"zh": "星帆",
+		"en": "Sail"
+	},
+	"ITEM_cell": {
+		"zh": "聚变芯",
+		"en": "Fusion cell"
+	},
+	"ITEM_red_pack": {
+		"zh": "红色科研包",
+		"en": "Red science"
+	},
+	"ITEM_green_pack": {
+		"zh": "绿色科研包",
+		"en": "Green science"
+	},
+	"ITEM_blue_pack": {
+		"zh": "蓝色科研包",
+		"en": "Blue science"
+	},
+	"ITEM_violet_pack": {
+		"zh": "紫色科研包",
+		"en": "Violet science"
+	},
+	"ITEM_gold_pack": {
+		"zh": "金色科研包",
+		"en": "Gold science"
+	},
+	"BUILDING_miner": {
+		"zh": "矿机",
+		"en": "Miner"
+	},
+	"BUILDING_smelter": {
+		"zh": "冶炼炉",
+		"en": "Smelter"
+	},
+	"BUILDING_assembler": {
+		"zh": "组装厂",
+		"en": "Assembler"
+	},
+	"BUILDING_lab": {
+		"zh": "实验室",
+		"en": "Lab"
+	},
+	"BUILDING_solar": {
+		"zh": "太阳能阵列",
+		"en": "Solar array"
+	},
+	"BUILDING_depot": {
+		"zh": "货栈",
+		"en": "Depot"
+	},
+	"BUILDING_amplifier": {
+		"zh": "增幅器",
+		"en": "Amplifier"
+	},
+	"BUILDING_reactor": {
+		"zh": "聚变堆",
+		"en": "Fusion reactor"
+	},
+	"BUILDING_launcher": {
+		"zh": "发射架",
+		"en": "Launcher"
+	},
+	"TECH_solar": {
+		"zh": "太阳能",
+		"en": "Solar power"
+	},
+	"TECH_drill1": {
+		"zh": "硬质钻头",
+		"en": "Hard drills"
+	},
+	"TECH_rocketry": {
+		"zh": "火箭",
+		"en": "Rocketry"
+	},
+	"TECH_refit1": {
+		"zh": "翻新 I",
+		"en": "Refit I"
+	},
+	"TECH_surge": {
+		"zh": "脉冲",
+		"en": "Surge"
+	},
+	"TECH_electronics": {
+		"zh": "电子学",
+		"en": "Electronics"
+	},
+	"TECH_cargo1": {
+		"zh": "货舱 I",
+		"en": "Cargo bays I"
+	},
+	"TECH_inner_orbit": {
+		"zh": "内侧轨道",
+		"en": "Inner orbit"
+	},
+	"TECH_outer_orbit": {
+		"zh": "外侧轨道",
+		"en": "Outer orbit"
+	},
+	"TECH_smelt1": {
+		"zh": "高温炉膛",
+		"en": "Hot crucible"
+	},
+	"TECH_amplifier": {
+		"zh": "增幅器",
+		"en": "Amplifier"
+	},
+	"TECH_engines1": {
+		"zh": "离子引擎",
+		"en": "Ion engines"
+	},
+	"TECH_depot": {
+		"zh": "货栈",
+		"en": "Depot"
+	},
+	"TECH_scaffold1": {
+		"zh": "脚手架",
+		"en": "Scaffold"
+	},
+	"TECH_assembly1": {
+		"zh": "流水线",
+		"en": "Assembly line"
+	},
+	"TECH_lab1": {
+		"zh": "精密仪器",
+		"en": "Fine instruments"
+	},
+	"TECH_metallurgy": {
+		"zh": "冶金",
+		"en": "Metallurgy"
+	},
+	"TECH_refit2": {
+		"zh": "翻新 II",
+		"en": "Refit II"
+	},
+	"TECH_belt": {
+		"zh": "碎带",
+		"en": "The belt"
+	},
+	"TECH_drill2": {
+		"zh": "激光钻头",
+		"en": "Laser drills"
+	},
+	"TECH_solar2": {
+		"zh": "聚光镜",
+		"en": "Concentrators"
+	},
+	"TECH_computing": {
+		"zh": "计算阵列",
+		"en": "Computing"
+	},
+	"TECH_cargo2": {
+		"zh": "货舱 II",
+		"en": "Cargo bays II"
+	},
+	"TECH_surge2": {
+		"zh": "谐振腔",
+		"en": "Resonance"
+	},
+	"TECH_deep_space": {
+		"zh": "深空",
+		"en": "Deep space"
+	},
+	"TECH_smelt2": {
+		"zh": "真空精炼",
+		"en": "Vacuum refining"
+	},
+	"TECH_assembly2": {
+		"zh": "自组装",
+		"en": "Self-assembly"
+	},
+	"TECH_lab2": {
+		"zh": "理论突破",
+		"en": "Breakthrough"
+	},
+	"TECH_engines2": {
+		"zh": "等离子引擎",
+		"en": "Plasma engines"
+	},
+	"TECH_refit3": {
+		"zh": "翻新 III",
+		"en": "Refit III"
+	},
+	"TECH_fusion": {
+		"zh": "聚变",
+		"en": "Fusion"
+	},
+	"TECH_sails": {
+		"zh": "星帆",
+		"en": "Star sails"
+	},
+	"TECH_launcher": {
+		"zh": "发射架",
+		"en": "Launcher"
+	},
+	"TECH_drill3": {
+		"zh": "行星锚",
+		"en": "Planet anchors"
+	},
+	"TECH_swarm2": {
+		"zh": "连发",
+		"en": "Rapid launch"
+	},
+	"TECH_beaming": {
+		"zh": "能量束",
+		"en": "Power beaming"
+	},
+	"TECH_endless_industry": {
+		"zh": "无尽·工业",
+		"en": "Endless industry"
+	},
+	"TECH_endless_fleet": {
+		"zh": "无尽·舰队",
+		"en": "Endless fleet"
+	},
+	"TECH_endless_light": {
+		"zh": "无尽·星光",
+		"en": "Endless light"
+	},
+	"WORLD_haven": {
+		"zh": "蓝星",
+		"en": "Haven"
+	},
+	"WORLD_pebble": {
+		"zh": "白卵",
+		"en": "Pebble"
+	},
+	"WORLD_cinder": {
+		"zh": "烈焰",
+		"en": "Cinder"
+	},
+	"WORLD_rust": {
+		"zh": "赤岩",
+		"en": "Rust"
+	},
+	"WORLD_anvil": {
+		"zh": "铁砧",
+		"en": "Anvil"
+	},
+	"WORLD_prism": {
+		"zh": "棱晶",
+		"en": "Prism"
+	},
+	"WORLD_goliath": {
+		"zh": "巨灵",
+		"en": "Goliath"
+	},
+	"WORLD_frost": {
+		"zh": "霜",
+		"en": "Frost"
+	},
+	"DOCTRINE_tight_weld": {
+		"zh": "紧邻",
+		"en": "Tight weld"
+	},
+	"DOCTRINE_HINT_tight_weld": {
+		"zh": "管道加成 ×2",
+		"en": "Pipe bonus ×2"
+	},
+	"DOCTRINE_swift_fleet": {
+		"zh": "快船",
+		"en": "Swift fleet"
+	},
+	"DOCTRINE_HINT_swift_fleet": {
+		"zh": "飞船快 60%，便宜 40%",
+		"en": "Ships 60% faster, 40% cheaper"
+	},
+	"DOCTRINE_deep_bore": {
+		"zh": "深钻",
+		"en": "Deep bore"
+	},
+	"DOCTRINE_HINT_deep_bore": {
+		"zh": "矿机 +60%",
+		"en": "Miners +60%"
+	},
+	"DOCTRINE_specialist": {
+		"zh": "专精",
+		"en": "Specialist"
+	},
+	"DOCTRINE_HINT_specialist": {
+		"zh": "同星同类建筑互相 +10%",
+		"en": "Same-type neighbours on a world: +10% each"
+	},
+	"DOCTRINE_all_trades": {
+		"zh": "百工",
+		"en": "All trades"
+	},
+	"DOCTRINE_HINT_all_trades": {
+		"zh": "同星每种建筑 +8%",
+		"en": "+8% per building type on a world"
+	},
+	"DOCTRINE_hot_grid": {
+		"zh": "热网",
+		"en": "Hot grid"
+	},
+	"DOCTRINE_HINT_hot_grid": {
+		"zh": "日照 +60%，耗电 −20%",
+		"en": "Solar +60%, power draw −20%"
+	},
+	"DOCTRINE_syzygy_cult": {
+		"zh": "观星者",
+		"en": "Stargazers"
+	},
+	"DOCTRINE_HINT_syzygy_cult": {
+		"zh": "连珠更宽、更强",
+		"en": "Alignments last longer and hit harder"
+	},
+	"DOCTRINE_stormcallers": {
+		"zh": "唤雷者",
+		"en": "Stormcallers"
+	},
+	"DOCTRINE_HINT_stormcallers": {
+		"zh": "脉冲 +2 格，充能 ×2",
+		"en": "+2 surge charges, recharge ×2"
+	},
+	"DOCTRINE_trawlers": {
+		"zh": "拖网船",
+		"en": "Trawlers"
+	},
+	"DOCTRINE_HINT_trawlers": {
+		"zh": "彗星陨石收获 ×3，自动捕获",
+		"en": "Comets and meteors ×3, caught automatically"
+	},
+	"DOCTRINE_sunbathers": {
+		"zh": "沐光",
+		"en": "Sunbathers"
+	},
+	"DOCTRINE_HINT_sunbathers": {
+		"zh": "每面戴森板：全产能 +1.5%",
+		"en": "All output +1.5% per panel"
+	},
+	"DOCTRINE_sail_makers": {
+		"zh": "织帆",
+		"en": "Sail makers"
+	},
+	"DOCTRINE_HINT_sail_makers": {
+		"zh": "每面戴森板省 25%",
+		"en": "Panels cost 25% less"
+	},
+	"DOCTRINE_wide_ring": {
+		"zh": "广厦",
+		"en": "Wide ring"
+	},
+	"DOCTRINE_HINT_wide_ring": {
+		"zh": "每颗星球再多一格",
+		"en": "One more slot on every world"
+	}
+}

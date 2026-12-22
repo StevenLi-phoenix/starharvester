@@ -1,0 +1,398 @@
+[gd_resource type="Resource" load_steps=42 format=3]
+
+[ext_resource type="Script" path="res://src/backend/defs/catalog.gd" id="1"]
+[ext_resource type="Script" path="res://src/backend/defs/tech_def.gd" id="2"]
+
+[sub_resource type="Resource" id="solar"]
+script = ExtResource("2")
+id = "solar"
+packs = ["red_pack"]
+cycles = 6
+prerequisites = []
+effects = [{"op": "unlock", "kind": "building", "id": "solar"}]
+chart = Vector2(0, 0)
+endless = false
+
+[sub_resource type="Resource" id="drill1"]
+script = ExtResource("2")
+id = "drill1"
+packs = ["red_pack"]
+cycles = 12
+prerequisites = ["solar"]
+effects = [{"op": "mul", "key": "rate.miner", "value": 1.5}]
+chart = Vector2(-1, 1)
+endless = false
+
+[sub_resource type="Resource" id="rocketry"]
+script = ExtResource("2")
+id = "rocketry"
+packs = ["red_pack"]
+cycles = 18
+prerequisites = ["solar"]
+effects = [{"op": "unlock", "kind": "world", "id": "pebble"}, {"op": "unlock", "kind": "recipe", "id": "glass"}]
+chart = Vector2(1, 1)
+endless = false
+
+[sub_resource type="Resource" id="refit1"]
+script = ExtResource("2")
+id = "refit1"
+packs = ["red_pack"]
+cycles = 25
+prerequisites = ["drill1"]
+effects = [{"op": "add", "key": "level_cap", "value": 2}]
+chart = Vector2(-2, 2)
+endless = false
+
+[sub_resource type="Resource" id="surge"]
+script = ExtResource("2")
+id = "surge"
+packs = ["red_pack"]
+cycles = 20
+prerequisites = ["drill1"]
+effects = [{"op": "add", "key": "surge.max", "value": 2}]
+chart = Vector2(-1, 2)
+endless = false
+
+[sub_resource type="Resource" id="electronics"]
+script = ExtResource("2")
+id = "electronics"
+packs = ["red_pack"]
+cycles = 25
+prerequisites = ["rocketry"]
+effects = [{"op": "unlock", "kind": "recipe", "id": "motor"}, {"op": "unlock", "kind": "recipe", "id": "circuit"}, {"op": "unlock", "kind": "recipe", "id": "green_pack"}]
+chart = Vector2(1, 2)
+endless = false
+
+[sub_resource type="Resource" id="cargo1"]
+script = ExtResource("2")
+id = "cargo1"
+packs = ["red_pack"]
+cycles = 25
+prerequisites = ["rocketry"]
+effects = [{"op": "mul", "key": "ship.capacity", "value": 1.5}]
+chart = Vector2(2, 2)
+endless = false
+
+[sub_resource type="Resource" id="inner_orbit"]
+script = ExtResource("2")
+id = "inner_orbit"
+packs = ["red_pack", "green_pack"]
+cycles = 20
+prerequisites = ["electronics"]
+effects = [{"op": "unlock", "kind": "world", "id": "cinder"}]
+chart = Vector2(0, 3)
+endless = false
+
+[sub_resource type="Resource" id="outer_orbit"]
+script = ExtResource("2")
+id = "outer_orbit"
+packs = ["red_pack", "green_pack"]
+cycles = 25
+prerequisites = ["electronics"]
+effects = [{"op": "unlock", "kind": "world", "id": "rust"}]
+chart = Vector2(2, 3)
+endless = false
+
+[sub_resource type="Resource" id="smelt1"]
+script = ExtResource("2")
+id = "smelt1"
+packs = ["red_pack", "green_pack"]
+cycles = 30
+prerequisites = ["inner_orbit"]
+effects = [{"op": "mul", "key": "rate.smelter", "value": 1.5}]
+chart = Vector2(-1, 4)
+endless = false
+
+[sub_resource type="Resource" id="amplifier"]
+script = ExtResource("2")
+id = "amplifier"
+packs = ["red_pack", "green_pack"]
+cycles = 35
+prerequisites = ["inner_orbit"]
+effects = [{"op": "unlock", "kind": "building", "id": "amplifier"}]
+chart = Vector2(0, 4)
+endless = false
+
+[sub_resource type="Resource" id="engines1"]
+script = ExtResource("2")
+id = "engines1"
+packs = ["red_pack", "green_pack"]
+cycles = 30
+prerequisites = ["outer_orbit"]
+effects = [{"op": "mul", "key": "ship.speed", "value": 1.5}]
+chart = Vector2(3, 4)
+endless = false
+
+[sub_resource type="Resource" id="depot"]
+script = ExtResource("2")
+id = "depot"
+packs = ["red_pack", "green_pack"]
+cycles = 25
+prerequisites = ["electronics"]
+effects = [{"op": "unlock", "kind": "building", "id": "depot"}, {"op": "mul", "key": "storage", "value": 1.5}]
+chart = Vector2(1, 4)
+endless = false
+
+[sub_resource type="Resource" id="scaffold1"]
+script = ExtResource("2")
+id = "scaffold1"
+packs = ["red_pack", "green_pack"]
+cycles = 50
+prerequisites = ["refit1", "electronics"]
+effects = [{"op": "add", "key": "extra_slots", "value": 1}]
+chart = Vector2(-2, 4)
+endless = false
+
+[sub_resource type="Resource" id="assembly1"]
+script = ExtResource("2")
+id = "assembly1"
+packs = ["red_pack", "green_pack"]
+cycles = 40
+prerequisites = ["depot"]
+effects = [{"op": "mul", "key": "rate.assembler", "value": 1.5}]
+chart = Vector2(1, 5)
+endless = false
+
+[sub_resource type="Resource" id="lab1"]
+script = ExtResource("2")
+id = "lab1"
+packs = ["red_pack", "green_pack"]
+cycles = 40
+prerequisites = ["amplifier"]
+effects = [{"op": "mul", "key": "rate.lab", "value": 1.5}]
+chart = Vector2(-1, 5)
+endless = false
+
+[sub_resource type="Resource" id="metallurgy"]
+script = ExtResource("2")
+id = "metallurgy"
+packs = ["red_pack", "green_pack"]
+cycles = 45
+prerequisites = ["outer_orbit"]
+effects = [{"op": "unlock", "kind": "recipe", "id": "alloy"}, {"op": "unlock", "kind": "recipe", "id": "blue_pack"}]
+chart = Vector2(2, 5)
+endless = false
+
+[sub_resource type="Resource" id="refit2"]
+script = ExtResource("2")
+id = "refit2"
+packs = ["red_pack", "green_pack", "blue_pack"]
+cycles = 50
+prerequisites = ["metallurgy", "scaffold1"]
+effects = [{"op": "add", "key": "level_cap", "value": 3}]
+chart = Vector2(-2, 6)
+endless = false
+
+[sub_resource type="Resource" id="belt"]
+script = ExtResource("2")
+id = "belt"
+packs = ["red_pack", "green_pack", "blue_pack"]
+cycles = 40
+prerequisites = ["metallurgy"]
+effects = [{"op": "unlock", "kind": "world", "id": "anvil"}, {"op": "unlock", "kind": "world", "id": "prism"}]
+chart = Vector2(3, 6)
+endless = false
+
+[sub_resource type="Resource" id="drill2"]
+script = ExtResource("2")
+id = "drill2"
+packs = ["red_pack", "green_pack", "blue_pack"]
+cycles = 50
+prerequisites = ["belt"]
+effects = [{"op": "mul", "key": "rate.miner", "value": 1.6}]
+chart = Vector2(4, 7)
+endless = false
+
+[sub_resource type="Resource" id="solar2"]
+script = ExtResource("2")
+id = "solar2"
+packs = ["red_pack", "green_pack", "blue_pack"]
+cycles = 50
+prerequisites = ["metallurgy"]
+effects = [{"op": "mul", "key": "solar", "value": 2.0}]
+chart = Vector2(0, 6)
+endless = false
+
+[sub_resource type="Resource" id="computing"]
+script = ExtResource("2")
+id = "computing"
+packs = ["red_pack", "green_pack", "blue_pack"]
+cycles = 60
+prerequisites = ["metallurgy"]
+effects = [{"op": "unlock", "kind": "recipe", "id": "core"}, {"op": "unlock", "kind": "recipe", "id": "frame"}, {"op": "unlock", "kind": "recipe", "id": "violet_pack"}]
+chart = Vector2(1, 7)
+endless = false
+
+[sub_resource type="Resource" id="cargo2"]
+script = ExtResource("2")
+id = "cargo2"
+packs = ["red_pack", "green_pack", "blue_pack"]
+cycles = 60
+prerequisites = ["belt", "cargo1"]
+effects = [{"op": "mul", "key": "ship.capacity", "value": 1.6}]
+chart = Vector2(3, 7)
+endless = false
+
+[sub_resource type="Resource" id="surge2"]
+script = ExtResource("2")
+id = "surge2"
+packs = ["red_pack", "green_pack", "blue_pack"]
+cycles = 50
+prerequisites = ["surge", "refit2"]
+effects = [{"op": "add", "key": "surge.max", "value": 1}, {"op": "mul", "key": "surge.recharge", "value": 1.5}]
+chart = Vector2(-1, 7)
+endless = false
+
+[sub_resource type="Resource" id="deep_space"]
+script = ExtResource("2")
+id = "deep_space"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack"]
+cycles = 50
+prerequisites = ["computing"]
+effects = [{"op": "unlock", "kind": "world", "id": "goliath"}, {"op": "unlock", "kind": "world", "id": "frost"}, {"op": "unlock", "kind": "recipe", "id": "fuel"}]
+chart = Vector2(2, 8)
+endless = false
+
+[sub_resource type="Resource" id="smelt2"]
+script = ExtResource("2")
+id = "smelt2"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack"]
+cycles = 70
+prerequisites = ["computing", "smelt1"]
+effects = [{"op": "mul", "key": "rate.smelter", "value": 1.6}]
+chart = Vector2(0, 8)
+endless = false
+
+[sub_resource type="Resource" id="assembly2"]
+script = ExtResource("2")
+id = "assembly2"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack"]
+cycles = 70
+prerequisites = ["computing", "assembly1"]
+effects = [{"op": "mul", "key": "rate.assembler", "value": 1.6}]
+chart = Vector2(1, 9)
+endless = false
+
+[sub_resource type="Resource" id="lab2"]
+script = ExtResource("2")
+id = "lab2"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack"]
+cycles = 70
+prerequisites = ["computing", "lab1"]
+effects = [{"op": "mul", "key": "rate.lab", "value": 1.6}]
+chart = Vector2(-1, 9)
+endless = false
+
+[sub_resource type="Resource" id="engines2"]
+script = ExtResource("2")
+id = "engines2"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack"]
+cycles = 60
+prerequisites = ["deep_space", "engines1"]
+effects = [{"op": "mul", "key": "ship.speed", "value": 1.5}]
+chart = Vector2(3, 9)
+endless = false
+
+[sub_resource type="Resource" id="refit3"]
+script = ExtResource("2")
+id = "refit3"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack"]
+cycles = 80
+prerequisites = ["refit2", "computing"]
+effects = [{"op": "add", "key": "level_cap", "value": 4}]
+chart = Vector2(-2, 9)
+endless = false
+
+[sub_resource type="Resource" id="fusion"]
+script = ExtResource("2")
+id = "fusion"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack"]
+cycles = 70
+prerequisites = ["deep_space"]
+effects = [{"op": "unlock", "kind": "building", "id": "reactor"}, {"op": "unlock", "kind": "recipe", "id": "cell"}]
+chart = Vector2(2, 10)
+endless = false
+
+[sub_resource type="Resource" id="sails"]
+script = ExtResource("2")
+id = "sails"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack"]
+cycles = 80
+prerequisites = ["fusion", "solar2"]
+effects = [{"op": "unlock", "kind": "recipe", "id": "sail"}, {"op": "unlock", "kind": "recipe", "id": "gold_pack"}]
+chart = Vector2(1, 11)
+endless = false
+
+[sub_resource type="Resource" id="launcher"]
+script = ExtResource("2")
+id = "launcher"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack", "gold_pack"]
+cycles = 60
+prerequisites = ["sails"]
+effects = [{"op": "unlock", "kind": "building", "id": "launcher"}]
+chart = Vector2(1, 12)
+endless = false
+
+[sub_resource type="Resource" id="drill3"]
+script = ExtResource("2")
+id = "drill3"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack", "gold_pack"]
+cycles = 80
+prerequisites = ["sails", "drill2"]
+effects = [{"op": "mul", "key": "rate.miner", "value": 1.8}]
+chart = Vector2(3, 12)
+endless = false
+
+[sub_resource type="Resource" id="swarm2"]
+script = ExtResource("2")
+id = "swarm2"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack", "gold_pack"]
+cycles = 100
+prerequisites = ["launcher"]
+effects = [{"op": "mul", "key": "rate.launcher", "value": 1.6}]
+chart = Vector2(0, 13)
+endless = false
+
+[sub_resource type="Resource" id="beaming"]
+script = ExtResource("2")
+id = "beaming"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack", "gold_pack"]
+cycles = 100
+prerequisites = ["launcher"]
+effects = [{"op": "mul", "key": "dyson.power", "value": 1.5}]
+chart = Vector2(2, 13)
+endless = false
+
+[sub_resource type="Resource" id="endless_industry"]
+script = ExtResource("2")
+id = "endless_industry"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack", "gold_pack"]
+cycles = 200
+prerequisites = ["launcher"]
+effects = [{"op": "mul", "key": "rate.all", "value": 1.1}]
+chart = Vector2(-1, 14)
+endless = true
+
+[sub_resource type="Resource" id="endless_fleet"]
+script = ExtResource("2")
+id = "endless_fleet"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack", "gold_pack"]
+cycles = 200
+prerequisites = ["launcher"]
+effects = [{"op": "mul", "key": "ship.capacity", "value": 1.15}]
+chart = Vector2(3, 14)
+endless = true
+
+[sub_resource type="Resource" id="endless_light"]
+script = ExtResource("2")
+id = "endless_light"
+packs = ["red_pack", "green_pack", "blue_pack", "violet_pack", "gold_pack"]
+cycles = 200
+prerequisites = ["launcher"]
+effects = [{"op": "mul", "key": "dyson.power", "value": 1.15}]
+chart = Vector2(1, 14)
+endless = true
+
+[resource]
+script = ExtResource("1")
+entries = [SubResource("solar"), SubResource("drill1"), SubResource("rocketry"), SubResource("refit1"), SubResource("surge"), SubResource("electronics"), SubResource("cargo1"), SubResource("inner_orbit"), SubResource("outer_orbit"), SubResource("smelt1"), SubResource("amplifier"), SubResource("engines1"), SubResource("depot"), SubResource("scaffold1"), SubResource("assembly1"), SubResource("lab1"), SubResource("metallurgy"), SubResource("refit2"), SubResource("belt"), SubResource("drill2"), SubResource("solar2"), SubResource("computing"), SubResource("cargo2"), SubResource("surge2"), SubResource("deep_space"), SubResource("smelt2"), SubResource("assembly2"), SubResource("lab2"), SubResource("engines2"), SubResource("refit3"), SubResource("fusion"), SubResource("sails"), SubResource("launcher"), SubResource("drill3"), SubResource("swarm2"), SubResource("beaming"), SubResource("endless_industry"), SubResource("endless_fleet"), SubResource("endless_light")]

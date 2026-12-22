@@ -1,0 +1,96 @@
+extends GdUnitTestSuite
+
+const FOLDER := "user://test_saves"
+
+var store: SaveStore
+
+
+func before_test() -> void:
+	_wipe()
+	store = SaveStore.new(FOLDER)
+
+
+func after_test() -> void:
+	_wipe()
+
+
+func _wipe() -> void:
+	for folder: String in [FOLDER + "/archive", FOLDER]:
+		if DirAccess.dir_exists_absolute(folder):
+			for file in DirAccess.get_files_at(folder):
+				DirAccess.remove_absolute(folder + "/" + file)
+			DirAccess.remove_absolute(folder)
+
+
+func test_round_trip_is_exact(seconds: float, test_parameters := [[0.0], [240.0], [1500.0], [4500.0]]) -> void:
+	var sim := Play.after(seconds)
+	assert_int(store.save(sim, 1000.0)).is_equal(OK)
+	var loaded := store.load_latest()
+	assert_float(loaded["saved_at"]).is_equal(1000.0)
+	var copy: Sim = loaded["sim"]
+	assert_str(Play.difference(sim, copy)).is_empty()
+	sim.advance(120.0)
+	copy.advance(120.0)
+	assert_str(Play.difference(sim, copy)).is_empty()
+	sim.dispose()
+	copy.dispose()
+
+
+func test_damaged_file_falls_back_to_the_one_before() -> void:
+	var sim := Play.after(60.0)
+	store.save(sim, 1.0)
+	sim.advance(10.0)
+	store.save(sim, 2.0)
+	var file := FileAccess.open(store.path(0), FileAccess.WRITE)
+	file.store_string("{\"saved_at\": 2, \"checks")
+	file.close()
+	assert_float(store.load_latest()["saved_at"]).is_equal(1.0)
+	sim.dispose()
+
+
+func test_tampered_body_is_rejected() -> void:
+	var sim := Play.after(30.0)
+	store.save(sim, 1.0)
+	var text := FileAccess.get_file_as_string(store.path(0)).replace("miner", "mimer")
+	var file := FileAccess.open(store.path(0), FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	assert_dict(store.load_latest()).is_empty()
+	sim.dispose()
+
+
+func test_unknown_ids_from_other_versions_are_ignored() -> void:
+	var sim := Play.after(600.0)
+	var data: Dictionary = JSON.parse_string(JSON.stringify(SaveCodec.encode(sim)))
+	data["worlds"]["haven"]["stock"]["unobtainium"] = 5.0
+	data["research"]["completed"]["time_travel"] = 1
+	data["worlds"]["nowhere"] = {"colonized": true, "slots": [], "stock": {}}
+	var copy := SaveCodec.decode(data)
+	assert_object(copy).is_not_null()
+	copy.advance(30.0)
+	copy.dispose()
+	sim.dispose()
+
+
+func test_newer_version_is_refused() -> void:
+	var sim := Sim.new()
+	var data := SaveCodec.encode(sim)
+	data["version"] = SaveCodec.VERSION + 1
+	assert_object(SaveCodec.decode(data)).is_null()
+	sim.dispose()
+
+
+func test_archive_moves_the_old_game_aside() -> void:
+	var sim := Sim.new()
+	store.save(sim, 1.0)
+	store.archive("before")
+	assert_bool(store.exists()).is_false()
+	assert_int(DirAccess.get_files_at(FOLDER + "/archive").size()).is_equal(1)
+	sim.dispose()
+
+
+func test_title_demo_loads() -> void:
+	var sim := SaveCodec.decode(JSON.parse_string(FileAccess.get_file_as_string("res://data/title_demo.json")))
+	assert_object(sim).is_not_null()
+	assert_int(sim.dyson.panels).is_greater(5)
+	sim.dispose()

@@ -87,6 +87,7 @@ func _build_ui() -> void:
 	finale = Finale.new()
 	_game_ui.add_child(finale)
 	finale.setup(session, space)
+	finale.curtain = [hud, toasts, flying]
 
 	title = TitleScreen.new()
 	layer.add_child(title)
@@ -143,8 +144,8 @@ func show_title() -> void:
 
 
 func _frame_title() -> void:
-	space.rig.system_zoom = 0.78
-	space.rig.center_system(Vector2(0, -95))
+	space.rig.system_zoom = 0.9
+	space.rig.center_system(Vector2(0, -90))
 
 
 ## A living system to look at behind the title.

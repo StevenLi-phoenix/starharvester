@@ -71,7 +71,8 @@ func _rock_mesh() -> ArrayMesh:
 
 
 func update() -> void:
-	if _solver == null:
+	# Without a renderer the mesh has no buffer to update.
+	if _solver == null or _buffer.size() < COUNT * 12:
 		return
 	visible = session.sim.is_world_unlocked("anvil") or session.sim.is_world_unlocked("prism")
 	modulate.a = 1.0

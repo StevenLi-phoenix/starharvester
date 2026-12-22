@@ -139,10 +139,11 @@ func _print_report(report: Dictionary) -> void:
 		line += "%s %s | " % [clock(milestone[0]), milestone[1]]
 	print(line)
 	var throughput := ""
-	for i in range(0, report["samples"].size(), 20):
+	for i in range(0, report["samples"].size(), maxi(20, report["samples"].size() / 30)):
 		var sample: Dictionary = report["samples"][i]
 		throughput += "%s: %d/min packs %.1f col %d ships %d | " % [clock(sample["t"]), sample["items_per_min"], sample["packs_per_min"], sample["colonies"], sample["ships"]]
 	print("flow  ", throughput)
+	print("milestone gaps>4min ", _milestone_gaps(report["milestones"]))
 	print("gaps>45s ", report["gaps"].size(), " longest ", _longest(report["gaps"]), "   dead>20s ", report["dead"].size(), " longest ", _longest(report["dead"]))
 	var limits: Dictionary = report["limits"]
 	var keys := limits.keys()
@@ -156,6 +157,16 @@ func _print_report(report: Dictionary) -> void:
 	print("limits ", text)
 	for state in report["state"]:
 		print("  ", state)
+
+
+func _milestone_gaps(milestones: Array) -> String:
+	var text := ""
+	var last := 0.0
+	for milestone: Array in milestones:
+		if milestone[0] - last > 240.0:
+			text += "%s +%dm (%s) | " % [clock(last), roundi((milestone[0] - last) / 60.0), milestone[1]]
+		last = milestone[0]
+	return text
 
 
 func _longest(spans: Array) -> String:

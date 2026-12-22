@@ -14,6 +14,11 @@ var actions: int = 0
 var last_action: float = 0.0
 var _next_think: float = 0.0
 var _science: float = 0.2
+## Slot key -> time of its last conversion, so layouts get a chance to settle.
+var _converted: Dictionary = {}
+var _last_conversion: float = -100.0
+const SETTLE_SLOT := 150.0
+const SETTLE_ANY := 12.0
 
 
 func _init(p_sim: Sim, p_style: String, p_seed: int, p_picks: Array = []) -> void:
@@ -222,37 +227,102 @@ func _power() -> bool:
 func _produce() -> bool:
 	if sim.queue.is_full():
 		return false
+	var home := sim.worlds[Sim.HOME]
+	# The first lab opens the game; nothing is worth more once packs exist.
+	if plan.lab_rate() <= 0.0 and sim.economy.made[sim.economy.cell(Sim.HOME, sim.db.item("red_pack").index)] > 0.0:
+		return _more_of("lab") or (home.free_slot() < 0 and _free_a_slot(plan.capacities(), plan.needs(_science, 60.0)))
 	var capacity := plan.capacities()
 	var labs := plan.lab_rate()
-	# Raise the science target only when the present one is covered.
-	var need := plan.needs(_science)
-	var worst := -1
-	var worst_ratio := 1.0
+	var need := plan.needs(_science, 30.0 if style == "expert" else 45.0)
 	var ranking: Array = []
 	for item in need.size():
 		if need[item] > 0.0:
 			ranking.append([capacity[item] / need[item], item])
 	ranking.sort()
-	if not ranking.is_empty() and ranking[0][0] >= 1.0 and labs >= _science:
+	var tightest: float = ranking[0][0] if not ranking.is_empty() else 1.0
+	# Raise the science target only when the present one is covered.
+	if tightest >= 1.0 and labs >= _science:
 		_science *= 1.3
-	if labs < _science and (ranking.is_empty() or ranking[0][0] >= 0.6):
-		if _more_labs():
-			return true
-	if sim.is_building_unlocked("launcher") and _more_launchers():
+	if plan.science_left() and labs < _science and tightest >= 0.6 and _more_of("lab"):
 		return true
-	for entry in ranking:
-		worst = entry[1]
-		worst_ratio = entry[0]
-		if worst_ratio >= 1.0:
+	if sim.is_building_unlocked("launcher") and not sim.dyson.is_complete() and _launch_rate() < plan.panel_rate():
+		if _more_of("launcher") or (_launch_rate() <= 0.0 and not _is_pending("launcher") and _free_a_slot(capacity, need)):
+			return true
+	for entry: Array in ranking:
+		if entry[0] >= 1.0:
 			break
-		var ways := plan.ways_to_make(worst)
+		var ways := plan.ways_to_make(entry[1])
 		if _take_best(ways):
 			return true
-		if style == "novice":
+		if style == "novice" and rng.randf() > 0.12:
 			break
-		if ways.is_empty() and worst_ratio < 0.7 and _make_room(worst, capacity, need):
+		if entry[0] < 0.7 and _make_room(entry[1], capacity, need):
 			return true
 	return _amplify() if style != "novice" else false
+
+
+func _launch_rate() -> float:
+	var rate := 0.0
+	for world in sim.worlds:
+		for slot in world.slots:
+			if slot.building == "launcher":
+				rate += sim.economy.nominal_rate(world.index, slot)
+	return rate
+
+
+func _is_pending(building: String) -> bool:
+	for entry in sim.queue.entries:
+		if entry.building == building:
+			return true
+	return false
+
+
+## The machine whose loss hurts least: {world, slot}. What remains of its product
+## must still be covered better than `floor_ratio`. Empty if everything matters.
+func _least_useful(capacity: PackedFloat64Array, need: PackedFloat64Array, floor_ratio: float) -> Dictionary:
+	var best := {}
+	var most := floor_ratio
+	if sim.time() - _last_conversion < SETTLE_ANY:
+		return best
+	for world in sim.worlds:
+		if not world.colonized:
+			continue
+		for i in world.slots.size():
+			var slot := world.slots[i]
+			if slot.is_empty() or slot.deposit >= 0 or sim.queue.at_slot(world.index, i) != null:
+				continue
+			if sim.time() - float(_converted.get(world.index * 100 + i, -1000.0)) < SETTLE_SLOT:
+				continue
+			var left := 0.0
+			if slot.building == "lab":
+				var share := sim.economy.nominal_rate(world.index, slot)
+				left = 50.0 if not plan.science_left() else (plan.lab_rate() - share) / maxf(_science, 0.01)
+			elif slot.building in ["smelter", "assembler"]:
+				var product := sim.economy.product_of(slot)
+				if product < 0:
+					left = 100.0
+				else:
+					var share := sim.economy.nominal_rate(world.index, slot) * float(sim.db.recipe(slot.recipe).output_items[product])
+					left = 40.0 if need[product] <= 0.0 else minf(40.0, (capacity[product] - share) / need[product])
+			# Cheap machines go first when it is otherwise a tie.
+			left /= 1.0 + 0.05 * slot.level
+			if left > most:
+				most = left
+				best = {"world": world.index, "slot": i}
+	return best
+
+
+func _free_a_slot(capacity: PackedFloat64Array, need: PackedFloat64Array) -> bool:
+	var victim := _least_useful(capacity, need, 0.05)
+	return _convert(victim, "") if not victim.is_empty() else false
+
+
+func _convert(victim: Dictionary, recipe: String) -> bool:
+	_last_conversion = sim.time()
+	_converted[victim["world"] * 100 + victim["slot"]] = sim.time()
+	if recipe != "":
+		return sim.set_recipe(victim["world"], victim["slot"], recipe)
+	return sim.demolish(victim["world"], victim["slot"])
 
 
 ## Turns a machine nobody needs into one that makes `item`.
@@ -262,45 +332,15 @@ func _make_room(item: int, capacity: PackedFloat64Array, need: PackedFloat64Arra
 	var recipe: RecipeDef = plan.producer[item]
 	if not sim.is_recipe_unlocked(recipe.id):
 		return false
-	var best := {}
-	var most := 1.6
-	for world in sim.worlds:
-		if not world.colonized:
-			continue
-		for i in world.slots.size():
-			var slot := world.slots[i]
-			var product := sim.economy.product_of(slot)
-			if slot.is_empty() or slot.deposit >= 0 or sim.queue.at_slot(world.index, i) != null:
-				continue
-			if slot.building == "lab" and world.count("lab") + (0 if world.index == Sim.HOME else 1) > 1:
-				if most < 1.7:
-					most = 1.7
-					best = {"world": world.index, "slot": i, "same": false}
-			if product < 0 or slot.building in ["lab", "launcher", "reactor"]:
-				continue
-			var surplus := capacity[product] / maxf(need[product], 0.01)
-			var share := sim.economy.nominal_rate(world.index, slot) * float(sim.db.recipe(slot.recipe).output_items[product])
-			if surplus > most and (capacity[product] - share) >= need[product] * 0.9:
-				most = surplus
-				best = {"world": world.index, "slot": i, "same": slot.building == recipe.building}
-	if best.is_empty():
+	for entry in sim.queue.entries:
+		if entry.recipe == recipe.id:
+			return false
+	var victim := _least_useful(capacity, need, capacity[item] / maxf(need[item], 0.001) * 1.6 + 0.08)
+	if victim.is_empty():
 		return false
-	if best["same"]:
-		return sim.set_recipe(best["world"], best["slot"], recipe.id)
-	return sim.demolish(best["world"], best["slot"])
-
-
-func _more_labs() -> bool:
-	return _more_of("lab")
-
-
-func _more_launchers() -> bool:
-	var rate := 0.0
-	for world in sim.worlds:
-		for slot in world.slots:
-			if slot.building == "launcher":
-				rate += sim.economy.nominal_rate(world.index, slot)
-	return _more_of("launcher") if rate < _science * 0.5 else false
+	if sim.slot_at(victim["world"], victim["slot"]).building == recipe.building:
+		return _convert(victim, recipe.id)
+	return _convert(victim, "")
 
 
 func _more_of(building: String) -> bool:

@@ -191,14 +191,12 @@ func rebuild() -> void:
 			if inputs.is_empty() and slot.building == "lab":
 				inputs = sim.research.known_packs()
 			for item in inputs:
-				demand[world.index * item_count + item] += maxf(0.05, inputs[item] * sim.economy.nominal_rate(world.index, slot))
+				demand[world.index * item_count + item] += maxf(0.05, inputs[item] * sim.economy.static_rate(slot))
 
 	var next_hop := _next_hops()
 	var ship_load := capacity()
 	var fuel := db.item("fuel").index
 	for item in item_count:
-		if producers[item].is_empty() and sim.economy.home_stock(item) < 1.0:
-			continue
 		var sinks := {}
 		for w in world_count:
 			var need := demand[w * item_count + item]

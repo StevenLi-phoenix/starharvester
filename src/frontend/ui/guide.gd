@@ -79,9 +79,29 @@ func _goal_world() -> int:
 			for world in session.sim.worlds:
 				if session.sim.can_colonize(world.index):
 					return world.index
-		"building", "recipe", "pipes", "level":
+		"building", "recipe":
+			# Wherever there is still room, home first.
+			for world in session.sim.worlds:
+				if world.colonized and world.free_slot() >= 0:
+					return world.index
+			return Sim.HOME
+		"pipes", "level":
 			return Sim.HOME
 	return -1
+
+
+## With every slot taken, the machine whose product nobody wants makes way.
+func _surplus_slot(world: int, building: String, recipe: String) -> int:
+	var fallback := -1
+	for i in session.sim.worlds[world].slots.size():
+		var slot := session.sim.slot_at(world, i)
+		if slot.machine < 0 or slot.machine >= session.limits.size() or slot.deposit >= 0 or slot.recipe == recipe:
+			continue
+		if session.limits[slot.machine] == 2 and session.utilization[slot.machine] < 0.5:
+			if slot.building == building:
+				return i
+			fallback = i
+	return fallback
 
 
 func _find_target(goal: GoalDef) -> Dictionary:
@@ -171,6 +191,8 @@ func _target_on_world(goal: GoalDef, world: int) -> Dictionary:
 		if recipe != "" and _fits(view.state, i, building, recipe):
 			best = i
 			break
+	if best < 0 and building != "miner":
+		best = _surplus_slot(world, building, recipe)
 	return _slot_target(view, best) if best >= 0 else {}
 
 
@@ -195,6 +217,11 @@ func _dial_target(building: String, recipe: String) -> Dictionary:
 		for i in options.size():
 			if options[i].id == recipe and i < dial._buttons.size():
 				return _button_target(dial._buttons[i])
+	elif dial.page == Dial.Page.INSPECT:
+		var state := session.sim.slot_at(dial.world, dial.slot)
+		if not state.is_empty() and state.building != "miner" and state.recipe != recipe and not dial._buttons.is_empty():
+			# Same kind of machine: change its recipe. Otherwise: clear the slot.
+			return _button_target(dial._buttons[1] if state.building == building and dial._buttons.size() > 2 else dial._buttons[-1])
 	return {}
 
 

@@ -35,6 +35,7 @@ public:
 	void set_rates(const PackedFloat64Array &p_rates, const PackedFloat64Array &p_power_draw);
 	void set_power_supply(const PackedFloat64Array &p_supply);
 	void set_utilization(const PackedFloat64Array &p_utilization);
+	void set_availability(const PackedFloat64Array &p_availability);
 
 	void advance(int p_steps);
 
@@ -44,6 +45,7 @@ public:
 
 	PackedFloat64Array get_stocks() const;
 	PackedFloat64Array get_utilization() const;
+	PackedFloat64Array get_availability() const;
 	PackedInt32Array get_limits() const;
 	PackedInt32Array get_limit_cells() const;
 	PackedFloat64Array get_power_ratios() const;
@@ -51,6 +53,11 @@ public:
 	// Cumulative totals since set_cells, used for throughput and conservation.
 	PackedFloat64Array get_produced() const;
 	PackedFloat64Array get_consumed() const;
+	// Amounts since the counters were last cleared, for rate displays.
+	PackedFloat64Array get_interval_produced() const;
+	PackedFloat64Array get_interval_consumed() const;
+	void set_interval(const PackedFloat64Array &p_produced, const PackedFloat64Array &p_consumed);
+	void clear_interval();
 
 protected:
 	static void _bind_methods();
@@ -58,7 +65,7 @@ protected:
 private:
 	void step();
 
-	std::vector<double> stock, capacity, reserve, produced, consumed;
+	std::vector<double> stock, capacity, reserve, produced, consumed, interval_produced, interval_consumed;
 	std::vector<double> want_in, want_out, ratio_in, ratio_out;
 
 	std::vector<int> world, in_ptr, in_cell, out_ptr, out_cell;

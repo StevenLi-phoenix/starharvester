@@ -12,7 +12,7 @@ from fontTools.varLib import instancer
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets/fonts"
 LATIN = "".join(chr(c) for c in range(0x20, 0x7F)) + "×·…–—−+±≈°％→←↑↓©“”‘’•"
-CJK_MARKS = "，。、：；！？（）《》「」"
+CJK_MARKS = "，。、：；！？（）《》「」中"  # 中: badge of the language button
 
 
 def characters() -> str:

@@ -100,6 +100,8 @@ static func encode(sim: Sim) -> Dictionary:
 			"made": Array(sim.economy.made),
 			"used": Array(sim.economy.used),
 			"utilization": Array(native.get_utilization()),
+			"availability": Array(native.get_availability()),
+			"interval": [Array(native.get_interval_produced()), Array(native.get_interval_consumed())] if sim.tick % Sim.SETTLE != 0 else [],
 		},
 	}
 
@@ -191,6 +193,10 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 	var utilization: Array = data["flows"]["utilization"]
 	if utilization.size() == sim.economy.machine_slots.size():
 		sim.economy.native.set_utilization(PackedFloat64Array(utilization))
+		sim.economy.native.set_availability(PackedFloat64Array(data["flows"].get("availability", utilization)))
+	var interval: Array = data["flows"].get("interval", [])
+	if interval.size() == 2 and interval[0].size() == sim.economy.dyson_cell + 1:
+		sim.economy.native.set_interval(PackedFloat64Array(interval[0]), PackedFloat64Array(interval[1]))
 	sim.economy.refresh_power()
 	sim.queue.update_reserve()
 	return sim

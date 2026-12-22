@@ -204,9 +204,9 @@ TECHS = {
 
 # Repeatable after the sphere is complete: cost grows by `growth` each time.
 ENDLESS = {
-    "endless_industry": (E5, 200, ["launcher"], [mul("rate.all", 1.1)], (-1, 14), "无尽·工业", "Endless industry"),
-    "endless_fleet": (E5, 200, ["launcher"], [mul("ship.capacity", 1.15)], (3, 14), "无尽·舰队", "Endless fleet"),
-    "endless_light": (E5, 200, ["launcher"], [mul("dyson.power", 1.15)], (1, 14), "无尽·星光", "Endless light"),
+    "endless_industry": (E5, 200, ["launcher"], [mul("rate.all", 1.1)], (-1, 14), "无尽工业", "Endless industry"),
+    "endless_fleet": (E5, 200, ["launcher"], [mul("ship.capacity", 1.15)], (3, 14), "无尽舰队", "Endless fleet"),
+    "endless_light": (E5, 200, ["launcher"], [mul("dyson.power", 1.15)], (1, 14), "无尽星光", "Endless light"),
 }
 
 # --- doctrines: four picks, one of three each ---------------------------------

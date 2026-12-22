@@ -39,3 +39,11 @@ func count(building: String) -> int:
 		if slot.building == building:
 			total += 1
 	return total
+
+
+## First empty slot without a deposit, or -1.
+func free_slot() -> int:
+	for i in slots.size():
+		if slots[i].deposit < 0 and slots[i].is_empty():
+			return i
+	return -1

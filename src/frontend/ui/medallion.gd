@@ -32,6 +32,7 @@ var _is_down: bool = false
 var _shake: float = 0.0
 var _shown_progress: float = 0.0
 var _pop: float = 0.0
+var _look: Array = []
 
 
 static func make(texture: Texture2D, diameter: float, on_press: Callable = Callable()) -> Medallion:
@@ -101,7 +102,9 @@ func _process(delta: float) -> void:
 	_shake = move_toward(_shake, 0.0, delta * 3.2)
 	_pop = move_toward(_pop, 0.0, delta * 4.0)
 	_shown_progress = lerpf(_shown_progress, clampf(progress, 0.0, 1.0), 1.0 - exp(-delta * 10.0))
-	if calling or before != [_hover, _press, _shake, _shown_progress, _pop]:
+	var look := [icon, tint, face, rim, icon_scale, mark, mark_tint, progress < 0.0, progress_color, badge, badge_color, dimmed, calling]
+	if calling or look != _look or before != [_hover, _press, _shake, _shown_progress, _pop]:
+		_look = look
 		queue_redraw()
 
 

@@ -230,13 +230,15 @@ func _update_bubble(delta: float) -> void:
 					kind = "wants"
 					var cell := session.limit_cells[state.machine]
 					item = cell % session.sim.economy.item_count
+				2:
+					kind = "full"
 				3:
 					kind = "power"
-	if kind != "" and _activity < 0.55:
+	if kind != "" and _activity < (0.12 if kind == "full" else 0.55):
 		_starved_for += delta
 	else:
 		_starved_for = 0.0
-	var show := _starved_for > 1.2 and not dragged
+	var show := _starved_for > (6.0 if kind == "full" else 1.2) and not dragged
 	if show:
 		_bubble_kind = kind
 		_bubble_item = item
@@ -249,6 +251,9 @@ func _draw() -> void:
 	_draw_pips()
 	if _bubble_size > 0.0 and _bubble_kind != "":
 		var bob := sin(session.now() * 3.0 + slot) * 1.2
+		if _bubble_kind == "full":
+			_draw_surplus(bob)
+			return
 		draw_set_transform(Vector2(0, -62.0 + bob), -global_rotation, Vector2.ONE * _bubble_size)
 		draw_circle(Vector2.ZERO, 9.4, Color(Art.INK, 0.92), true, -1.0, true)
 		draw_arc(Vector2.ZERO, 9.4, 0, TAU, 32, Art.CORAL, 1.5, true)
@@ -256,6 +261,15 @@ func _draw() -> void:
 		var tint := Art.GOLD_LIGHT if _bubble_kind == "power" else Color.WHITE
 		draw_texture_rect(icon, Rect2(-6.2, -6.2, 12.4, 12.4), false, tint)
 		draw_set_transform(Vector2.ZERO)
+
+
+## Nobody takes what this makes: a quiet hint that the slot could serve better.
+func _draw_surplus(bob: float) -> void:
+	draw_set_transform(Vector2(0, -59.0 + bob), -global_rotation, Vector2.ONE * _bubble_size)
+	draw_circle(Vector2.ZERO, 6.2, Color(Art.INK, 0.80), true, -1.0, true)
+	draw_arc(Vector2.ZERO, 6.2, 0, TAU, 28, Color(Art.MUTED, 0.75), 1.0, true)
+	draw_texture_rect(Art.tex("ui/crate"), Rect2(-3.9, -3.9, 7.8, 7.8), false, Color(Art.MUTED, 0.95))
+	draw_set_transform(Vector2.ZERO)
 
 
 ## Level as studs set into the ground below the building.

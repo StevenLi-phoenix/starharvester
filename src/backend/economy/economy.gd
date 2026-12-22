@@ -29,8 +29,6 @@ var used: PackedFloat64Array = []
 var _static_rates: PackedFloat64Array = []
 var _draw: PackedFloat64Array = []
 var _capacity: PackedFloat64Array = []
-var _last_produced: PackedFloat64Array = []
-var _last_consumed: PackedFloat64Array = []
 
 
 func _init(p_sim: Sim) -> void:
@@ -60,8 +58,6 @@ func cell(world: int, item: int) -> int:
 func set_stocks(stock: PackedFloat64Array) -> void:
 	_update_capacity()
 	native.set_cells(stock, _capacity)
-	_last_produced = native.get_produced()
-	_last_consumed = native.get_consumed()
 
 
 func stock(world: int, item: int) -> float:
@@ -101,8 +97,10 @@ func _update_capacity() -> void:
 ## Rebuilds machines after any structural change (build, move, recipe, tech...).
 func rebuild() -> void:
 	var previous := PackedFloat64Array()
+	var previous_flow := PackedFloat64Array()
 	if not machine_slots.is_empty():
 		previous = native.get_utilization()
+		previous_flow = native.get_availability()
 
 	_update_capacity()
 	native.set_capacity(_capacity)
@@ -115,6 +113,7 @@ func rebuild() -> void:
 	var out_cell := PackedInt32Array()
 	var out_qty := PackedFloat64Array()
 	var carried := PackedFloat64Array()
+	var carried_flow := PackedFloat64Array()
 	var slots: Array[SlotState] = []
 	_static_rates = PackedFloat64Array()
 	_draw = PackedFloat64Array()
@@ -143,13 +142,16 @@ func rebuild() -> void:
 			_draw.append(def.power_draw * slot.level * sim.mods.mul("power.draw"))
 			slot.machine = slots.size()
 			slots.append(slot)
-			carried.append(previous[old_machine] if old_machine >= 0 and old_machine < previous.size() else 0.0)
+			var known := old_machine >= 0 and old_machine < previous.size()
+			carried.append(previous[old_machine] if known else 0.0)
+			carried_flow.append(previous_flow[old_machine] if known else 0.0)
 
 	machine_slots = slots
 	machine_worlds = worlds
 	native.set_machines(worlds, in_ptr, in_cell, in_qty, out_ptr, out_cell, out_qty)
 	native.set_power_supply(power_supply)
 	native.set_utilization(carried)
+	native.set_availability(carried_flow)
 	refresh_rates()
 	refresh_power()
 
@@ -191,17 +193,16 @@ func refresh_power() -> void:
 
 ## Called on every settle boundary; keeps smoothed flows for goals, events and UI.
 func sample(seconds: float) -> void:
-	var produced: PackedFloat64Array = native.get_produced()
-	var consumed: PackedFloat64Array = native.get_consumed()
+	var produced: PackedFloat64Array = native.get_interval_produced()
+	var consumed: PackedFloat64Array = native.get_interval_consumed()
+	native.clear_interval()
 	power_demand = native.get_power_demand()
 	flow.fill(0.0)
 	for c in produced.size():
-		made[c] += ((produced[c] - _last_produced[c]) / seconds - made[c]) * FLOW_BLEND
-		used[c] += ((consumed[c] - _last_consumed[c]) / seconds - used[c]) * FLOW_BLEND
+		made[c] += (produced[c] / seconds - made[c]) * FLOW_BLEND
+		used[c] += (consumed[c] / seconds - used[c]) * FLOW_BLEND
 		if c < research_cell:
 			flow[c % item_count] += made[c]
-	_last_produced = produced
-	_last_consumed = consumed
 
 
 func inputs_of(slot: SlotState) -> Dictionary:
@@ -314,6 +315,11 @@ func _rate_of(world: WorldState, slot: SlotState, bonus: Dictionary) -> float:
 	if slot.building == "miner":
 		rate *= world.def.richness
 	return rate
+
+
+## Cycles per second of a slot without surges and alignments.
+func static_rate(slot: SlotState) -> float:
+	return _static_rates[slot.machine] if slot.machine >= 0 else 0.0
 
 
 ## Nominal cycles per second of a slot, including temporary effects.

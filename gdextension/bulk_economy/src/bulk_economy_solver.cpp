@@ -46,6 +46,12 @@ void BulkEconomySolver::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_rates", "rates", "power_draw"), &BulkEconomySolver::set_rates);
 	ClassDB::bind_method(D_METHOD("set_power_supply", "supply"), &BulkEconomySolver::set_power_supply);
 	ClassDB::bind_method(D_METHOD("set_utilization", "utilization"), &BulkEconomySolver::set_utilization);
+	ClassDB::bind_method(D_METHOD("set_availability", "availability"), &BulkEconomySolver::set_availability);
+	ClassDB::bind_method(D_METHOD("get_availability"), &BulkEconomySolver::get_availability);
+	ClassDB::bind_method(D_METHOD("get_interval_produced"), &BulkEconomySolver::get_interval_produced);
+	ClassDB::bind_method(D_METHOD("get_interval_consumed"), &BulkEconomySolver::get_interval_consumed);
+	ClassDB::bind_method(D_METHOD("set_interval", "produced", "consumed"), &BulkEconomySolver::set_interval);
+	ClassDB::bind_method(D_METHOD("clear_interval"), &BulkEconomySolver::clear_interval);
 	ClassDB::bind_method(D_METHOD("advance", "steps"), &BulkEconomySolver::advance);
 	ClassDB::bind_method(D_METHOD("get_stock", "cell"), &BulkEconomySolver::get_stock);
 	ClassDB::bind_method(D_METHOD("add_stock", "cell", "amount"), &BulkEconomySolver::add_stock);
@@ -74,6 +80,8 @@ void BulkEconomySolver::set_cells(const PackedFloat64Array &p_stock, const Packe
 	reserve.assign(n, 0.0);
 	produced.assign(n, 0.0);
 	consumed.assign(n, 0.0);
+	interval_produced.assign(n, 0.0);
+	interval_consumed.assign(n, 0.0);
 	want_in.assign(n, 0.0);
 	want_out.assign(n, 0.0);
 	ratio_in.assign(n, 1.0);
@@ -136,9 +144,11 @@ void BulkEconomySolver::set_power_supply(const PackedFloat64Array &p_supply) {
 void BulkEconomySolver::set_utilization(const PackedFloat64Array &p_utilization) {
 	ERR_FAIL_COND(p_utilization.size() != (int64_t)world.size());
 	copy_into(utilization, p_utilization);
-	for (size_t i = 0; i < utilization.size(); i++) {
-		availability[i] = std::clamp(utilization[i], 0.0, 1.0);
-	}
+}
+
+void BulkEconomySolver::set_availability(const PackedFloat64Array &p_availability) {
+	ERR_FAIL_COND(p_availability.size() != (int64_t)world.size());
+	copy_into(availability, p_availability);
 }
 
 void BulkEconomySolver::advance(int p_steps) {
@@ -222,11 +232,13 @@ void BulkEconomySolver::step() {
 			const double amount = cycles * in_qty[k];
 			stock[in_cell[k]] -= amount;
 			consumed[in_cell[k]] += amount;
+			interval_consumed[in_cell[k]] += amount;
 		}
 		for (int k = out_ptr[i]; k < out_ptr[i + 1]; k++) {
 			const double amount = cycles * out_qty[k];
 			stock[out_cell[k]] += amount;
 			produced[out_cell[k]] += amount;
+			interval_produced[out_cell[k]] += amount;
 		}
 	}
 
@@ -263,6 +275,29 @@ PackedFloat64Array BulkEconomySolver::get_stocks() const {
 
 PackedFloat64Array BulkEconomySolver::get_utilization() const {
 	return to_packed(utilization);
+}
+
+PackedFloat64Array BulkEconomySolver::get_availability() const {
+	return to_packed(availability);
+}
+
+PackedFloat64Array BulkEconomySolver::get_interval_produced() const {
+	return to_packed(interval_produced);
+}
+
+PackedFloat64Array BulkEconomySolver::get_interval_consumed() const {
+	return to_packed(interval_consumed);
+}
+
+void BulkEconomySolver::set_interval(const PackedFloat64Array &p_produced, const PackedFloat64Array &p_consumed) {
+	ERR_FAIL_COND(p_produced.size() != (int64_t)stock.size() || p_consumed.size() != (int64_t)stock.size());
+	copy_into(interval_produced, p_produced);
+	copy_into(interval_consumed, p_consumed);
+}
+
+void BulkEconomySolver::clear_interval() {
+	std::fill(interval_produced.begin(), interval_produced.end(), 0.0);
+	std::fill(interval_consumed.begin(), interval_consumed.end(), 0.0);
 }
 
 PackedInt32Array BulkEconomySolver::get_limits() const {

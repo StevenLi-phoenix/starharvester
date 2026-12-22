@@ -13,6 +13,8 @@ var session: GameSession
 var space: SpaceView
 var _age: float = 0.0
 var _struck: bool = false
+## Everything that should leave the stage meanwhile.
+var curtain: Array[CanvasItem] = []
 
 
 func setup(p_session: GameSession, p_space: SpaceView) -> void:
@@ -29,6 +31,7 @@ func play() -> void:
 	_age = 0.0
 	_struck = false
 	space.show_system()
+	space.rig.system_zoom = 0.95
 	Sfx.play("dark")
 
 
@@ -36,6 +39,8 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and _age > DARK + HOLD + BEAMS:
 		visible = false
 		space.sun.dim = 0.0
+		for item in curtain:
+			item.modulate.a = 1.0
 		finished.emit()
 	accept_event()
 
@@ -44,11 +49,14 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_age += delta
+	for item in curtain:
+		item.modulate.a = 1.0 - smoothstep(0.0, 0.8, _age)
 	space.sun.dim = smoothstep(0.0, DARK, _age) if _age < DARK + HOLD else 1.0 - smoothstep(0.0, 0.5, _age - DARK - HOLD)
 	if _age >= DARK + HOLD and not _struck:
 		_struck = true
 		Sfx.play("finale")
 		space.rig.shake(0.9)
+		space.rig.system_zoom = space.rig.fit_radius(space.known_radius() * 1.12)
 		for i in session.sim.dyson.total_panels():
 			space.sun.flash_panel(i)
 	queue_redraw()
@@ -58,8 +66,8 @@ func _draw() -> void:
 	UiTheme.shared()
 	var dark := smoothstep(0.0, DARK, _age)
 	if _struck:
-		dark = 1.0 - 0.75 * smoothstep(0.0, 0.7, _age - DARK - HOLD)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.012, 0.04, dark * 0.82))
+		dark = 0.30 * smoothstep(1.2, 3.0, _age - DARK - HOLD)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.012, 0.04, dark * 0.86))
 	if not _struck:
 		return
 	var since := _age - DARK - HOLD
@@ -82,8 +90,9 @@ func _draw() -> void:
 			var r := maxf(18.0, world.def.radius * zoom_now) * (1.5 + 0.1 * pulse)
 			draw_texture_rect(Art.glow(), Rect2(at - Vector2.ONE * r * 2.4, Vector2.ONE * r * 4.8), false, Color(Art.GOLD_LIGHT, 0.7))
 	var flash := clampf(1.0 - since / 0.8, 0.0, 1.0)
-	draw_texture_rect(Art.glow(), Rect2(star - Vector2.ONE * 1200, Vector2.ONE * 2400), false, Color(1.0, 0.95, 0.8, 0.35 + 0.65 * flash))
-	draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.97, 0.88, flash * 0.75))
+	var halo := lerpf(420.0, 1500.0, flash)
+	draw_texture_rect(Art.glow(), Rect2(star - Vector2.ONE * halo, Vector2.ONE * halo * 2.0), false, Color(1.0, 0.86, 0.55, 0.45 + 0.55 * flash))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.96, 0.86, pow(flash, 1.5)))
 	var show := smoothstep(2.4, 4.0, since)
 	if show <= 0.0:
 		return

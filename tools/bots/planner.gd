@@ -60,7 +60,11 @@ func _arriving(item: int) -> float:
 	return total
 
 
+## Output per second each item could reach. Machines that starve count for what
+## they really deliver, so a factory far from its ingredients fools nobody.
 func capacities() -> PackedFloat64Array:
+	var usage: PackedFloat64Array = sim.economy.native.get_utilization()
+	var limits: PackedInt32Array = sim.economy.native.get_limits()
 	var result := PackedFloat64Array()
 	result.resize(db.items.size())
 	for world in sim.worlds:
@@ -68,7 +72,10 @@ func capacities() -> PackedFloat64Array:
 			var item := sim.economy.product_of(slot)
 			if item >= 0:
 				var out := 1.0 if slot.building == "miner" else float(db.recipe(slot.recipe).output_items[item])
-				result[item] += sim.economy.nominal_rate(world.index, slot) * out
+				var share := 1.0
+				if slot.machine >= 0 and slot.machine < limits.size() and limits[slot.machine] == 1:
+					share = clampf(usage[slot.machine] * 1.2, 0.1, 1.0)
+				result[item] += sim.economy.nominal_rate(world.index, slot) * out * share
 	return result
 
 
@@ -81,19 +88,70 @@ func lab_rate() -> float:
 	return total
 
 
-## Items per second wanted to run science at `science` and construction on top.
-func needs(science: float) -> PackedFloat64Array:
+## Items per second wanted for science, for construction and for the sphere.
+## `build_period` is how often the player would like to afford an average upgrade.
+func needs(science: float, build_period: float) -> PackedFloat64Array:
 	var need := PackedFloat64Array()
 	need.resize(db.items.size())
-	for pack in sim.research.known_packs():
-		_demand(need, pack, science)
-	for id in ["plate", "wire", "motor", "circuit", "alloy", "core", "frame"]:
-		if id in ["plate", "wire"] or sim.is_recipe_unlocked(id):
-			_demand(need, db.item(id).index, science * 0.35)
+	if science_left():
+		for pack in sim.research.known_packs():
+			_demand(need, pack, science)
+	var basket := construction_basket()
+	for item: int in basket:
+		_demand(need, item, basket[item] / build_period)
 	if sim.is_building_unlocked("launcher") and not sim.dyson.is_complete():
-		_demand(need, db.item("sail").index, science * 1.5)
-		_demand(need, db.item("frame").index, science * 0.5)
+		var rate := panel_rate()
+		for item: int in db.recipe("launch").input_items:
+			_demand(need, item, rate * db.recipe("launch").input_items[item])
 	return need
+
+
+func science_left() -> bool:
+	if not sim.research.queue.is_empty():
+		return true
+	for tech in db.techs:
+		if sim.research.can_queue(tech.id) and not tech.endless:
+			return true
+	return false
+
+
+## Parts per second that would close the open panel in about a minute.
+func panel_rate() -> float:
+	return sim.dyson.parts_needed() / 60.0
+
+
+## Average price of the next upgrades and of a ship.
+func construction_basket() -> Dictionary:
+	var basket := {}
+	var count := 0
+	for world in sim.worlds:
+		if world.colonized:
+			for i in world.slots.size():
+				if world.slots[i].is_empty() or world.slots[i].building in ["solar", "lab"]:
+					continue
+				var cost := sim.upgrade_cost(world.index, i)
+				if not cost.is_empty():
+					count += 1
+					for item: int in cost:
+						basket[item] = basket.get(item, 0.0) + cost[item]
+	for item: int in basket:
+		basket[item] /= count
+	if not sim.fleet.links.is_empty() and sim.fleet.ships.size() < 50:
+		var ship := sim.fleet.next_ship_cost()
+		for item: int in ship:
+			basket[item] = basket.get(item, 0.0) + ship[item] * 0.5
+	if basket.is_empty() and colonies_left():
+		basket = {db.item("plate").index: 20.0, db.item("wire").index: 15.0}
+	for world in sim.worlds:
+		if sim.can_colonize(world.index):
+			var cost := db.cost(world.def.cost)
+			for item: int in cost:
+				basket[item] = basket.get(item, 0.0) + cost[item] * 0.4
+	return basket
+
+
+func colonies_left() -> bool:
+	return sim.colony_count() < db.worlds.size()
 
 
 func _demand(need: PackedFloat64Array, item: int, rate: float) -> void:

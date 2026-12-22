@@ -147,6 +147,7 @@ func show_title() -> void:
 	title.refresh()
 	title.visible = true
 	space.input_locked = true
+	session.scenery = true
 	session.start(_demo())
 	session.held = false
 	space.rig.focus = -1
@@ -203,6 +204,7 @@ func _enter(sim: Sim) -> void:
 	title.visible = false
 	_game_ui.visible = true
 	audio.silent_events = false
+	session.scenery = false
 	session.start(sim)
 	session.saving_enabled = true
 	session.held = false

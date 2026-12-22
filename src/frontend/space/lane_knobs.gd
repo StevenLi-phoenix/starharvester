@@ -30,7 +30,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if session == null or session.sim == null or lanes == null or rig.focus >= 0:
+	if session == null or session.sim == null or lanes == null or rig.focus >= 0 or session.scenery:
 		return
 	var zoom_now := rig.current_zoom()
 	var font := UiTheme.numbers

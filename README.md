@@ -8,8 +8,8 @@ StarHarvester is a 2D incremental factory game made with Godot 4.6. Dig ore, sme
 
 | | |
 | --- | --- |
-| ![Haven, the first world](docs/images/haven.jpg) | ![The whole system with its lanes](docs/images/system.jpg) |
-| ![Rust, two lanes and an alignment](docs/images/rust.jpg) | ![The sphere answers](docs/images/finale.jpg) |
+| ![Haven, the first world](docs/images/haven.jpg) | ![The whole system under the stars the seed ships lit](docs/images/system.jpg) |
+| ![Rust, short of plates](docs/images/rust.jpg) | ![The sphere answers](docs/images/finale.jpg) |
 
 ## Play
 

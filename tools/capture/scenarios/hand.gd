@@ -53,7 +53,7 @@ func play() -> void:
 		else:
 			await stage.wait(0.5)
 			since_hand += 0.5
-			if fmod(since_hand, 10.0) == 0.0:
+			if fmod(since_hand, 25.0) == 0.0:
 				await stage.click(main.hud.goal_center(), 0.2)
 				clicks += 1
 		if sim.time() - goal_started > LOST_AFTER * (lost + 1):

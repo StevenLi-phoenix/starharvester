@@ -18,6 +18,7 @@ var _scroll_target: float = 0.0
 var _dragging: bool = false
 var _close_button: Medallion
 var _hovered: String = ""
+var _leaving: float = -1.0
 
 
 func setup(p_session: GameSession) -> void:
@@ -64,6 +65,7 @@ func toggle() -> void:
 
 func open() -> void:
 	visible = true
+	_leaving = -1.0
 	_open = 0.0
 	_scroll = _focus_scroll()
 	_scroll_target = _scroll
@@ -103,6 +105,9 @@ func _choose(id: String, node: Medallion) -> void:
 			Sfx.play("pick", 0.8)
 	elif research.enqueue(id):
 		Sfx.play("queue")
+		# The first few times there is nothing else to do here: lead back.
+		if research.queue.size() == 1 and research.completed.size() < 3:
+			_leaving = 0.9
 	elif research.is_available(id) and research.prioritise(id):
 		Sfx.play("queue")
 	else:
@@ -141,6 +146,11 @@ func _process(delta: float) -> void:
 	if not visible or session.sim == null:
 		return
 	_open = move_toward(_open, 1.0, delta * 4.0)
+	if _leaving > 0.0:
+		_leaving -= delta
+		if _leaving <= 0.0:
+			close()
+			return
 	var research := session.sim.research
 	var last := 0.0
 	for tech in session.sim.db.techs:

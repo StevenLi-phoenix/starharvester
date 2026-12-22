@@ -255,3 +255,12 @@ func test_keys_wheel_and_settings() -> void:
 	assert_bool(main.chart.visible).is_false()
 	await _key(KEY_ESCAPE)
 	assert_bool(main.settings.visible).is_true()
+
+
+func test_the_goal_button_calls_the_hand() -> void:
+	var sim := Sim.new()
+	await _play(sim)
+	await _click(_middle(main.hud._goal))
+	await _frames(5)
+	assert_dict(main.guide._intention).is_not_empty()
+	assert_dict(main.guide._target).is_not_empty()

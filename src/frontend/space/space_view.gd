@@ -99,6 +99,7 @@ func _rebuild(sim: Sim) -> void:
 	sim.ring_closed.connect(func(_rings: int) -> void:
 		sun.flash_ring()
 		sun.send_wave(0.7))
+	backdrop.seeds.reset()
 	sim.seed_launched.connect(func(number: int) -> void:
 		backdrop.seeds.launch(number, rig.to_screen(rig.display_position(Sim.HOME))))
 	sim.meteor_popped.connect(func(world: int, index: int, _loot: Dictionary) -> void: _meteor_fx(world, index, true))

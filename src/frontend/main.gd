@@ -49,6 +49,7 @@ func _ready() -> void:
 	_build_ui()
 	session.sim_changed.connect(_connect_sim)
 	space.ore_tapped.connect(_on_ore_tapped)
+	space.backdrop.seeds.arrived.connect(_on_star)
 	show_title()
 
 
@@ -320,11 +321,15 @@ func _on_goal(_goal: GoalDef, reward: Dictionary) -> void:
 	Sfx.play("goal")
 
 
-func _on_seed(number: int) -> void:
-	if time_lapse.visible:
-		return
+func _on_seed(_number: int) -> void:
 	hud.celebrate_goal()
 	Sfx.play("launch")
+
+
+func _on_star(number: int) -> void:
+	if on_title:
+		return
+	Sfx.play("panel", 1.5)
 	if Voyages.closes_constellation(number):
 		space.celebrate()
 		toasts.show_banner(Art.tex("ui/star"), tr("CONSTELLATION_%d" % SeedSky.seat(number).x), Art.GOLD_LIGHT)

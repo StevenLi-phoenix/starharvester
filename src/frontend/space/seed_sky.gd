@@ -4,6 +4,8 @@ extends Node2D
 ## ship and an ear of grain in the corners of the sky. Later ships come back to
 ## the same stars and make them brighter.
 
+signal arrived(number: int)
+
 const FLIGHT := 2.8
 const FLARE := 1.6
 ## Per constellation: where it hangs (share of the screen, beside a planet seen up
@@ -30,6 +32,11 @@ var _from: Vector2 = Vector2.ZERO
 var _shown: float = 0.0
 
 
+func reset() -> void:
+	_flight = -1.0
+	_flare = -1.0
+
+
 func launch(number: int, from: Vector2) -> void:
 	_number = number
 	_from = from
@@ -47,7 +54,7 @@ func update(p_rig: CameraRig, delta: float) -> void:
 		if _flight >= 1.0:
 			_flight = -1.0
 			_flare = 0.0
-			Sfx.play("panel", 1.5)
+			arrived.emit(_number)
 	if _flare >= 0.0:
 		_flare += delta / FLARE
 		if _flare >= 1.0:

@@ -451,6 +451,10 @@ func test_a_loaded_seed_ship_leaves_when_it_is_told_to() -> void:
 	await _click(_middle(main.hud._goal))
 	assert_int(sim.voyages.launched).is_equal(1)
 	assert_bool(main.hud._goal.calling).is_false()
+	var lit := []
+	main.space.backdrop.seeds.arrived.connect(func(number: int) -> void: lit.append(number))
+	await get_tree().create_timer(SeedSky.FLIGHT + 0.3).timeout
+	assert_array(lit).is_equal([1])
 
 
 func test_the_title_shows_a_finished_sphere_as_its_own() -> void:

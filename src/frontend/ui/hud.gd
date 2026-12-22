@@ -24,12 +24,15 @@ var _doctrine: Medallion
 var _queue: HBoxContainer
 var _queue_key: String = ""
 var _surge: Medallion
+var _align: Medallion
 var _pause: Medallion
 var _system: Medallion
 var _gear: Medallion
 var _dyson: Medallion
 var _plate: Control
 var _dusk: float = 0.0
+var _panel_left: float = INF
+var _panel_seen: int = -1
 
 
 func setup(p_session: GameSession, p_space: SpaceView) -> void:
@@ -59,7 +62,8 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	_research = Medallion.make(null, 104.0, func() -> void: chart_requested.emit())
 	_research.icon_scale = 0.56
 	_research.key_hint = "R"
-	_research.caption_side = SIDE_LEFT
+	_research.caption_stays = true
+	_research.caption_size = 20
 	add_child(_research)
 	_packs = HBoxContainer.new()
 	_packs.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -78,27 +82,40 @@ func setup(p_session: GameSession, p_space: SpaceView) -> void:
 	add_child(_doctrine)
 
 	_queue = HBoxContainer.new()
-	_queue.add_theme_constant_override("separation", 22)
+	_queue.add_theme_constant_override("separation", 38)
 	_queue.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_queue)
 
 	_surge = Medallion.make(Art.tex("ui/bolt"), 88.0, _on_surge)
 	_surge.tint = Art.SURGE
 	_surge.key_hint = "F"
+	_surge.caption_side = SIDE_LEFT
 	_surge.progress_color = Art.SURGE
 	add_child(_surge)
+	_align = Medallion.make(Art.tex("ui/align"), 64.0, func() -> void: space.show_system())
+	_align.tint = Art.GOLD_LIGHT
+	_align.caption_side = SIDE_LEFT
+	_align.caption_stays = true
+	_align.caption_size = 24
+	add_child(_align)
 	_dyson = Medallion.make(Art.tex("ui/sphere"), 80.0, func() -> void: space.show_system(); space.rig.system_zoom = 0.9)
 	_dyson.tint = Art.GOLD_LIGHT
+	_dyson.caption_side = SIDE_LEFT
+	_dyson.caption_stays = true
+	_dyson.caption_size = 24
 	add_child(_dyson)
 
 	_pause = Medallion.make(Art.tex("ui/pause"), 60.0, toggle_pause)
-	_pause.key_hint = "␣"
+	_pause.key_hint = "Space"
+	_pause.caption_side = SIDE_TOP
 	add_child(_pause)
 	_system = Medallion.make(Art.tex("ui/emblem"), 60.0, func() -> void: space.show_system())
 	_system.icon_scale = 0.84
+	_system.caption_side = SIDE_TOP
 	add_child(_system)
 	var gear := Medallion.make(Art.tex("ui/gear"), 60.0, func() -> void: settings_requested.emit())
 	gear.name = "Gear"
+	gear.caption_side = SIDE_TOP
 	add_child(gear)
 	_gear = gear
 
@@ -125,7 +142,7 @@ func _rebuild(sim: Sim) -> void:
 
 ## Names follow the language.
 func rename() -> void:
-	for pair: Array in [[_doctrine, "DOCTRINE"], [_surge, "SURGE"], [_dyson, "SPHERE"], [_system, "SYSTEM"], [_gear, "TITLE_SETTINGS"]]:
+	for pair: Array in [[_doctrine, "DOCTRINE"], [_surge, "SURGE"], [_system, "SYSTEM"], [_gear, "TITLE_SETTINGS"]]:
 		(pair[0] as Medallion).caption = tr(pair[1])
 	_queue_key = "?"
 
@@ -213,10 +230,8 @@ func _process(delta: float) -> void:
 	_surge.progress = sim.surge.charge_progress if sim.surge.charges < sim.surge.capacity() else 1.0
 	# Full charges go to waste: ask for a target.
 	_surge.calling = space.aiming_surge or (sim.surge.capacity() > 0 and sim.surge.charges >= sim.surge.capacity())
-	_dyson.visible = sim.is_building_unlocked("launcher") or sim.dyson.panels > 0
-	_dyson.progress = sim.dyson.progress()
-	_dyson.badge = str(sim.dyson.panels) if sim.dyson.panels > 0 else ""
-	_dyson.badge_color = Art.GOLD
+	_update_alignment(sim)
+	_update_sphere(sim, delta)
 	_pause.icon = Art.tex("ui/play") if session.paused else Art.tex("ui/pause")
 	_pause.calling = session.paused
 	_pause.caption = tr("PAUSED") if session.paused else tr("PAUSE")
@@ -226,6 +241,48 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	_system.visible = space.rig.focus >= 0 and _worlds.visible
 	_research.visible = sim.research.is_running() or sim.research.completed.size() > 0 or _has_lab(sim)
+
+
+## Orbits are clockwork: count down to the next alignment, so that a surge can wait for it.
+func _update_alignment(sim: Sim) -> void:
+	var left := sim.events.next_alignment()
+	var now := not sim.events.aligned_worlds.is_empty()
+	_align.visible = left >= 0.0
+	if not _align.visible:
+		return
+	_align.calling = now
+	_align.progress = 1.0 - left / SkyEvents.FORECAST
+	_align.caption = "×" + Art.factor(sim.db.balance.syzygy_power + sim.mods.add("syzygy.power")) if now else Art.clock_text(left)
+	_align.caption_color = Art.GOLD_LIGHT if now or left < 15.0 else Art.CREAM
+
+
+## How long the open panel will take, and what the launchers are short of.
+func _update_sphere(sim: Sim, delta: float) -> void:
+	_dyson.visible = sim.is_building_unlocked("launcher") or sim.dyson.panels > 0
+	var layers := sim.dyson.panels + sim.dyson.rings
+	_dyson.progress = sim.dyson.parts_done() / sim.dyson.parts_needed() if sim.dyson.is_complete() else sim.dyson.progress()
+	_dyson.badge = "+%d" % sim.dyson.rings if sim.dyson.is_complete() else str(layers) if layers > 0 else ""
+	_dyson.badge_color = Art.GOLD
+	var left := sim.dyson.seconds_left()
+	if left > 3600.0:
+		_panel_left = INF
+	elif _panel_left == INF or layers != _panel_seen or absf(left - _panel_left) > left * 0.5:
+		_panel_left = left
+	else:
+		_panel_left = lerpf(_panel_left, left, 1.0 - exp(-delta * 0.7))
+	_panel_seen = layers
+	_dyson.caption = Art.clock_text(_panel_left)
+	var short := _launchers_lack(sim)
+	_dyson.caption_icon = Art.item(short) if short >= 0 else null
+	_dyson.caption_color = Art.CORAL if _panel_left == INF else Art.CREAM
+
+
+## The item launchers wait for, or -1 while they fire away.
+func _launchers_lack(sim: Sim) -> int:
+	for m in sim.economy.machine_slots.size():
+		if m < session.limits.size() and sim.economy.machine_slots[m].building == "launcher" and session.limits[m] == 1 and session.utilization[m] < 0.85:
+			return session.limit_cells[m] % sim.economy.item_count
+	return -1
 
 
 ## While paused the sky falls into dusk and a hairline frames the still picture.
@@ -260,11 +317,12 @@ func _layout(view: Vector2) -> void:
 			box.reset_size()
 	_worlds.position = Vector2(26, (view.y - _worlds.size.y) * 0.5)
 	_research.position = Vector2(view.x - 134, 26)
-	_packs.position = Vector2(minf(view.x - 82 - _packs.size.x * 0.5, view.x - _packs.size.x - 14), 138)
-	_goal.position = Vector2(view.x - 128, 192)
-	_doctrine.position = Vector2(view.x - 122, 334)
-	_queue.position = Vector2(34, view.y - 120)
-	_surge.position = Vector2(view.x * 0.5 - 44 + (296 if space.rig.focus >= 0 else 0), view.y - 126)
+	_packs.position = Vector2(minf(view.x - 82 - _packs.size.x * 0.5, view.x - _packs.size.x - 14), 164)
+	_goal.position = Vector2(view.x - 128, 220)
+	_doctrine.position = Vector2(view.x - 122, 362)
+	_queue.position = Vector2(34, view.y - 128)
+	_align.position = Vector2(view.x - 114, view.y - 420)
+	_surge.position = Vector2(view.x - 126, view.y - 326)
 	_dyson.position = Vector2(view.x - 122, view.y - 212)
 	(get_node("Gear") as Control).position = Vector2(view.x - 92, view.y - 98)
 	_pause.position = Vector2(view.x - 170, view.y - 98)
@@ -309,7 +367,7 @@ func _update_research(sim: Sim) -> void:
 		_research.caption = tr("TECH_" + tech.id)
 		_research.calling = false
 	else:
-		var left := sim.db.techs.any(func(other: TechDef) -> bool: return sim.research.is_available(other.id))
+		var left := sim.db.techs.any(func(other: TechDef) -> bool: return not other.endless and sim.research.is_available(other.id))
 		_research.world_face = -1
 		_research.numeral = ""
 		_research.icon = Art.tex("ui/chart")
@@ -332,7 +390,7 @@ func _update_research(sim: Sim) -> void:
 	for icon in _packs.get_children():
 		if icon.has_meta("item"):
 			var short: bool = missing.has(icon.get_meta("item"))
-			(icon as TextureRect).modulate = Color(1, 1, 1, 0.35 + 0.35 * sin(Time.get_ticks_msec() * 0.008)) if short else Color.WHITE
+			(icon as TextureRect).modulate = Color(1, 1, 1, 0.70 + 0.25 * sin(Time.get_ticks_msec() * 0.008)) if short else Color.WHITE
 
 
 ## Packs that labs are waiting for right now.
@@ -407,10 +465,13 @@ func _update_goal(sim: Sim) -> void:
 		"dyson":
 			_goal.icon = Art.tex("ui/sphere")
 			_goal.tint = Art.GOLD_LIGHT
+		"flow":
+			_goal.icon = Art.item(sim.db.item(condition["item"]).index)
+			_goal.mark = Art.tex("ui/star")
 	_goal.caption = goal_name(sim, condition)
 	_goal.progress = progress.x / progress.y
 	_goal.progress_color = Art.TEAL
-	_goal.badge = "%d/%d" % [progress.x, progress.y] if progress.y > 1.0 else ""
+	_goal.badge = "%s/%s" % [Art.short_number(floorf(progress.x)), Art.short_number(progress.y)] if progress.y > 1.0 else ""
 	_goal.badge_color = Art.TEAL
 
 
@@ -454,8 +515,7 @@ func _update_queue(sim: Sim) -> void:
 			button.icon_scale = 0.72
 			button.set_meta("entry", entry)
 			button.caption_stays = true
-			button.caption_size = 18
-			button.caption_color = Art.CORAL
+			button.caption_size = 22
 			if entry.kind == Blueprint.Kind.UPGRADE:
 				button.mark = Art.tex("ui/upgrade")
 			button.pressed.connect(func() -> void:
@@ -467,5 +527,6 @@ func _update_queue(sim: Sim) -> void:
 			var entry: Blueprint = button.get_meta("entry")
 			var lacking := Bill.scarcest(entry)
 			(button as Medallion).progress = entry.progress()
-			(button as Medallion).caption = Bill.state(entry, lacking) if lacking >= 0 else ""
+			(button as Medallion).caption_alarm = Art.short_number(entry.cost[lacking] - entry.missing(lacking)) if lacking >= 0 else ""
+			(button as Medallion).caption = " / " + Art.short_number(entry.cost[lacking]) if lacking >= 0 else ""
 			(button as Medallion).caption_icon = Art.item(lacking) if lacking >= 0 else null

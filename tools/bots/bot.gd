@@ -91,6 +91,8 @@ func _follow_goal(even_while_building: bool = false) -> bool:
 		return false
 	var advice := _advisor.advise()
 	match advice.get("do", ""):
+		"tap":
+			return sim.tap(advice["world"], advice["slot"]) >= 0
 		"build":
 			return sim.build(advice["world"], advice["slot"], advice["building"], advice["recipe"]) != null
 		"upgrade":
@@ -109,6 +111,8 @@ func _follow_goal(even_while_building: bool = false) -> bool:
 			return sim.add_ship(advice["link"])
 		"clear":
 			return sim.demolish(advice["world"], advice["slot"])
+		"cancel":
+			return sim.cancel_blueprint(sim.queue.at_slot(advice["world"], advice["slot"]).id)
 	return false
 
 
@@ -207,7 +211,8 @@ func _research() -> bool:
 		return false
 	var options: Array[String] = []
 	for id: String in TECH_ORDER:
-		if sim.research.can_queue(id) and _packs_known(id):
+		var tech := sim.db.tech(id)
+		if sim.research.can_queue(id) and _packs_known(id) and (not tech.endless or _advisor.pays_off(tech)):
 			options.append(id)
 	if options.is_empty():
 		return false

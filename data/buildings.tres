@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="miner"]
 script = ExtResource("2")
 id = "miner"
-levels = [{"iron_ore": 10}, {"plate": 12, "wire": 8}, {"plate": 25, "wire": 15}, {"plate": 40, "motor": 6, "circuit": 6}, {"plate": 70, "motor": 11, "circuit": 11}, {"alloy": 40, "motor": 25, "circuit": 30}, {"alloy": 70, "motor": 40, "circuit": 50}, {"alloy": 120, "motor": 70, "circuit": 85}, {"alloy": 180, "core": 30, "frame": 20}, {"alloy": 290, "core": 50, "frame": 30}, {"alloy": 460, "core": 75, "frame": 50}, {"alloy": 740, "core": 120, "frame": 80}]
+levels = [{"iron_ore": 10}, {"plate": 12, "wire": 8}, {"plate": 25, "wire": 15}, {"plate": 40, "motor": 6, "circuit": 6}, {"plate": 70, "motor": 11, "circuit": 11}, {"alloy": 40, "motor": 25, "circuit": 30}, {"alloy": 70, "motor": 40, "circuit": 50}, {"alloy": 120, "motor": 70, "circuit": 85}, {"alloy": 180, "core": 30, "frame": 20}, {"alloy": 290, "core": 50, "frame": 30}, {"alloy": 460, "core": 75, "frame": 50}, {"alloy": 740, "core": 120, "frame": 80}, {"alloy": 1200, "core": 200, "frame": 130}, {"alloy": 1900, "core": 310, "frame": 210}, {"alloy": 3000, "core": 500, "frame": 340}]
 power_draw = 1.0
 power_supply = 0.0
 at_start = true
@@ -14,7 +14,7 @@ at_start = true
 [sub_resource type="Resource" id="smelter"]
 script = ExtResource("2")
 id = "smelter"
-levels = [{"iron_ore": 25}, {"plate": 14, "wire": 10}, {"plate": 25, "wire": 18}, {"plate": 50, "motor": 7, "circuit": 7}, {"plate": 85, "motor": 13, "circuit": 13}, {"alloy": 50, "motor": 30, "circuit": 35}, {"alloy": 80, "motor": 50, "circuit": 60}, {"alloy": 140, "motor": 85, "circuit": 100}, {"alloy": 220, "core": 35, "frame": 25}, {"alloy": 350, "core": 60, "frame": 40}, {"alloy": 550, "core": 90, "frame": 60}, {"alloy": 880, "core": 150, "frame": 100}]
+levels = [{"iron_ore": 25}, {"plate": 14, "wire": 10}, {"plate": 25, "wire": 18}, {"plate": 50, "motor": 7, "circuit": 7}, {"plate": 85, "motor": 13, "circuit": 13}, {"alloy": 50, "motor": 30, "circuit": 35}, {"alloy": 80, "motor": 50, "circuit": 60}, {"alloy": 140, "motor": 85, "circuit": 100}, {"alloy": 220, "core": 35, "frame": 25}, {"alloy": 350, "core": 60, "frame": 40}, {"alloy": 550, "core": 90, "frame": 60}, {"alloy": 880, "core": 150, "frame": 100}, {"alloy": 1400, "core": 240, "frame": 160}, {"alloy": 2300, "core": 380, "frame": 250}, {"alloy": 3600, "core": 600, "frame": 400}]
 power_draw = 2.0
 power_supply = 0.0
 at_start = true
@@ -22,7 +22,7 @@ at_start = true
 [sub_resource type="Resource" id="assembler"]
 script = ExtResource("2")
 id = "assembler"
-levels = [{"plate": 12, "wire": 8}, {"plate": 19, "wire": 13}, {"plate": 35, "wire": 25}, {"plate": 65, "motor": 10, "circuit": 10}, {"plate": 120, "motor": 17, "circuit": 17}, {"alloy": 65, "motor": 40, "circuit": 50}, {"alloy": 110, "motor": 65, "circuit": 80}, {"alloy": 180, "motor": 110, "circuit": 140}, {"alloy": 290, "core": 50, "frame": 30}, {"alloy": 460, "core": 75, "frame": 50}, {"alloy": 740, "core": 120, "frame": 80}, {"alloy": 1200, "core": 200, "frame": 130}]
+levels = [{"plate": 12, "wire": 8}, {"plate": 19, "wire": 13}, {"plate": 35, "wire": 25}, {"plate": 65, "motor": 10, "circuit": 10}, {"plate": 120, "motor": 17, "circuit": 17}, {"alloy": 65, "motor": 40, "circuit": 50}, {"alloy": 110, "motor": 65, "circuit": 80}, {"alloy": 180, "motor": 110, "circuit": 140}, {"alloy": 290, "core": 50, "frame": 30}, {"alloy": 460, "core": 75, "frame": 50}, {"alloy": 740, "core": 120, "frame": 80}, {"alloy": 1200, "core": 200, "frame": 130}, {"alloy": 1900, "core": 310, "frame": 210}, {"alloy": 3000, "core": 500, "frame": 340}, {"alloy": 4800, "core": 810, "frame": 540}]
 power_draw = 3.0
 power_supply = 0.0
 at_start = true
@@ -30,7 +30,7 @@ at_start = true
 [sub_resource type="Resource" id="lab"]
 script = ExtResource("2")
 id = "lab"
-levels = [{"plate": 15, "wire": 12}, {"plate": 25, "wire": 16}, {"plate": 45, "wire": 30}, {"plate": 80, "motor": 12, "circuit": 12}, {"plate": 140, "motor": 20, "circuit": 20}, {"alloy": 80, "motor": 50, "circuit": 60}, {"alloy": 140, "motor": 80, "circuit": 100}, {"alloy": 230, "motor": 140, "circuit": 170}, {"alloy": 360, "core": 60, "frame": 40}, {"alloy": 580, "core": 95, "frame": 65}, {"alloy": 920, "core": 150, "frame": 100}, {"alloy": 1500, "core": 250, "frame": 160}]
+levels = [{"plate": 15, "wire": 12}, {"plate": 25, "wire": 16}, {"plate": 45, "wire": 30}, {"plate": 80, "motor": 12, "circuit": 12}, {"plate": 140, "motor": 20, "circuit": 20}, {"alloy": 80, "motor": 50, "circuit": 60}, {"alloy": 140, "motor": 80, "circuit": 100}, {"alloy": 230, "motor": 140, "circuit": 170}, {"alloy": 360, "core": 60, "frame": 40}, {"alloy": 580, "core": 95, "frame": 65}, {"alloy": 920, "core": 150, "frame": 100}, {"alloy": 1500, "core": 250, "frame": 160}, {"alloy": 2400, "core": 390, "frame": 260}, {"alloy": 3800, "core": 630, "frame": 420}, {"alloy": 6000, "core": 1000, "frame": 670}]
 power_draw = 4.0
 power_supply = 0.0
 at_start = true
@@ -38,7 +38,7 @@ at_start = true
 [sub_resource type="Resource" id="solar"]
 script = ExtResource("2")
 id = "solar"
-levels = [{"plate": 10, "wire": 10}, {"plate": 10, "wire": 6}, {"plate": 18, "wire": 12}, {"plate": 30, "motor": 5, "circuit": 5}, {"plate": 60, "motor": 9, "circuit": 9}, {"alloy": 30, "motor": 19, "circuit": 25}, {"alloy": 55, "motor": 35, "circuit": 40}, {"alloy": 90, "motor": 55, "circuit": 70}, {"alloy": 140, "core": 25, "frame": 16}, {"alloy": 230, "core": 40, "frame": 25}, {"alloy": 370, "core": 60, "frame": 40}, {"alloy": 590, "core": 100, "frame": 65}]
+levels = [{"plate": 10, "wire": 10}, {"plate": 10, "wire": 6}, {"plate": 18, "wire": 12}, {"plate": 30, "motor": 5, "circuit": 5}, {"plate": 60, "motor": 9, "circuit": 9}, {"alloy": 30, "motor": 19, "circuit": 25}, {"alloy": 55, "motor": 35, "circuit": 40}, {"alloy": 90, "motor": 55, "circuit": 70}, {"alloy": 140, "core": 25, "frame": 16}, {"alloy": 230, "core": 40, "frame": 25}, {"alloy": 370, "core": 60, "frame": 40}, {"alloy": 590, "core": 100, "frame": 65}, {"alloy": 940, "core": 160, "frame": 100}, {"alloy": 1500, "core": 250, "frame": 170}, {"alloy": 2400, "core": 400, "frame": 270}]
 power_draw = 0.0
 power_supply = 10.0
 at_start = false
@@ -46,7 +46,7 @@ at_start = false
 [sub_resource type="Resource" id="depot"]
 script = ExtResource("2")
 id = "depot"
-levels = [{"plate": 40, "motor": 5}, {"plate": 12, "wire": 8}, {"plate": 25, "wire": 15}, {"plate": 40, "motor": 6, "circuit": 6}, {"plate": 70, "motor": 11, "circuit": 11}, {"alloy": 40, "motor": 25, "circuit": 30}, {"alloy": 70, "motor": 40, "circuit": 50}, {"alloy": 120, "motor": 70, "circuit": 85}, {"alloy": 180, "core": 30, "frame": 20}, {"alloy": 290, "core": 50, "frame": 30}, {"alloy": 460, "core": 75, "frame": 50}, {"alloy": 740, "core": 120, "frame": 80}]
+levels = [{"plate": 40, "motor": 5}, {"plate": 12, "wire": 8}, {"plate": 25, "wire": 15}, {"plate": 40, "motor": 6, "circuit": 6}, {"plate": 70, "motor": 11, "circuit": 11}, {"alloy": 40, "motor": 25, "circuit": 30}, {"alloy": 70, "motor": 40, "circuit": 50}, {"alloy": 120, "motor": 70, "circuit": 85}, {"alloy": 180, "core": 30, "frame": 20}, {"alloy": 290, "core": 50, "frame": 30}, {"alloy": 460, "core": 75, "frame": 50}, {"alloy": 740, "core": 120, "frame": 80}, {"alloy": 1200, "core": 200, "frame": 130}, {"alloy": 1900, "core": 310, "frame": 210}, {"alloy": 3000, "core": 500, "frame": 340}]
 power_draw = 0.5
 power_supply = 0.0
 at_start = false
@@ -54,7 +54,7 @@ at_start = false
 [sub_resource type="Resource" id="amplifier"]
 script = ExtResource("2")
 id = "amplifier"
-levels = [{"plate": 30, "motor": 10, "circuit": 15}, {"plate": 20, "wire": 14}, {"plate": 40, "wire": 25}, {"plate": 70, "motor": 11, "circuit": 11}, {"plate": 130, "motor": 19, "circuit": 19}, {"alloy": 70, "motor": 45, "circuit": 55}, {"alloy": 120, "motor": 75, "circuit": 90}, {"alloy": 210, "motor": 120, "circuit": 160}, {"alloy": 320, "core": 55, "frame": 35}, {"alloy": 520, "core": 85, "frame": 60}, {"alloy": 830, "core": 140, "frame": 90}, {"alloy": 1300, "core": 220, "frame": 150}]
+levels = [{"plate": 30, "motor": 10, "circuit": 15}, {"plate": 20, "wire": 14}, {"plate": 40, "wire": 25}, {"plate": 70, "motor": 11, "circuit": 11}, {"plate": 130, "motor": 19, "circuit": 19}, {"alloy": 70, "motor": 45, "circuit": 55}, {"alloy": 120, "motor": 75, "circuit": 90}, {"alloy": 210, "motor": 120, "circuit": 160}, {"alloy": 320, "core": 55, "frame": 35}, {"alloy": 520, "core": 85, "frame": 60}, {"alloy": 830, "core": 140, "frame": 90}, {"alloy": 1300, "core": 220, "frame": 150}, {"alloy": 2100, "core": 350, "frame": 240}, {"alloy": 3400, "core": 570, "frame": 380}, {"alloy": 5400, "core": 910, "frame": 600}]
 power_draw = 6.0
 power_supply = 0.0
 at_start = false
@@ -62,7 +62,7 @@ at_start = false
 [sub_resource type="Resource" id="reactor"]
 script = ExtResource("2")
 id = "reactor"
-levels = [{"alloy": 60, "motor": 30, "core": 10}, {"plate": 30, "wire": 19}, {"plate": 55, "wire": 35}, {"plate": 95, "motor": 14, "circuit": 14}, {"plate": 170, "motor": 25, "circuit": 25}, {"alloy": 95, "motor": 60, "circuit": 70}, {"alloy": 160, "motor": 100, "circuit": 120}, {"alloy": 280, "motor": 170, "circuit": 210}, {"alloy": 430, "core": 70, "frame": 50}, {"alloy": 690, "core": 120, "frame": 75}, {"alloy": 1100, "core": 180, "frame": 120}, {"alloy": 1800, "core": 290, "frame": 200}]
+levels = [{"alloy": 60, "motor": 30, "core": 10}, {"plate": 30, "wire": 19}, {"plate": 55, "wire": 35}, {"plate": 95, "motor": 14, "circuit": 14}, {"plate": 170, "motor": 25, "circuit": 25}, {"alloy": 95, "motor": 60, "circuit": 70}, {"alloy": 160, "motor": 100, "circuit": 120}, {"alloy": 280, "motor": 170, "circuit": 210}, {"alloy": 430, "core": 70, "frame": 50}, {"alloy": 690, "core": 120, "frame": 75}, {"alloy": 1100, "core": 180, "frame": 120}, {"alloy": 1800, "core": 290, "frame": 200}, {"alloy": 2800, "core": 470, "frame": 310}, {"alloy": 4500, "core": 750, "frame": 500}, {"alloy": 7200, "core": 1200, "frame": 810}]
 power_draw = 0.0
 power_supply = 80.0
 at_start = false
@@ -70,7 +70,7 @@ at_start = false
 [sub_resource type="Resource" id="launcher"]
 script = ExtResource("2")
 id = "launcher"
-levels = [{"alloy": 120, "motor": 60, "core": 20}, {"plate": 35, "wire": 25}, {"plate": 70, "wire": 45}, {"plate": 120, "motor": 18, "circuit": 18}, {"plate": 220, "motor": 30, "circuit": 30}, {"alloy": 120, "motor": 70, "circuit": 90}, {"alloy": 200, "motor": 120, "circuit": 150}, {"alloy": 350, "motor": 210, "circuit": 260}, {"alloy": 540, "core": 90, "frame": 60}, {"alloy": 860, "core": 140, "frame": 95}, {"alloy": 1400, "core": 230, "frame": 150}, {"alloy": 2200, "core": 370, "frame": 250}]
+levels = [{"alloy": 120, "motor": 60, "core": 20}, {"plate": 35, "wire": 25}, {"plate": 70, "wire": 45}, {"plate": 120, "motor": 18, "circuit": 18}, {"plate": 220, "motor": 30, "circuit": 30}, {"alloy": 120, "motor": 70, "circuit": 90}, {"alloy": 200, "motor": 120, "circuit": 150}, {"alloy": 350, "motor": 210, "circuit": 260}, {"alloy": 540, "core": 90, "frame": 60}, {"alloy": 860, "core": 140, "frame": 95}, {"alloy": 1400, "core": 230, "frame": 150}, {"alloy": 2200, "core": 370, "frame": 250}, {"alloy": 3500, "core": 590, "frame": 390}, {"alloy": 5700, "core": 940, "frame": 630}, {"alloy": 9100, "core": 1500, "frame": 1000}]
 power_draw = 12.0
 power_supply = 0.0
 at_start = false

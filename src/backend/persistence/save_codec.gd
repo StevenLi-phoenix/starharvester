@@ -97,10 +97,12 @@ static func encode(sim: Sim) -> Dictionary:
 			"cycles": sim.research.cycles_done(),
 		},
 		"doctrines": doctrines,
-		"dyson": {"panels": sim.dyson.panels, "parts": sim.dyson.parts_done()},
+		"dyson": {"panels": sim.dyson.panels, "rings": sim.dyson.rings, "parts": sim.dyson.parts_done()},
 		"surge": {"charges": sim.surge.charges, "progress": sim.surge.charge_progress},
 		"events": sim.events.to_dict(),
 		"goal": sim.goals.active().id if sim.goals.active() != null else "",
+		"records": sim.goals.records.duplicate(),
+		"record": [sim.goals.record.condition["item"], sim.goals.record.condition["count"]] if sim.goals.record != null else [],
 		"stats": sim.stats.duplicate(),
 		"won": sim.won_tick,
 		"flows": _encode_flows(sim),
@@ -129,6 +131,7 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 		if db.doctrine(data["doctrines"][tier]) != null:
 			sim.doctrines[int(tier)] = data["doctrines"][tier]
 	sim.dyson.panels = int(data["dyson"]["panels"])
+	sim.dyson.rings = int(data["dyson"].get("rings", 0))
 	sim.won_tick = int(data["won"])
 	sim.refresh_unlocks()
 
@@ -193,6 +196,10 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 	sim.surge.charge_progress = float(data["surge"]["progress"])
 	sim.events.from_dict(data["events"])
 	sim.goals.current = _goal_index(db, data["goal"])
+	var record: Array = data.get("record", [])
+	if record.size() == 2 and db.item(record[0]) != null:
+		sim.goals.set_record(record[0], int(record[1]))
+	sim.goals.records = SaveCodec.ints(data.get("records", {}), data.get("records", {}).keys())
 	for key: String in data["stats"]:
 		sim.stats[key] = int(data["stats"][key])
 

@@ -89,6 +89,26 @@ func test_archive_moves_the_old_game_aside() -> void:
 	sim.dispose()
 
 
+func test_a_shelved_system_can_be_taken_back() -> void:
+	var first := Play.after(400.0)
+	var second := Sim.new()
+	second.advance(100.0)
+	store.save(first, 1.0)
+	store.archive("2026-01-01")
+	store.save(second, 2.0)
+	store.archive("2026-01-01")
+	var shelf := store.shelf()
+	assert_int(shelf.size()).is_equal(2)
+	assert_float(shelf[1]["seconds"]).is_equal_approx(first.time(), 0.01)
+	assert_int(shelf[1]["worlds"]).is_equal(first.colony_count())
+	store.take_back(shelf[1]["stamp"], "2026-01-02")
+	var back: Sim = store.load_latest()["sim"]
+	assert_str(Play.fingerprint(back)).is_equal(Play.fingerprint(first))
+	assert_int(store.shelf().size()).is_equal(1)
+	for sim: Sim in [first, second, back]:
+		sim.dispose()
+
+
 func test_title_demo_loads() -> void:
 	var sim := SaveCodec.decode(JSON.parse_string(FileAccess.get_file_as_string("res://data/title_demo.json")))
 	assert_object(sim).is_not_null()

@@ -407,6 +407,54 @@
 		"zh": "每颗星球再多一格",
 		"en": "One more slot on every world"
 	},
+	"DOCTRINE_overdrive": {
+		"zh": "超频",
+		"en": "Overdrive"
+	},
+	"DOCTRINE_HINT_overdrive": {
+		"zh": "全产能 +35%，耗电 ×2",
+		"en": "All output +35%, power draw ×2"
+	},
+	"DOCTRINE_masterwork": {
+		"zh": "精工",
+		"en": "Masterwork"
+	},
+	"DOCTRINE_HINT_masterwork": {
+		"zh": "等级上限 +3，升级省 40%",
+		"en": "Level cap +3, upgrades 40% cheaper"
+	},
+	"DOCTRINE_convoy": {
+		"zh": "大船队",
+		"en": "Convoy"
+	},
+	"DOCTRINE_HINT_convoy": {
+		"zh": "货舱 ×2，航速 +30%",
+		"en": "Cargo ×2, ships 30% faster"
+	},
+	"DOCTRINE_hearths": {
+		"zh": "千炉",
+		"en": "Hearths"
+	},
+	"DOCTRINE_HINT_hearths": {
+		"zh": "采矿与冶炼 +60%",
+		"en": "Mining and smelting +60%"
+	},
+	"DOCTRINE_workshops": {
+		"zh": "百工坊",
+		"en": "Workshops"
+	},
+	"DOCTRINE_HINT_workshops": {
+		"zh": "组装与发射 +60%",
+		"en": "Assembly and launching +60%"
+	},
+	"DOCTRINE_long_storm": {
+		"zh": "长雷",
+		"en": "Long storm"
+	},
+	"DOCTRINE_HINT_long_storm": {
+		"zh": "脉冲时长 ×2，+1 格",
+		"en": "Surges last twice as long, +1 charge"
+	},
 	"GAME_TITLE": {
 		"zh": "群星收割者",
 		"en": "StarHarvester"
@@ -422,6 +470,10 @@
 	"TITLE_NEW": {
 		"zh": "新的星系",
 		"en": "New system"
+	},
+	"TITLE_EARLIER": {
+		"zh": "旧星系",
+		"en": "Earlier systems"
 	},
 	"TITLE_SETTINGS": {
 		"zh": "设置",
@@ -440,24 +492,32 @@
 		"en": "Music"
 	},
 	"SETTING_LANGUAGE": {
-		"zh": "中文",
+		"zh": "语言：中文",
 		"en": "English"
 	},
 	"SETTING_FULLSCREEN": {
-		"zh": "全屏",
+		"zh": "画面：全屏",
 		"en": "Full screen"
 	},
 	"SETTING_WINDOW": {
-		"zh": "窗口",
-		"en": "Window"
+		"zh": "画面：窗口",
+		"en": "Windowed"
 	},
 	"SETTING_MOTION": {
-		"zh": "动效",
-		"en": "Motion"
+		"zh": "动效：全部",
+		"en": "Motion: full"
 	},
 	"SETTING_CALM": {
-		"zh": "少动效",
-		"en": "Calm"
+		"zh": "动效：减少",
+		"en": "Motion: less"
+	},
+	"REMOVE": {
+		"zh": "拆除，全额退回",
+		"en": "Remove, full refund"
+	},
+	"REMOVE_SURE": {
+		"zh": "再点一次",
+		"en": "Click again"
 	},
 	"SETTING_HOME": {
 		"zh": "标题",
@@ -494,6 +554,10 @@
 	"GOAL_dyson": {
 		"zh": "戴森球",
 		"en": "Dyson sphere"
+	},
+	"GOAL_flow": {
+		"zh": "每分钟",
+		"en": "Per minute"
 	},
 	"PAUSE": {
 		"zh": "暂停",

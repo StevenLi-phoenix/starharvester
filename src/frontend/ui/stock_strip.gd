@@ -142,6 +142,23 @@ func _draw_tip(item: int, font: Font) -> void:
 	var name_width := font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	var width := name_width + font.get_string_size(rate, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 44
 	var x := clampf(_rect_of(_order.find(item)).get_center().x - width * 0.5, 0.0, size.x - width)
-	draw_style_box(UiTheme.panel(Color(Art.INK, 0.96), Color(Art.GOLD, 0.5), 10), Rect2(x, CHIP.y + 12, width, 36))
+	# The same goods may pile up elsewhere while home runs dry.
+	var elsewhere: Array[WorldState] = []
+	for world in sim.worlds:
+		if world.colonized and world.index != Sim.HOME and sim.economy.stock(world.index, item) >= 1.0:
+			elsewhere.append(world)
+	width = maxf(width, 210.0 if not elsewhere.is_empty() else 0.0)
+	x = clampf(x, 0.0, size.x - width)
+	draw_style_box(UiTheme.panel(Color(Art.INK, 0.96), Color(Art.GOLD, 0.5), 10), Rect2(x, CHIP.y + 12, width, 36 + 30 * elsewhere.size()))
+	for i in elsewhere.size():
+		var world := elsewhere[i]
+		var y := CHIP.y + 37 + 30 * (i + 1)
+		var there := sim.economy.cell(world.index, item)
+		var gain := sim.economy.made[there] - sim.economy.used[there]
+		draw_circle(Vector2(x + 23, y - 7), 8.0, Color(Art.PLANETS[world.def.kind]["mid"]), true, -1.0, true)
+		draw_string(font, Vector2(x + 40, y), tr("WORLD_" + world.def.id), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Art.CREAM)
+		draw_string(font, Vector2(x, y), Art.short_number(sim.economy.stock(world.index, item)), HORIZONTAL_ALIGNMENT_RIGHT, width - 68, 18, Art.CREAM)
+		if absf(gain) * 60.0 >= 0.95:
+			draw_string(font, Vector2(x, y), ("+" if gain > 0.0 else "−") + Art.rate_text(absf(gain)), HORIZONTAL_ALIGNMENT_RIGHT, width - 14, 18, Art.TEAL if gain > 0.0 else Art.MUTED)
 	draw_string(font, Vector2(x + 14, CHIP.y + 37), name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Art.CREAM)
 	draw_string(font, Vector2(x + 26 + name_width, CHIP.y + 36), rate, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Art.TEAL if net > 0.0 else Art.CORAL if net < 0.0 else Art.MUTED)

@@ -37,6 +37,8 @@ const DOCTRINE_ICONS := {
 	"specialist": "ui/same", "all_trades": "ui/grid", "hot_grid": "ui/sun",
 	"syzygy_cult": "ui/align", "stormcallers": "ui/bolt", "trawlers": "ui/comet",
 	"sunbathers": "ui/star", "sail_makers": "ui/sail", "wide_ring": "ui/slot",
+	"overdrive": "ui/power", "masterwork": "ui/upgrade", "convoy": "ui/crate",
+	"hearths": "ui/spark", "workshops": "ui/gear", "long_storm": "ui/clock",
 }
 
 const PLANETS := {
@@ -154,6 +156,11 @@ static func rate_text(per_second: float) -> String:
 	if per_minute < 0.05:
 		return "0"
 	return ("%.1f" % per_minute if per_minute < 10.0 else short_number(per_minute))
+
+
+## A countdown, or dashes when there is no telling.
+static func clock_text(seconds: float) -> String:
+	return "--:--" if seconds == INF else time_text(ceilf(seconds))
 
 
 static func time_text(seconds: float) -> String:

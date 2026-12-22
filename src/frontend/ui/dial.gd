@@ -302,10 +302,25 @@ func _inspect_page() -> void:
 		_seat(recipe, Vector2(-128, 106) * fit)
 	var remove := Medallion.make(Art.tex("ui/remove"), 70.0 * fit)
 	remove.tint = Art.CORAL
+	remove.caption = tr("REMOVE")
 	remove.pressed.connect(func() -> void:
+		# The first click only asks: a slip should not cost a grown machine.
+		if state.level > 1 and not remove.calling:
+			remove.calling = true
+			remove.caption = tr("REMOVE_SURE")
+			remove.caption_stays = true
+			remove.caption_color = Art.CORAL
+			Sfx.play("hover")
+			return
 		sim.demolish(world, slot)
 		Sfx.play("remove")
 		close())
+	remove.hovered.connect(func(inside: bool) -> void:
+		if not inside:
+			remove.calling = false
+			remove.caption = tr("REMOVE")
+			remove.caption_stays = false
+			remove.caption_color = Art.CREAM)
 	_seat(remove, Vector2(128, 106) * fit)
 
 
@@ -424,8 +439,13 @@ func _describe_machine(state: SlotState) -> void:
 		var made := UiTheme.label("", _font(44), Art.CREAM)
 		made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(made)
+		var steady := [-1.0]
 		_refreshers.append(func() -> void:
 			var share := session.utilization[state.machine] if state.machine >= 0 and state.machine < session.utilization.size() else 0.0
+			# Goods come by the shipload; show the average of a few seconds.
+			if steady[0] >= 0.0 and session.is_running():
+				share = lerpf(steady[0], share, 1.0 - exp(-get_process_delta_time() / 3.0))
+			steady[0] = share
 			made.text = "%s%s" % [Art.rate_text(sim.economy.nominal_rate(world, state) * out * share), tr("PER_MINUTE")]
 			made.add_theme_color_override("font_color", Art.CREAM if share > 0.6 else Art.CORAL))
 	elif state.building == "solar":

@@ -8,6 +8,8 @@ signal emptiness_clicked
 signal ore_tapped(world: int, slot: int, item: int)
 
 const DRAG_START := 9.0
+## Holding the button on a vein keeps digging, a little slower than eager clicks.
+const DIG_EVERY := 0.24
 
 enum Press { NONE, PAN, LANE, BUILDING }
 
@@ -18,6 +20,7 @@ var sun: SunView
 var orbits: OrbitLayer
 var belt: BeltLayer
 var beam: BeamLayer
+var boosts: BoostLayer
 var lanes: LaneLayer
 var knobs: LaneKnobs
 var ships: FleetLayer
@@ -36,6 +39,9 @@ var _press_world: int = -1
 var _press_slot: int = -1
 var _moved: bool = false
 var _holding: bool = false
+## Vein under the pressed button, or -1.
+var _digging: int = -1
+var _dug: float = 0.0
 
 
 func setup(p_session: GameSession) -> void:
@@ -49,7 +55,7 @@ func setup(p_session: GameSession) -> void:
 
 
 func _rebuild(sim: Sim) -> void:
-	for node: Node in [orbits, belt, beam, lanes, sun, ships, sky, knobs]:
+	for node: Node in [orbits, belt, beam, lanes, sun, ships, sky, knobs, boosts]:
 		if node != null:
 			node.queue_free()
 	for view in worlds:
@@ -63,6 +69,7 @@ func _rebuild(sim: Sim) -> void:
 	ships = FleetLayer.new()
 	sky = SkyLayer.new()
 	knobs = LaneKnobs.new()
+	boosts = BoostLayer.new()
 	knobs.lanes = lanes
 	for node: Node in [orbits, belt, beam, lanes, sun]:
 		add_child(node)
@@ -72,7 +79,7 @@ func _rebuild(sim: Sim) -> void:
 		add_child(view)
 		view.setup(session, i, rig)
 		worlds.append(view)
-	for node: Node in [ships, knobs, sky]:
+	for node: Node in [boosts, ships, knobs, sky]:
 		add_child(node)
 		node.call("setup", session, rig)
 	hovered_world = -1
@@ -82,6 +89,7 @@ func _rebuild(sim: Sim) -> void:
 	sim.world_changed.connect(func(world: int) -> void: worlds[world].refresh())
 	sim.colony_landed.connect(_on_landed)
 	sim.dyson_panel_closed.connect(func(panels: int) -> void: sun.flash_panel(panels - 1))
+	sim.ring_closed.connect(func(_rings: int) -> void: sun.flash_ring())
 	sim.meteor_popped.connect(func(world: int, index: int, _loot: Dictionary) -> void: _meteor_fx(world, index, true))
 	sim.meteor_hit.connect(_on_meteor_hit)
 	sim.surge_used.connect(_on_surge)
@@ -111,6 +119,18 @@ func _process(delta: float) -> void:
 	if session == null or session.sim == null:
 		return
 	_update_all(delta)
+	if _digging >= 0:
+		_dig(delta)
+
+
+func _dig(delta: float) -> void:
+	if input_locked or not session.is_running() or rig.focus != _press_world or not worlds[rig.focus].state.slots[_digging].is_empty() or session.sim.queue.at_slot(rig.focus, _digging) != null:
+		_digging = -1
+		return
+	_dug += delta
+	if _dug >= DIG_EVERY:
+		_dug = 0.0
+		_tap(rig.focus, _digging)
 
 
 func _update_all(delta: float) -> void:
@@ -120,6 +140,7 @@ func _update_all(delta: float) -> void:
 	orbits.update()
 	belt.update()
 	beam.update(delta)
+	boosts.update(delta)
 	for view in worlds:
 		view.update(delta)
 	sky.update(delta)
@@ -186,6 +207,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if event.pressed:
 					_wheel(1.0 / 1.13, event.position)
 			MOUSE_BUTTON_LEFT:
+				_digging = -1
 				if event.pressed:
 					_begin(event.position)
 				else:
@@ -251,6 +273,8 @@ func _begin(at: Vector2) -> void:
 				var state := view.state.slots[_press_slot]
 				if state.deposit >= 0 and state.is_empty() and session.sim.queue.at_slot(rig.focus, _press_slot) == null:
 					_tap(rig.focus, _press_slot)
+					_digging = _press_slot
+					_dug = 0.0
 					_holding = false
 				elif not state.is_empty():
 					_press = Press.BUILDING

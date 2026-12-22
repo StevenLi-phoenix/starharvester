@@ -7,9 +7,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 ### Added
 - Worlds away from home list what lies there and how it changes; the strip on top says it counts the home world
 - A launch and every blueprint show what they still lack; machines at the level cap name the technology that lifts it
-- Fourteen goals between the fourth world and the sphere, for ships, levels, fuel and panels
+- Sixteen goals between the fourth world and the sphere, for ships, levels, fuel, panels and doctrines
+- Orbits and dark shapes of worlds nobody has reached yet
+- Two more doctrine choices, at the fourth and the twelfth panel of the sphere; chosen doctrines are listed in the star chart
+- Records to break after the last goal: more of one product per minute than ever before
+- A countdown to the next alignment with a dotted line where it will be; boosted worlds show how much and for how long
+- The sphere's button tells when the open panel will close and what the launchers wait for
+- Starting over puts the old system on a shelf on the title screen, from where it can be taken back
+- Launchers go on after the ending: sails lay rings round the closed sphere, and every ring adds 3 % to all output
+- Pointing at a stock shows on which worlds the rest of it lies; holding the button on a vein keeps digging
 
 ### Changed
+- Endless research opens with the launcher and costs half as much; idle labs no longer hoard packs
+- The hand weighs price against gain: no upgrade or ship that takes minutes to pay for, no clearing of a machine others lean on, and it gives up a blueprint that would take ages
+- Surge and alignment buttons moved to the right edge, off the planets; price tags fill up with what is in stock
+- The hand stays with one hint until the player acts; output shown in a machine's menu is averaged over a few seconds
+- Small planets are drawn smoothly; the comet has a proper head and tails; removing a grown machine asks first
+- The running research shows its name, blueprint costs are larger, settings say what they are set to
 - The hand never runs dry: it works around a full research queue, the level cap, starving machines and empty lanes
 - Recipes and buildings keep their place in the ring; a full research queue refuses instead of dropping the last entry
 - Machines on the home world keep about a third of any material a blueprint waits for, so building no longer stalls the factory
@@ -24,12 +38,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 - The finale clears the sky of instruments and frames the star with every settled world
 
 ### Fixed
+- Someone who fills every slot early, or who only follows the hand, can no longer get stuck short of the ending
+- Two quick clicks on "New system" no longer put a finished game out of reach
 - Goods left on a world that no longer makes or uses them are shipped to where they are wanted
+- The label of a boosted world no longer covers what its machines are short of; the time-lapse after time away stays quiet
 - Banners from the title screen's demo system no longer show up in a new game
 - The settings panel no longer grows to twice its height when opened again; Escape closes the lane card first
+- Removing a machine or cancelling a blueprint gives everything back even when the store is full
 - Loading a save continues exactly as the original would have, with blueprints half paid and ships under way
 - Doctrine cards are centred every time; long stock numbers are no longer cut off late in the game
-- Lane buttons no longer cover each other; the pointing hand no longer leaves the screen
+- Leaving a game frees its memory, and quitting leaves nothing behind
+- Lane buttons step aside where lanes run together, so none covers another; the pointing hand no longer leaves the screen
 
 ## [0.2.0-alpha.2] - 2026-12-21
 

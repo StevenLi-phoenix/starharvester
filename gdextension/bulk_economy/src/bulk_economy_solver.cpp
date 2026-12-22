@@ -65,6 +65,7 @@ void BulkEconomySolver::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("plan_cargo", "from", "to", "items", "hold"), &BulkEconomySolver::plan_cargo);
 	ClassDB::bind_method(D_METHOD("get_stock", "cell"), &BulkEconomySolver::get_stock);
 	ClassDB::bind_method(D_METHOD("add_stock", "cell", "amount"), &BulkEconomySolver::add_stock);
+	ClassDB::bind_method(D_METHOD("refund_stock", "cell", "amount"), &BulkEconomySolver::refund_stock);
 	ClassDB::bind_method(D_METHOD("take_stock", "cell", "amount"), &BulkEconomySolver::take_stock);
 	ClassDB::bind_method(D_METHOD("get_stocks"), &BulkEconomySolver::get_stocks);
 	ClassDB::bind_method(D_METHOD("get_utilization"), &BulkEconomySolver::get_utilization);
@@ -374,6 +375,11 @@ double BulkEconomySolver::add_stock(int p_cell, double p_amount) {
 	const double accepted = std::clamp(p_amount, 0.0, std::max(0.0, capacity[p_cell] - stock[p_cell]));
 	stock[p_cell] += accepted;
 	return accepted;
+}
+
+void BulkEconomySolver::refund_stock(int p_cell, double p_amount) {
+	ERR_FAIL_INDEX(p_cell, (int)stock.size());
+	stock[p_cell] += std::max(0.0, p_amount);
 }
 
 double BulkEconomySolver::take_stock(int p_cell, double p_amount) {

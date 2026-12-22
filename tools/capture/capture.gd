@@ -12,7 +12,7 @@ var main: Main
 var viewport: SubViewport
 var out: String = "user://captures"
 var states: String = ""
-var film_fps: int = 30
+var film_fps: float = 30.0
 var options := {"scenario": "opening", "lang": "zh", "size": "1920x1080"}
 
 ## Scenarios that check something set this; it becomes the exit code.
@@ -41,6 +41,8 @@ func _ready() -> void:
 	viewport.size_2d_override = Vector2i(roundi(1080.0 * viewport.size.x / viewport.size.y), 1080)
 	viewport.size_2d_override_stretch = true
 	viewport.msaa_2d = Viewport.MSAA_4X
+	# What the project settings give the main window.
+	viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport.handle_input_locally = true
 	add_child(viewport)

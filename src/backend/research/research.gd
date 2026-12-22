@@ -31,8 +31,6 @@ func is_available(id: String) -> bool:
 	var tech := db.tech(id)
 	if tech == null or is_done(id):
 		return false
-	if tech.endless and not sim.dyson.is_complete():
-		return false
 	for id_before in tech.needs:
 		if not completed.has(id_before):
 			return false
@@ -44,12 +42,16 @@ func can_queue(id: String) -> bool:
 	var tech := db.tech(id)
 	if tech == null or is_done(id) or queue.has(id):
 		return false
-	if tech.endless and not sim.dyson.is_complete():
-		return false
 	for id_before in tech.needs:
 		if not completed.has(id_before) and not queue.has(id_before):
 			return false
 	return true
+
+
+## Nothing is queued and only the endless technologies are left: whether to go
+## on is a choice, so nobody should stock up for it.
+func is_exhausted() -> bool:
+	return queue.is_empty() and db.techs.all(func(tech: TechDef) -> bool: return tech.endless or completed.has(tech.id))
 
 
 func total_cycles(id: String) -> float:

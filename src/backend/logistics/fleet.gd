@@ -180,6 +180,7 @@ func rebuild(restoring: bool = false) -> void:
 	producers.resize(item_count)
 	var demand := PackedFloat64Array()
 	demand.resize(cells)
+	var no_science := sim.research.is_exhausted()
 	for world in sim.worlds:
 		if not world.colonized:
 			continue
@@ -191,7 +192,9 @@ func rebuild(restoring: bool = false) -> void:
 				producers[product].append(world.index)
 			var inputs := sim.economy.inputs_of(slot)
 			if inputs.is_empty() and slot.building == "lab":
-				inputs = sim.research.known_packs()
+				inputs = {} if no_science else sim.research.known_packs()
+			elif no_science and product >= 0 and db.items[product].tier == 4:
+				inputs = {}
 			for item in inputs:
 				demand[world.index * item_count + item] += maxf(0.05, inputs[item] * sim.economy.static_rate(slot))
 
@@ -241,9 +244,12 @@ func rebuild(restoring: bool = false) -> void:
 func _find_strays(demand: PackedFloat64Array, producers: Array[PackedInt32Array]) -> void:
 	strays.clear()
 	for world in sim.worlds:
-		if not world.colonized or world.index == Sim.HOME:
+		if not world.colonized:
 			continue
 		for item in db.items.size():
+			# What passes through home is under way already; only gifts get stuck.
+			if world.index == Sim.HOME and (db.items[item].tier < 3 or _build_items.has(item)):
+				continue
 			var cell := world.index * db.items.size() + item
 			if demand[cell] <= 0.0 and not producers[item].has(world.index) and sim.economy.stock(world.index, item) >= 1.0:
 				strays[cell] = true

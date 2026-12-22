@@ -116,10 +116,15 @@ func update(delta: float) -> void:
 	var detail := rig.current_zoom() > 0.75 and rig.to_screen(position).length() < 6000.0
 	# Several machines often lack the same thing: one says so, the others nod.
 	var said := {}
+	var most := ""
 	for view in slots:
 		var lack := view.lack()
 		view.echo = lack != "" and said.has(lack)
-		said[lack] = true
+		said[lack] = said.get(lack, 0) + 1
+		if lack != "" and (most == "" or said[lack] > said[most]):
+			most = lack
+	for view in slots:
+		view.quiet = view.lack() != most
 	for view in slots:
 		view.animate(delta, sun, detail)
 	_roots.detail = detail

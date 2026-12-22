@@ -46,6 +46,10 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if Sfx.director == self:
 		Sfx.director = null
+	hush()
+
+
+func hush() -> void:
 	_music.stop()
 	for voice in _voices:
 		voice.stop()

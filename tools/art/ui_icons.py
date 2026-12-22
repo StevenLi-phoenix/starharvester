@@ -27,7 +27,7 @@ UI = {
     "gear": f'<path fill-rule="evenodd" fill="{F}" d="' + "M" + " L".join(f"{32 + r * math.cos(a):.2f},{32 + r * math.sin(a):.2f}" for i in range(8) for a, r in ((math.tau * i / 8 - 0.24, 20), (math.tau * i / 8 - 0.15, 28), (math.tau * i / 8 + 0.15, 28), (math.tau * i / 8 + 0.24, 20))) + ' z M32,23 a9,9 0 1 0 0.01,0 z"/>',
     "chart": s("M12,48 L26,18 L42,36 L54,12", 4) + "".join(circle(x, y, 6.5, F) for x, y in ((12, 48), (26, 18), (42, 36), (54, 12))),
     "upgrade": arrow_up(8) + arrow_up(28),
-    "remove": s("M20,22 H44 q10,0 10,11 t-10,11 H18", 6) + path("M24,10 L8,22 L24,34 z", F),
+    "remove": s("M25,14 V9 H39 V14", 5) + rect(10, 14, 44, 7, F, 3.5) + f'<path fill-rule="evenodd" fill="{F}" d="M15,26 h34 l-3,28 q-0.5,4 -4.5,4 h-19 q-4,0 -4.5,-4 z M24,31 v21 h4.5 v-21 z M35.5,31 v21 h4.5 v-21 z"/>',
     "recipe": s("M12,24 H46 M38,14 L49,24 L38,34", 6) + s("M52,42 H18 M26,32 L15,42 L26,52", 6),
     "plus": rect(27, 10, 10, 44, F, 5) + rect(10, 27, 44, 10, F, 5),
     "minus": rect(10, 27, 44, 10, F, 5),

@@ -65,6 +65,20 @@ func test_demolishing_returns_everything() -> void:
 		assert_float(after[c]).is_equal_approx(before[c], 0.001)
 
 
+func test_a_full_store_does_not_swallow_a_refund() -> void:
+	sim.build(Sim.HOME, PAD, "smelter", "plate")
+	var paid: Dictionary = sim.slot_at(Sim.HOME, PAD).invested.duplicate()
+	var brim := sim.economy.capacity(Sim.HOME)
+	for item: int in paid:
+		sim.economy.add(Sim.HOME, item, brim)
+	sim.demolish(Sim.HOME, PAD)
+	for item: int in paid:
+		assert_float(sim.economy.home_stock(item)).is_equal_approx(brim + paid[item], 0.001)
+	sim.advance(5.0)
+	for item: int in paid:
+		assert_float(sim.economy.home_stock(item)).is_greater(brim)
+
+
 func test_level_cap_holds_until_refit() -> void:
 	sim.build(Sim.HOME, PAD, "smelter", "plate")
 	for i in 5:

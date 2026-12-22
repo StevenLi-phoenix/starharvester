@@ -80,6 +80,99 @@ func test_surge_multiplies_output_for_a_while() -> void:
 	sim.dispose()
 
 
+func test_a_long_storm_lasts_twice_as_long() -> void:
+	var sim := Play.rich(100.0)
+	Play.unlock_all(sim)
+	sim.dyson.panels = 12
+	assert_bool(sim.choose_doctrine("long_storm")).is_true()
+	sim.surge.charges = 1
+	sim.use_surge(Sim.HOME)
+	assert_float((sim.worlds[Sim.HOME].surge_until - sim.tick) * Sim.STEP).is_equal_approx(sim.db.balance.surge_duration * 2.0, 0.01)
+	sim.dispose()
+
+
+func test_the_sphere_opens_two_more_choices() -> void:
+	var sim := Play.rich(100.0)
+	Play.unlock_all(sim)
+	assert_array(sim.open_doctrine_tiers()).is_equal([0, 1, 2, 3])
+	assert_bool(sim.choose_doctrine("masterwork")).is_false()
+	sim.build(Sim.HOME, 1, "smelter", "plate")
+	sim.advance(1.0)
+	var before := sim.upgrade_cost(Sim.HOME, 1)
+	sim.dyson.panels = 4
+	assert_bool(sim.choose_doctrine("masterwork")).is_true()
+	assert_bool(sim.choose_doctrine("overdrive")).is_false()
+	assert_int(sim.level_cap()).is_equal(15)
+	var after := sim.upgrade_cost(Sim.HOME, 1)
+	for item: int in before:
+		assert_float(after[item]).is_less(before[item])
+	sim.dispose()
+
+
+func test_the_next_alignment_is_announced_to_the_second() -> void:
+	var sim := Play.after(3000.0)
+	var announced := 0
+	for i in 600:
+		var left := sim.events.next_alignment()
+		if left > 0.0:
+			announced += 1
+			sim.advance(left - 0.75)
+			assert_bool(sim.events.aligned_worlds.is_empty()).is_true()
+			sim.advance(1.5)
+			assert_bool(sim.events.aligned_worlds.is_empty()).is_false()
+			break
+		sim.advance(5.0)
+	assert_int(announced).is_equal(1)
+	sim.dispose()
+
+
+func test_endless_research_does_not_wait_for_the_sphere() -> void:
+	var sim := Play.rich(100.0)
+	assert_bool(sim.research.can_queue("endless_industry")).is_false()
+	Play.unlock_all(sim)
+	assert_bool(sim.research.is_exhausted()).is_true()
+	assert_bool(sim.research.enqueue("endless_industry")).is_true()
+	assert_bool(sim.research.is_exhausted()).is_false()
+	sim.dispose()
+
+
+func test_nobody_stocks_up_for_labs_that_are_done() -> void:
+	var sim := Play.rich(100.0)
+	Play.unlock_all(sim)
+	var pebble := sim.db.world("pebble").index
+	sim.worlds[pebble].colonized = true
+	sim.build(pebble, 1, "assembler", "gold_pack")
+	sim.connect_worlds(Sim.HOME, pebble)
+	sim.advance(1.0)
+	var sail := sim.db.item("sail").index
+	assert_float(sim.fleet.target(pebble, sail)).is_equal(0.0)
+	sim.research.enqueue("endless_industry")
+	sim.advance(1.0)
+	assert_float(sim.fleet.target(pebble, sail)).is_greater(0.0)
+	sim.dispose()
+
+
+func test_records_follow_the_last_goal() -> void:
+	var sim := Play.after(2400.0)
+	sim.goals.current = sim.db.goals.size()
+	sim.advance(1.0)
+	var record := sim.goals.active()
+	assert_str(record.condition["type"]).is_equal("flow")
+	var item: String = record.condition["item"]
+	var target: int = record.condition["count"]
+	assert_int(target).is_greater(int(sim.economy.flow[sim.db.item(item).index] * 60.0 * 1.2))
+	var copy := Play.copy_of(sim)
+	assert_dict(copy.goals.active().condition).is_equal(record.condition)
+	copy.dispose()
+	sim.goals.set_record(item, 1)
+	sim.surge.charges = 0
+	sim.advance(1.0)
+	assert_int(sim.goals.records[item]).is_equal(1)
+	assert_int(sim.surge.charges).is_equal(1)
+	assert_str(sim.goals.active().condition["item"]).is_not_equal(item)
+	sim.dispose()
+
+
 func test_comet_can_be_caught_once() -> void:
 	var sim := Play.after(1500.0)
 	sim.events.comet = {}
@@ -148,7 +241,46 @@ func test_the_last_panel_ends_the_story_but_not_the_game() -> void:
 	assert_int(finished[0]).is_equal(1)
 	assert_int(sim.won_tick).is_greater(0)
 	assert_bool(sim.research.can_queue("endless_industry")).is_true()
+	assert_int(sim.dyson.rings).is_equal(3)
 	sim.advance(60.0)
+	sim.dispose()
+
+
+## With the sphere done the factory still has something to work for.
+func test_launchers_lay_rings_round_the_closed_sphere() -> void:
+	var sim := Play.rich(100.0)
+	Play.unlock_all(sim)
+	sim.economy.refund(sim.db.item("alloy").index, 100.0)
+	sim.build(Sim.HOME, 1, "launcher")
+	sim.build(Sim.HOME, 3, "smelter", "plate")
+	sim.dyson.panels = sim.dyson.total_panels()
+	sim.economy.refund(sim.db.item("sail").index, 50.0)
+	sim.economy.refund(sim.db.item("frame").index, 50.0)
+	sim.advance(10.0)
+	var before := sim.economy.static_rate(sim.slot_at(Sim.HOME, 3))
+	assert_float(sim.dyson.parts_done()).is_greater(0.0)
+	sim.economy.native.add_stock(sim.economy.dyson_cell, sim.dyson.parts_needed())
+	sim.advance(1.0)
+	assert_int(sim.dyson.rings).is_equal(1)
+	assert_float(sim.economy.static_rate(sim.slot_at(Sim.HOME, 3))).is_equal_approx(before * (1.0 + sim.db.balance.ring_rate), 0.001)
+	var copy := Play.copy_of(sim)
+	assert_int(copy.dyson.rings).is_equal(1)
+	copy.dispose()
+	sim.dispose()
+
+
+func test_no_record_is_asked_for_what_nobody_uses() -> void:
+	var sim := Play.after(2400.0)
+	sim.goals.current = sim.db.goals.size()
+	sim.research.queue.clear()
+	sim.goals.set_record("circuit", 1 << 30)
+	sim.advance(1.0)
+	assert_bool(sim.research.is_running()).is_false()
+	var record := sim.goals.active()
+	if record != null:
+		assert_bool(sim.goals._launch_chain().has(sim.db.item(record.condition["item"]).index)).is_true()
+	assert_array(sim.goals._launch_chain()).contains([sim.db.item("sail").index, sim.db.item("iron_ore").index])
+	assert_array(sim.goals._launch_chain()).not_contains([sim.db.item("circuit").index])
 	sim.dispose()
 
 

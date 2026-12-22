@@ -2,6 +2,12 @@ class_name LaneLayer
 extends Node2D
 ## Shipping lanes. Short means bright and thick: distance is throughput.
 
+const CENTER := Vector2(0.5, 0.0)
+## Pixels between a lane and a button that had to leave it.
+const STEP_ASIDE := 34.0
+
+static var _places: PackedVector2Array = _all_places()
+
 var session: GameSession
 var rig: CameraRig
 var hovered: int = -1
@@ -9,8 +15,10 @@ var selected: int = -1
 ## While the player drags out a new lane: {from, to (world or -1), point}
 var draft: Dictionary = {}
 
-var _goal: PackedFloat32Array = []
-var _slide: PackedFloat32Array = []
+## Where each button settles and where it is now: share of the way along the
+## lane, and steps to the side of it.
+var _goal: PackedVector2Array = []
+var _slide: PackedVector2Array = []
 var _since_spread: float = INF
 
 
@@ -54,7 +62,7 @@ func lane_at(world_point: Vector2) -> int:
 ## The point of the lane its button belongs to: the middle, or as near to it as
 ## the other buttons allow.
 func middle(index: int) -> Vector2:
-	return _along(index, _slide[index] if index < _slide.size() else 0.5)
+	return _along(index, _slide[index].x if index < _slide.size() else 0.5)
 
 
 func _along(index: int, t: float) -> Vector2:
@@ -67,10 +75,11 @@ func _along(index: int, t: float) -> Vector2:
 ## Where a lane's button sits. Between a planet and its moon there is no room on
 ## the lane itself, so it moves aside.
 func knob(index: int) -> Vector2:
-	return _aside(index, middle(index))
+	return _seat(index, _slide[index] if index < _slide.size() else CENTER)
 
 
-func _aside(index: int, at: Vector2) -> Vector2:
+func _seat(index: int, place: Vector2) -> Vector2:
+	var at := _along(index, place.x)
 	var link := session.sim.fleet.links[index]
 	var from := rig.display_position(link.a)
 	var to := rig.display_position(link.b)
@@ -78,16 +87,16 @@ func _aside(index: int, at: Vector2) -> Vector2:
 	var crowded := clampf(bodies + 60.0 / rig.current_zoom() - from.distance_to(to), 0.0, 90.0 / rig.current_zoom())
 	var bulge := _along(index, 0.5) - (from + to) * 0.5
 	var side := bulge.normalized() if bulge.length() > 1.0 else (to - from).orthogonal().normalized()
-	return at + side * crowded
+	return at + side * (crowded + place.y * STEP_ASIDE / rig.current_zoom())
 
 
-## Buttons that would touch slide along their lanes, and stay where they went
-## for as long as that works.
+## Buttons that would touch slide along their lanes, or step off them where many
+## lanes run together, and stay where they went for as long as that works.
 func _spread() -> void:
 	var count := session.sim.fleet.links.size()
 	while _goal.size() < count:
-		_goal.append(0.5)
-		_slide.append(0.5)
+		_goal.append(CENTER)
+		_slide.append(CENTER)
 	_goal.resize(count)
 	_slide.resize(count)
 	var gap := LaneKnobs.RADIUS * 2.0 + 8.0
@@ -97,25 +106,39 @@ func _spread() -> void:
 		if world.colonized:
 			var at := rig.display_position(world.index)
 			bodies.append(Vector3(at.x, at.y, (world.def.radius + 30.0) * rig.world_scale()))
+	bodies.append(Vector3(0.0, 0.0, Orrery.STAR_RADIUS * SunView.SHELL * rig.star_scale()))
 	for i in count:
 		var chosen := _goal[i]
-		for option: float in [_goal[i], 0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74]:
-			var at := _aside(i, _along(i, option))
-			if _is_free(at, taken, bodies, gap / rig.current_zoom()):
-				chosen = option
+		var best := _room(_seat(i, chosen), taken, bodies, gap / rig.current_zoom())
+		for option in _places:
+			if best >= 0.0:
 				break
+			var room := _room(_seat(i, option), taken, bodies, gap / rig.current_zoom())
+			if room > best:
+				best = room
+				chosen = option
 		_goal[i] = chosen
-		taken.append(_aside(i, _along(i, chosen)))
+		taken.append(_seat(i, chosen))
 
 
-func _is_free(at: Vector2, taken: PackedVector2Array, bodies: Array[Vector3], gap: float) -> bool:
+## Distance to the nearest thing in the way beyond what is needed; negative
+## where the button would touch something.
+func _room(at: Vector2, taken: PackedVector2Array, bodies: Array[Vector3], gap: float) -> float:
+	var room := INF
 	for other in taken:
-		if other.distance_to(at) < gap:
-			return false
+		room = minf(room, other.distance_to(at) - gap)
 	for body in bodies:
-		if Vector2(body.x, body.y).distance_to(at) < body.z + gap * 0.4:
-			return false
-	return true
+		# Covering a planet's edge is ugly, covering another button is a trap.
+		room = minf(room, (Vector2(body.x, body.y).distance_to(at) - body.z) * 0.5 - gap * 0.2)
+	return room
+
+
+static func _all_places() -> PackedVector2Array:
+	var places := PackedVector2Array()
+	for aside: float in [0.0, 1.0, -1.0, 2.0, -2.0]:
+		for along: float in [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74]:
+			places.append(Vector2(along, aside))
+	return places
 
 
 func _process(delta: float) -> void:
@@ -125,7 +148,7 @@ func _process(delta: float) -> void:
 			_since_spread = 0.0
 			_spread()
 		for i in _goal.size():
-			_slide[i] = lerpf(_slide[i], _goal[i], 1.0 - exp(-delta * 5.0))
+			_slide[i] = _slide[i].lerp(_goal[i], 1.0 - exp(-delta * 5.0))
 	queue_redraw()
 
 

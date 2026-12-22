@@ -19,6 +19,12 @@ const SCENES := {
 	"sunbathers": {"world": 0, "sky": "ui/sphere", "stands": ["assembler_2", "lab_2", "smelter_2"]},
 	"sail_makers": {"world": 2, "stands": ["launcher_1"], "sky": "items/sail"},
 	"wide_ring": {"world": 1, "stands": ["miner_1", "smelter_1", "solar_1", "assembler_1", "lab_1", "depot_1", "amplifier_1", "smelter_1"], "around": true},
+	"overdrive": {"world": 2, "stands": ["reactor_2", "assembler_2", "reactor_2"], "sky": "ui/power"},
+	"masterwork": {"world": 0, "stands": ["smelter_2"], "sky": "ui/upgrade"},
+	"convoy": {"world": 6, "ships": 6},
+	"hearths": {"world": 3, "stands": ["miner_2", "smelter_2", "miner_2"], "pipes": true},
+	"workshops": {"world": 0, "stands": ["assembler_2", "launcher_2", "assembler_2"]},
+	"long_storm": {"world": 5, "stands": ["assembler_1", "smelter_1"], "sky": "ui/bolt"},
 }
 const CENTER := Vector2(170, 186)
 const FACE := 116.0
@@ -137,7 +143,7 @@ func _draw_front(scene: Dictionary) -> void:
 		for k in 7:
 			_front.draw_set_transform(Vector2.ZERO)
 			_front.draw_circle(center + Vector2.from_angle(angle - 0.10 * (k + 2)) * orbit, 4.0 - k * 0.45, Color(Art.TEAL, 0.55 - k * 0.07), true, -1.0, true)
-		_front.draw_set_transform(center + Vector2.from_angle(angle) * orbit, angle + PI, Vector2.ONE)
+		_front.draw_set_transform(center + Vector2.from_angle(angle) * orbit, angle + PI * 0.5, Vector2.ONE)
 		_draw_fit("ships/shuttle", Vector2.ZERO, 38.0)
 	_front.draw_set_transform(Vector2.ZERO)
 	if scene.has("sky"):

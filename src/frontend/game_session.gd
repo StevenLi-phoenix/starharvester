@@ -100,5 +100,8 @@ func save() -> void:
 
 
 func _notification(what: int) -> void:
+	# The parts of a Sim refer to each other and would never be freed.
+	if what == NOTIFICATION_PREDELETE and sim != null:
+		sim.dispose()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		save()

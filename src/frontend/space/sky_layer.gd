@@ -9,6 +9,8 @@ var fx: FxLayer
 var beam: BeamLayer
 var _sails: Array[Dictionary] = []
 var _sail_debt: float = 0.0
+## No rings that ask to be clicked.
+var quiet: bool = false
 var hovered_meteor: int = -1
 ## Kept after the comet is gone, so its loot can fly from the right place.
 var last_comet: Vector2 = Vector2.ZERO
@@ -147,15 +149,24 @@ func _draw_comet(zoom_now: float) -> void:
 	var comet := session.sim.events.comet
 	var away := at.normalized()
 	var size := maxf(16.0, 13.0 / zoom_now)
-	for i in 3:
-		var spread := (i - 1) * 0.16
-		var length := size * (15.0 - absf(i - 1) * 4.0)
-		var side := away.orthogonal() * size * 0.75
-		draw_polygon(PackedVector2Array([at - side, at + away.rotated(spread) * length, at + side]),
-			PackedColorArray([Color("9fe8ff", 0.50), Color("9fe8ff", 0.0), Color("9fe8ff", 0.50)]))
-	draw_texture_rect(Art.glow(), Rect2(at - Vector2.ONE * size * 3.2, Vector2.ONE * size * 6.4), false, Color("bff2ff", 0.8))
-	draw_circle(at, size * 0.8, Color("e8fbff"), true, -1.0, true)
-	draw_circle(at + Vector2(size, size) * 0.18, size * 0.5, Color("8fcbe6"), true, -1.0, true)
+	var lag := -signf(comet["spin"])
+	# Dust falls behind on the way, gas is blown straight away from the star.
+	_draw_tail(at, away, size * 13.0, size * 2.3, lag * 0.55, Color("ffe3b0"), 0.50)
+	_draw_tail(at, away, size * 10.0, size * 1.5, lag * 0.22, Color("c9b8ff"), 0.40)
+	_draw_tail(at, away, size * 18.0, size * 0.95, 0.0, Color("8fe4ff"), 0.62)
+	for i in 26:
+		var along := fposmod(session.now() * (0.16 + 0.05 * sin(i * 7.3)) + i * 0.387, 1.0)
+		var bend := lag * 0.55 * fposmod(i * 0.618, 1.0)
+		var spot := at + away.rotated(bend * along) * size * (1.0 + 14.0 * along) + away.orthogonal() * size * sin(i * 12.9) * (0.35 + 1.1 * along)
+		draw_circle(spot, size * 0.085 * (1.4 - along), Color(Color("fff4dc").lerp(Color("a9ecff"), fposmod(i * 0.37, 1.0)), 0.85 * (1.0 - along) * minf(1.0, along * 8.0)), true, -1.0, true)
+	draw_texture_rect(Art.glow(), Rect2(at - Vector2.ONE * size * 3.4, Vector2.ONE * size * 6.8), false, Color("9fe8ff", 0.75))
+	draw_texture_rect(Art.glow(), Rect2(at - Vector2.ONE * size * 1.7, Vector2.ONE * size * 3.4), false, Color("ffffff", 0.9))
+	var turn := session.now() * 0.5
+	for layer: Array in [[0.74, Color("4f7ea6"), Vector2.ZERO], [0.60, Color("b9e6f5"), -away * 0.10], [0.34, Color("ffffff"), -away * 0.24]]:
+		var rock := PackedVector2Array()
+		for k in 9:
+			rock.append(at + (Vector2.from_angle(TAU * k / 9.0 + turn) * [1.0, 0.84, 1.06, 0.92, 1.1, 0.82, 0.98, 1.05, 0.88][k] * layer[0] + layer[2]) * size)
+		draw_colored_polygon(rock, layer[1])
 	if comet["probe"] < 0:
 		var pulse := fposmod(Time.get_ticks_msec() * 0.0012, 1.0)
 		draw_arc(at, size * (1.6 + pulse * 2.2), 0, TAU, 40, Color(Art.GOLD_LIGHT, 1.0 - pulse), 2.4 / zoom_now, true)
@@ -166,6 +177,25 @@ func _draw_comet(zoom_now: float) -> void:
 		var probe_size := maxf(20.0, 24.0 / zoom_now)
 		draw_line(home, probe, Color(Art.GOLD_LIGHT, 0.35), 2.0 / zoom_now, true)
 		draw_texture_rect(Art.tex("ships/probe"), Rect2(probe - Vector2.ONE * probe_size * 0.5, Vector2.ONE * probe_size), false)
+
+
+## A veil that thins out along its length and towards both edges.
+func _draw_tail(at: Vector2, away: Vector2, length: float, width: float, bend: float, color: Color, strength: float) -> void:
+	const PIECES := 14
+	var spine := PackedVector2Array()
+	var sides := PackedVector2Array()
+	for i in PIECES + 1:
+		var t := i / float(PIECES)
+		var direction := away.rotated(bend * t)
+		spine.append(at + direction * length * t)
+		sides.append(direction.orthogonal() * width * (0.55 + 1.25 * t))
+	for i in PIECES:
+		var near := Color(color, strength * pow(1.0 - i / float(PIECES), 1.8))
+		var far := Color(color, strength * pow(1.0 - (i + 1) / float(PIECES), 1.8))
+		var clear := Color(color, 0.0)
+		for side: float in [-1.0, 1.0]:
+			draw_primitive(PackedVector2Array([spine[i], spine[i + 1], spine[i + 1] + sides[i + 1] * side, spine[i] + sides[i] * side]),
+				PackedColorArray([near, far, clear, clear]), PackedVector2Array())
 
 
 func _draw_meteors(zoom_now: float) -> void:
@@ -184,4 +214,5 @@ func _draw_meteors(zoom_now: float) -> void:
 			rock.append(at + Vector2.from_angle(TAU * k / 7.0 + session.now() * (1.0 + i * 0.2)) * size * [1.0, 0.82, 1.08, 0.9, 1.0, 0.8, 0.95][k])
 		draw_colored_polygon(rock, Color("8a7c98"))
 		draw_circle(at - away.rotated(0.8) * size * 0.25, size * 0.34, Color("5c5270"), true, -1.0, true)
-		draw_arc(at, size * 1.7, 0, TAU, 24, Color(Art.GOLD_LIGHT, 0.75), 1.6 / zoom_now, true)
+		if not quiet:
+			draw_arc(at, size * 1.7, 0, TAU, 24, Color(Art.GOLD_LIGHT, 0.75), 1.6 / zoom_now, true)

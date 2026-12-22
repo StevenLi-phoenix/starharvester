@@ -24,8 +24,10 @@ func after_test() -> void:
 	main.session.saving_enabled = false
 	remove_child(viewport)
 	Main.save_directory = "user://saves"
-	for file in DirAccess.get_files_at(FOLDER):
-		DirAccess.remove_absolute(FOLDER + "/" + file)
+	for folder: String in [FOLDER + "/archive", FOLDER]:
+		if DirAccess.dir_exists_absolute(folder):
+			for file in DirAccess.get_files_at(folder):
+				DirAccess.remove_absolute(folder + "/" + file)
 
 
 func _frames(count: int = 3) -> void:
@@ -157,6 +159,8 @@ func test_build_upgrade_retool_move_and_remove() -> void:
 	assert_str(sim.slot_at(0, 3).building).is_equal("smelter")
 
 	await _click(_slot(0, 3))
+	await _choose(2)
+	assert_bool(sim.slot_at(0, 3).is_empty()).override_failure_message("a grown machine asks first").is_false()
 	await _choose(2)
 	assert_bool(sim.slot_at(0, 3).is_empty()).is_true()
 
@@ -347,3 +351,71 @@ func test_the_goal_button_calls_the_hand() -> void:
 	await _frames(5)
 	assert_dict(main.guide._intention).is_not_empty()
 	assert_dict(main.guide._target).is_not_empty()
+
+
+func test_starting_over_by_accident_loses_nothing() -> void:
+	var sim := Play.after(600.0)
+	main.session.store.save(sim, Time.get_unix_time_from_system())
+	main.show_title()
+	await _frames()
+	var again := _middle(main.title._new)
+	await _click(again)
+	await _click(again)
+	assert_bool(main.on_title).is_false()
+	assert_float(main.session.sim.time()).is_less(5.0)
+	main.session.save()
+	main.show_title()
+	await _frames()
+	assert_int(main.title.earlier.size()).is_equal(1)
+	var shelf := main.title._shelf.get_child(1).get_child(0) as Medallion
+	await _click(_middle(shelf))
+	assert_bool(main.on_title).is_false()
+	assert_float(main.session.sim.time()).is_greater_equal(sim.time())
+	sim.dispose()
+
+
+func test_holding_the_button_keeps_digging() -> void:
+	var sim := Sim.new()
+	await _play(sim)
+	var view := main.space.worlds[Sim.HOME]
+	await _move(main.space.rig.to_screen(view.position + view.slot_position(0) * 1.1))
+	await _button(true)
+	for i in 5:
+		main.space._dig(SpaceView.DIG_EVERY)
+	await _button(false)
+	assert_float(sim.economy.home_stock(sim.slot_at(Sim.HOME, 0).deposit)).is_greater_equal(6.0)
+	assert_int(main.space._digging).is_equal(-1)
+
+
+func test_the_hand_does_not_wander() -> void:
+	var sim := Play.after(2400.0)
+	await _play(sim)
+	main.guide._reconsider({"do": "upgrade", "world": 0, "slot": 1})
+	main.guide._reconsider({"do": "upgrade", "world": 0, "slot": 3})
+	assert_int(main.guide._intention["slot"]).is_equal(1)
+	sim.links_changed.emit()
+	main.guide._reconsider({"do": "upgrade", "world": 0, "slot": 3})
+	assert_int(main.guide._intention["slot"]).is_equal(3)
+
+
+func test_leaving_a_game_lets_go_of_it() -> void:
+	await _play(Play.after(300.0))
+	var left: WeakRef = weakref(main.session.sim)
+	main.show_title()
+	await _frames()
+	assert_object(left.get_ref()).is_null()
+
+
+func test_lane_buttons_never_cover_each_other() -> void:
+	var sim := Play.after(2700.0)
+	await _play(sim, -1)
+	var lanes := main.space.lanes
+	assert_int(sim.fleet.links.size()).is_greater(4)
+	for moment in 40:
+		sim.advance(20.0)
+		lanes._spread()
+		lanes._slide = lanes._goal.duplicate()
+		for i in sim.fleet.links.size():
+			for other in i:
+				var gap := lanes.knob(i).distance_to(lanes.knob(other)) * main.space.rig.current_zoom()
+				assert_float(gap).override_failure_message("buttons %d and %d at %d s" % [i, other, int(sim.time())]).is_greater(LaneKnobs.RADIUS * 2.0)

@@ -75,7 +75,7 @@ func cancel(id: int) -> bool:
 		if entry.id == id:
 			entries.erase(entry)
 			for item in entry.paid:
-				sim.economy.add(Sim.HOME, item, entry.paid[item])
+				sim.economy.refund(item, entry.paid[item])
 			update_held()
 			sim.blueprint_removed.emit(entry, false)
 			return true

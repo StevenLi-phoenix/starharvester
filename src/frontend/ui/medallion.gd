@@ -35,6 +35,8 @@ var caption_size: int = 19
 var caption_color: Color = Art.CREAM
 ## Drawn in front of the caption.
 var caption_icon: Texture2D
+## The first words of the caption that stand out in coral.
+var caption_alarm: String = ""
 
 ## A live miniature of a world instead of an icon; -1 for none.
 var world_face: int = -1:
@@ -148,7 +150,7 @@ func _process(delta: float) -> void:
 	_shake = move_toward(_shake, 0.0, delta * 3.2)
 	_pop = move_toward(_pop, 0.0, delta * 4.0)
 	_shown_progress = lerpf(_shown_progress, clampf(progress, 0.0, 1.0), 1.0 - exp(-delta * 10.0))
-	var look := [icon, tint, face, rim, icon_scale, mark, mark_tint, progress < 0.0, progress_color, badge, badge_color, dimmed, calling, caption, caption_color, caption_icon, numeral]
+	var look := [icon, tint, face, rim, icon_scale, mark, mark_tint, progress < 0.0, progress_color, badge, badge_color, dimmed, calling, caption, caption_color, caption_icon, caption_alarm, numeral]
 	if calling or look != _look or before != [_hover, _press, _shake, _shown_progress, _pop]:
 		_look = look
 		queue_redraw()
@@ -161,7 +163,7 @@ func _draw() -> void:
 	var grow := 1.0 + 0.07 * _hover - 0.08 * _press + 0.03 * breathing + 0.10 * sin(_pop * PI)
 	var center := size * 0.5 + Vector2(sin(_shake * 24.0) * _shake * 7.0, 0.0)
 	draw_set_transform(center, 0.0, Vector2(grow, grow))
-	var alpha := 0.42 if dimmed else 1.0
+	var alpha := 0.55 if dimmed else 1.0
 
 	if calling:
 		draw_circle(Vector2.ZERO, radius + 5.0 + 9.0 * breathing, Color(Art.GOLD_LIGHT, 0.20 * (1.0 - breathing) + 0.08), true, -1.0, true)
@@ -202,28 +204,36 @@ func _draw_caption(radius: float) -> void:
 		return
 	UiTheme.shared()
 	var font := UiTheme.numbers
-	var words := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size).x
+	var alarm := font.get_string_size(caption_alarm, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size).x if caption_alarm != "" else 0.0
+	var words := alarm + font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size).x
 	var key := font.get_string_size(key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	var gap := 9.0 if caption != "" and key_hint != "" else 0.0
 	var picture := caption_size * 1.35 if caption_icon != null else 0.0
-	var total := picture + words + gap + key
+	# The key only shows while pointed at, beside a name that does not move.
+	var total := picture + words + (0.0 if caption_stays else gap + key)
 	var at := Vector2(-total * 0.5, radius + caption_size + 3.0)
 	match caption_side:
 		SIDE_RIGHT:
 			at = Vector2(radius + 14.0, caption_size * 0.36)
 		SIDE_LEFT:
 			at = Vector2(-radius - 14.0 - total, caption_size * 0.36)
-		SIDE_BOTTOM when caption_clamped:
+		SIDE_TOP, SIDE_BOTTOM when caption_clamped:
+			if caption_side == SIDE_TOP:
+				at.y = -radius - 11.0
 			# Buttons near the edge keep their names on the screen.
 			var middle := global_position.x + size.x * 0.5
 			at.x = clampf(at.x, 10.0 - middle, maxf(10.0 - middle, get_viewport_rect().size.x - 10.0 - middle - total))
 	if caption_icon != null:
 		draw_texture_rect(caption_icon, Rect2(at + Vector2(-2.0, -caption_size * 0.98), Vector2.ONE * caption_size * 1.25), false, Color(1, 1, 1, strength))
 		at.x += picture
+	if caption_alarm != "":
+		draw_string_outline(font, at, caption_alarm, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size, 7, Color(Art.INK, 0.85 * strength))
+		draw_string(font, at, caption_alarm, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size, Color(Art.CORAL, strength))
 	if caption != "":
-		draw_string_outline(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size, 7, Color(Art.INK, 0.85 * strength))
-		draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size, Color(caption_color, strength))
-	if key_hint != "":
+		draw_string_outline(font, at + Vector2(alarm, 0), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size, 7, Color(Art.INK, 0.85 * strength))
+		draw_string(font, at + Vector2(alarm, 0), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size, Color(caption_color, strength))
+	if key_hint != "" and _hover > 0.0:
+		strength = _hover
 		var key_at := at + Vector2(words + gap, 0)
 		draw_string_outline(font, key_at, key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, Color(Art.INK, 0.85 * strength))
 		draw_string(font, key_at, key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Art.MUTED, strength))

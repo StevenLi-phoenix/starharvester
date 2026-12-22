@@ -12,6 +12,8 @@ const METEOR_STUN := 8.0
 const FLARE_GAP := Vector2(300.0, 480.0)
 const FLARE_LIFE := 25.0
 const FLARE_SUNLIGHT := 3.0
+## How far ahead alignments are announced.
+const FORECAST := 120.0
 
 var sim: Sim
 ## {} or {id, start, end, angle, spin, probe_tick}
@@ -25,6 +27,10 @@ var _next_comet: int = -1
 var _next_meteors: int = -1
 var _next_flare: int = -1
 var _serial: int = 0
+## Only a memory of what was worked out; never saved.
+var _forecast_key: String = ""
+var _forecast: float = -1.0
+var _forecast_until: float = -1.0
 
 
 func _init(p_sim: Sim) -> void:
@@ -59,6 +65,29 @@ func candidates() -> PackedInt32Array:
 
 func width() -> float:
 	return sim.db.balance.syzygy_width + sim.mods.add("syzygy.width")
+
+
+## Seconds until enough worlds line up again, 0 while they do, -1 when that is
+## not in sight. Orbits are clockwork, so the answer is kept until it is due.
+func next_alignment() -> float:
+	if not aligned_worlds.is_empty():
+		return 0.0
+	var now := sim.time()
+	var bodies := candidates()
+	var key := "%s|%s" % [bodies, width()]
+	if key != _forecast_key or now >= _forecast_until:
+		_forecast_key = key
+		var ahead := sim.orrery.next_alignment(bodies, now, width(), FORECAST)
+		_forecast = now + ahead if ahead >= 0.0 else -1.0
+		_forecast_until = _forecast if ahead >= 0.0 else now + FORECAST * 0.25
+	return maxf(0.0, _forecast - now) if _forecast >= 0.0 else -1.0
+
+
+## The worlds that will line up next and when, as {worlds, time}; {} if unknown.
+func next_group() -> Dictionary:
+	if not aligned_worlds.is_empty() or next_alignment() < 0.0:
+		return {}
+	return {"worlds": sim.orrery.alignment(candidates(), _forecast + 0.05, width()), "time": _forecast}
 
 
 func _process_alignment() -> void:

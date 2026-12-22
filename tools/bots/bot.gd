@@ -3,7 +3,7 @@ extends RefCounted
 ## Plays through the public orders of Sim. Three temperaments:
 ##   novice   acts every few seconds, half at random, ignores layout and shortages
 ##   normal   follows goals and the visible bottleneck, reacts slowly, no fine tuning
-##   expert   best gain per cost, best site, uses surges, comets and alignments
+##   expert   the same without delay or doubt: best gain per cost, every surge and comet
 
 var sim: Sim
 var plan: BotPlanner
@@ -50,7 +50,7 @@ func think() -> void:
 	var acted := false
 	if style == "novice" and rng.randf() < 0.5:
 		acted = _act_randomly()
-	elif style == "normal" and rng.randf() < 0.5 and _follow_goal():
+	elif style != "novice" and rng.randf() < 0.5 and _follow_goal():
 		acted = true
 	else:
 		acted = _research() or _links() or _colonies() or _power() or _produce()

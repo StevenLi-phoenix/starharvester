@@ -192,7 +192,7 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 	sim.rebuild()
 	_restore_machines(sim, flows)
 	sim.economy.refresh_power()
-	sim.queue.update_reserve()
+	sim.queue.update_held()
 	return sim
 
 

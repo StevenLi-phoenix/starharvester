@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+- Machines on the home world keep about a third of any material a blueprint waits for, so building no longer stalls the factory
+- Deep space, star sails and the launcher need fewer packs
+- The hand suggests faster labs, and moving a ship from an idle lane before buying one
+
 ## [0.2.0-alpha.2] - 2026-12-21
 
 ### Added

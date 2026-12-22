@@ -1,9 +1,11 @@
 class_name BuildQueue
 extends RefCounted
-## Ordered blueprints. Earlier ones are fed first, and machines on the home world
-## step aside for any material a blueprint is waiting for.
+## Ordered blueprints. Earlier ones are fed first. Machines on the home world
+## leave them most of any material they wait for, but never stand still for them.
 
-const HOLD := 1e18
+## Share of a wanted material that machines may not touch in one tick. Over one
+## settlement this gives blueprints about 70% of what comes in.
+const HELD := 0.9
 
 var sim: Sim
 var entries: Array[Blueprint] = []
@@ -74,7 +76,7 @@ func cancel(id: int) -> bool:
 			entries.erase(entry)
 			for item in entry.paid:
 				sim.economy.add(Sim.HOME, item, entry.paid[item])
-			update_reserve()
+			update_held()
 			sim.blueprint_removed.emit(entry, false)
 			return true
 	return false
@@ -101,17 +103,17 @@ func feed() -> void:
 			finished.append(entry)
 	for entry in finished:
 		entries.erase(entry)
-	update_reserve()
+	update_held()
 	for entry in finished:
 		sim.complete_blueprint(entry)
 		sim.blueprint_removed.emit(entry, true)
 
 
-func update_reserve() -> void:
-	var reserve := PackedFloat64Array()
-	reserve.resize(sim.economy.dyson_cell + 1)
+func update_held() -> void:
+	var held := PackedFloat64Array()
+	held.resize(sim.economy.dyson_cell + 1)
 	for entry in entries:
 		for item in entry.cost:
 			if entry.missing(item) > 0.0:
-				reserve[sim.economy.cell(Sim.HOME, item)] = HOLD
-	sim.economy.native.set_reserve(reserve)
+				held[sim.economy.cell(Sim.HOME, item)] = HELD
+	sim.economy.native.set_held(held)

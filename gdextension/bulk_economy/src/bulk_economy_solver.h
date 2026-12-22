@@ -27,7 +27,8 @@ public:
 
 	void set_cells(const PackedFloat64Array &p_stock, const PackedFloat64Array &p_capacity);
 	void set_capacity(const PackedFloat64Array &p_capacity);
-	void set_reserve(const PackedFloat64Array &p_reserve);
+	// Share of each cell (0..1) that machines may not touch in one step.
+	void set_held(const PackedFloat64Array &p_held);
 	// Inputs and outputs are CSR arrays: machine i owns [ptr[i], ptr[i + 1]).
 	void set_machines(const PackedInt32Array &p_world,
 			const PackedInt32Array &p_in_ptr, const PackedInt32Array &p_in_cell, const PackedFloat64Array &p_in_qty,
@@ -82,7 +83,7 @@ private:
 	void step();
 	double movable(int p_from, int p_to, int p_item) const;
 
-	std::vector<double> stock, capacity, reserve, produced, consumed, interval_produced, interval_consumed;
+	std::vector<double> stock, capacity, held, produced, consumed, interval_produced, interval_consumed;
 	std::vector<double> want_in, want_out, ratio_in, ratio_out;
 
 	std::vector<int> world, in_ptr, in_cell, out_ptr, out_cell;

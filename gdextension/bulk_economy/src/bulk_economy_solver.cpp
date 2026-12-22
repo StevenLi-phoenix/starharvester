@@ -43,7 +43,7 @@ PackedInt32Array to_packed(const std::vector<int> &p_source) {
 void BulkEconomySolver::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_cells", "stock", "capacity"), &BulkEconomySolver::set_cells);
 	ClassDB::bind_method(D_METHOD("set_capacity", "capacity"), &BulkEconomySolver::set_capacity);
-	ClassDB::bind_method(D_METHOD("set_reserve", "reserve"), &BulkEconomySolver::set_reserve);
+	ClassDB::bind_method(D_METHOD("set_held", "held"), &BulkEconomySolver::set_held);
 	ClassDB::bind_method(D_METHOD("set_machines", "world", "in_ptr", "in_cell", "in_qty", "out_ptr", "out_cell", "out_qty"), &BulkEconomySolver::set_machines);
 	ClassDB::bind_method(D_METHOD("set_rates", "rates", "power_draw"), &BulkEconomySolver::set_rates);
 	ClassDB::bind_method(D_METHOD("set_power_supply", "supply"), &BulkEconomySolver::set_power_supply);
@@ -87,7 +87,7 @@ void BulkEconomySolver::set_cells(const PackedFloat64Array &p_stock, const Packe
 	copy_into(stock, p_stock);
 	copy_into(capacity, p_capacity);
 	const size_t n = stock.size();
-	reserve.assign(n, 0.0);
+	held.assign(n, 0.0);
 	produced.assign(n, 0.0);
 	consumed.assign(n, 0.0);
 	interval_produced.assign(n, 0.0);
@@ -103,9 +103,9 @@ void BulkEconomySolver::set_capacity(const PackedFloat64Array &p_capacity) {
 	copy_into(capacity, p_capacity);
 }
 
-void BulkEconomySolver::set_reserve(const PackedFloat64Array &p_reserve) {
-	ERR_FAIL_COND(p_reserve.size() != (int64_t)stock.size());
-	copy_into(reserve, p_reserve);
+void BulkEconomySolver::set_held(const PackedFloat64Array &p_held) {
+	ERR_FAIL_COND(p_held.size() != (int64_t)stock.size());
+	copy_into(held, p_held);
 }
 
 void BulkEconomySolver::set_machines(const PackedInt32Array &p_world,
@@ -194,7 +194,7 @@ void BulkEconomySolver::step() {
 		}
 	}
 	for (size_t c = 0; c < stock.size(); c++) {
-		const double available = std::max(0.0, stock[c] - reserve[c]);
+		const double available = stock[c] * (1.0 - held[c]);
 		const double space = std::max(0.0, capacity[c] - stock[c]);
 		ratio_in[c] = want_in[c] > available ? available / want_in[c] : 1.0;
 		ratio_out[c] = want_out[c] > space ? space / want_out[c] : 1.0;

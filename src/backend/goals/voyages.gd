@@ -142,6 +142,8 @@ func _replace_unmade() -> void:
 		var spare := options.filter(func(other: int) -> bool: return not cargo.has(other))
 		if spare.is_empty() and cargo.size() == 1:
 			continue
+		# What is aboard already goes back to the store it came from.
+		sim.economy.refund(item, loaded.get(item, 0.0))
 		cargo.erase(item)
 		loaded.erase(item)
 		if not spare.is_empty():

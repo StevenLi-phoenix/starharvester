@@ -69,6 +69,8 @@ jobs:
           godot --headless --export-release Linux "$PWD/out/linux/StarHarvester.x86_64"
           ls -la out/*
       - name: The Linux build starts
+        # Named, bash also sets pipefail: without it a crash hides behind tee.
+        shell: bash
         run: |
           ./out/linux/StarHarvester.x86_64 --headless --quit-after 300 2>&1 | tee run.log
           ! grep -E "SCRIPT ERROR|Can't open dynamic library" run.log

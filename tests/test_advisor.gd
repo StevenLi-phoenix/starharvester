@@ -48,6 +48,34 @@ func test_following_advice_alone_finishes_the_game() -> void:
 	sim.dispose()
 
 
+## Counts how often the hand asks for power within one question.
+class PowerAsker extends Advisor:
+	var asked := 0
+
+	func _power(world: int) -> Dictionary:
+		asked += 1
+		# Far beyond any honest answer; stop before the stack does.
+		return super(world) if asked < 50 else {}
+
+
+## The only lab lacks power, and the power would come from what it researches.
+func test_labs_without_power_for_solar_power_are_no_endless_question() -> void:
+	var sim := Sim.new(null, 3)
+	var bot := Bot.new(sim, "expert", 3 * 7919)
+	var advisor := PowerAsker.new(sim)
+	var most := 0
+	while sim.time() < 180.0:
+		bot.think()
+		sim.advance(1.0)
+		advisor.asked = 0
+		assert_str(_objection(sim, advisor.advise())).is_empty()
+		most = maxi(most, advisor.asked)
+	# Once for the lab, once more to find that this leads back to it.
+	assert_int(most).is_equal(2)
+	bot.release()
+	sim.dispose()
+
+
 func _obey(sim: Sim, advice: Dictionary) -> void:
 	match advice.get("do", ""):
 		"tap":

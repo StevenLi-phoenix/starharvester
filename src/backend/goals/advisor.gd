@@ -31,6 +31,8 @@ var _limit_cells: PackedInt32Array = []
 var _utilization: PackedFloat64Array = []
 ## Items already looked into: supply chains can bite their own tail.
 var _asked: Dictionary = {}
+## How many items had been looked into when solar power was last asked for.
+var _asked_for_solar: int = -1
 
 
 func _init(p_sim: Sim) -> void:
@@ -39,6 +41,7 @@ func _init(p_sim: Sim) -> void:
 
 func advise() -> Dictionary:
 	_asked.clear()
+	_asked_for_solar = -1
 	_limits = sim.economy.native.get_limits()
 	_limit_cells = sim.economy.native.get_limit_cells()
 	_utilization = sim.economy.native.get_utilization()
@@ -550,6 +553,11 @@ func _where_plenty(item: int) -> Dictionary:
 
 func _power(world: int) -> Dictionary:
 	if not sim.is_building_unlocked("solar"):
+		# Solar power waits for the labs, and they may wait for power themselves.
+		# With nothing new looked into since, asking again leads back here.
+		if _asked_for_solar == _asked.size():
+			return {}
+		_asked_for_solar = _asked.size()
 		return _for_tech("solar")
 	var slots := sim.worlds[world].slots
 	for i in slots.size():

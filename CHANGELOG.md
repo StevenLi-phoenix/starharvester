@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Fixed
+- The pointing hand no longer asks itself in circles until the stack overflows when the labs lack the power to research solar power
 - Loading a game saved during an alignment no longer counts it again and gives another surge
 - A game saved between two settlements goes on exactly as the original: the last moments of a surge and the power of reactors are kept
 - When a seed ship trades one of its goods for another, what was already aboard goes back to the home store instead of vanishing

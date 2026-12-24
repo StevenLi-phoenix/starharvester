@@ -84,6 +84,36 @@ func test_loading_between_settlements_keeps_the_power() -> void:
 	copy.dispose()
 
 
+## Written by 0.2.0-alpha.3, which did not tell that an alignment was running.
+func test_old_save_during_an_alignment_gives_no_other_surge() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/saves/alpha3_during_alignment.json"))
+	var sim := SaveCodec.decode(data)
+	assert_array(sim.events.aligned_worlds).is_not_empty()
+	sim.surge.charges = 0
+	sim.advance(2.0)
+	assert_array(sim.events.aligned_worlds).is_not_empty()
+	assert_int(sim.surge.charges).is_equal(0)
+	assert_int(sim.stats["alignments"]).is_equal(int(data["stats"]["alignments"]))
+	sim.dispose()
+
+
+func test_old_save_before_an_alignment_still_gets_its_surge() -> void:
+	var sim := Play.after(1500.0)
+	while not sim.events.aligned_worlds.is_empty() or sim.events.next_alignment() < 0.0 or sim.events.next_alignment() > 2.0:
+		sim.advance(0.5)
+	var data := SaveCodec.encode(sim)
+	for id: String in data["worlds"]:
+		data["worlds"][id].erase("aligned")
+	var copy := SaveCodec.decode(JSON.parse_string(JSON.stringify(data, "", true, true)))
+	assert_array(copy.events.aligned_worlds).is_empty()
+	copy.surge.charges = 0
+	copy.advance(4.0)
+	assert_int(copy.surge.charges).is_equal(1)
+	assert_int(copy.stats["alignments"]).is_equal(sim.stats.get("alignments", 0) + 1)
+	sim.dispose()
+	copy.dispose()
+
+
 func test_damaged_file_falls_back_to_the_one_before() -> void:
 	var sim := Play.after(60.0)
 	store.save(sim, 1.0)

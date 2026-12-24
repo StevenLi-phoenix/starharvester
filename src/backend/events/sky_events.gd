@@ -95,15 +95,19 @@ func _process_alignment() -> void:
 	if group == aligned_worlds:
 		return
 	var started := aligned_worlds.is_empty() and not group.is_empty()
-	aligned_worlds = group
-	for world in sim.worlds:
-		var body := world.index if world.def.parent == "" else sim.orrery.parent(world.index)
-		world.aligned = world.colonized and group.has(body)
+	_align(group)
 	sim.economy.refresh_rates()
 	if started:
 		sim.stats["alignments"] = sim.stats.get("alignments", 0) + 1
 		sim.surge.grant(1)
 	sim.alignment_changed.emit(group)
+
+
+func _align(group: PackedInt32Array) -> void:
+	aligned_worlds = group
+	for world in sim.worlds:
+		var body := world.index if world.def.parent == "" else sim.orrery.parent(world.index)
+		world.aligned = world.colonized and group.has(body)
 
 
 ## An alignment that was running when the game was saved goes on; it is not a new
@@ -113,6 +117,12 @@ func resume_alignment() -> void:
 	for world in sim.worlds:
 		if world.aligned and world.def.parent == "":
 			aligned_worlds.append(world.index)
+
+
+## Saves up to 0.2.0-alpha.3 do not tell whether one was running. Orbits are
+## clockwork, so it is worked out again for the last settlement before the save.
+func recall_alignment() -> void:
+	_align(sim.orrery.alignment(candidates(), (sim.tick - sim.tick % Sim.SETTLE) * Sim.STEP, width()))
 
 
 # --- comet --------------------------------------------------------------------

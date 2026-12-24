@@ -196,7 +196,10 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 	sim.surge.charges = int(data["surge"]["charges"])
 	sim.surge.charge_progress = float(data["surge"]["progress"])
 	sim.events.from_dict(data["events"])
-	sim.events.resume_alignment()
+	if data["worlds"].values().any(func(saved: Dictionary) -> bool: return saved.has("aligned")):
+		sim.events.resume_alignment()
+	else:
+		sim.events.recall_alignment()
 	sim.goals.current = _goal_index(db, data["goal"])
 	_decode_voyages(sim, data.get("voyages", {}))
 	for key: String in data["stats"]:

@@ -52,6 +52,38 @@ func test_loading_during_an_alignment_is_not_another_one() -> void:
 	copy.dispose()
 
 
+func test_loading_as_a_surge_runs_out_keeps_its_last_moments() -> void:
+	var sim := Play.after(1500.0)
+	sim.advance_ticks(1)
+	sim.surge.charges = 1
+	assert_bool(sim.use_surge(Sim.HOME)).is_true()
+	# Past its end, but the settlement that takes it off is still to come.
+	sim.advance_ticks(sim.worlds[Sim.HOME].surge_until + 1 - sim.tick)
+	assert_int(sim.tick % Sim.SETTLE).is_not_equal(0)
+	var copy := Play.copy_of(sim)
+	sim.advance_ticks(1)
+	copy.advance_ticks(1)
+	assert_array(copy.economy.native.get_stocks()).is_equal(sim.economy.native.get_stocks())
+	sim.dispose()
+	copy.dispose()
+
+
+func test_loading_between_settlements_keeps_the_power() -> void:
+	var sim := Play.rich(100.0)
+	Play.unlock_all(sim)
+	var slot := sim.slot_at(Sim.HOME, 1)
+	slot.building = "reactor"
+	slot.recipe = "burn"
+	slot.level = 1
+	sim.mark_dirty()
+	# The reactor is still running up, so every tick changes what it gives.
+	sim.advance_ticks(Sim.SETTLE + 2)
+	var copy := Play.copy_of(sim)
+	assert_array(copy.economy.power_supply).is_equal(sim.economy.power_supply)
+	sim.dispose()
+	copy.dispose()
+
+
 func test_damaged_file_falls_back_to_the_one_before() -> void:
 	var sim := Play.after(60.0)
 	store.save(sim, 1.0)

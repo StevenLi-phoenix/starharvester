@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 - Loading a game saved during an alignment no longer counts it again and gives another surge
+- A game saved between two settlements goes on exactly as the original: the last moments of a surge and the power of reactors are kept
 
 ## [0.2.0-alpha.3] - 2026-12-22
 

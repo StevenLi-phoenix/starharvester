@@ -213,7 +213,9 @@ func refresh_rates() -> void:
 ## What a surge and an alignment multiply on this world right now; they stack.
 func boost_of(world: WorldState) -> float:
 	var boost := 1.0
-	if world.surge_until > sim.tick:
+	# Taken off by the settlement that ends it, not in between: a game loaded just
+	# before that has the same rates as the one that was saved.
+	if world.surge_until > 0:
 		boost *= db.balance.surge_power
 	if world.aligned:
 		boost *= db.balance.syzygy_power + sim.mods.add("syzygy.power")

@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Fixed
+- Loading a game saved during an alignment no longer counts it again and gives another surge
+- A game saved between two settlements goes on exactly as the original: the last moments of a surge and the power of reactors are kept
 - When a seed ship trades one of its goods for another, what was already aboard goes back to the home store instead of vanishing
 
 ## [0.2.0-alpha.3] - 2026-12-22

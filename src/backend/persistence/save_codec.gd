@@ -33,6 +33,7 @@ static func encode(sim: Sim) -> Dictionary:
 			"launch": world.launch_tick,
 			"landing": world.landing_tick,
 			"surge": world.surge_until,
+			"aligned": world.aligned,
 			"slots": slots,
 			"stock": stock,
 			"strays": strays,
@@ -146,6 +147,7 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 		world.launch_tick = int(saved["launch"])
 		world.landing_tick = int(saved["landing"])
 		world.surge_until = int(saved["surge"])
+		world.aligned = saved.get("aligned", false)
 		for item_id: String in saved["stock"]:
 			if db.item(item_id) != null:
 				stock[sim.economy.cell(def.index, db.item(item_id).index)] = float(saved["stock"][item_id])
@@ -194,6 +196,7 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 	sim.surge.charges = int(data["surge"]["charges"])
 	sim.surge.charge_progress = float(data["surge"]["progress"])
 	sim.events.from_dict(data["events"])
+	sim.events.resume_alignment()
 	sim.goals.current = _goal_index(db, data["goal"])
 	_decode_voyages(sim, data.get("voyages", {}))
 	for key: String in data["stats"]:
@@ -208,7 +211,7 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 	_restore_rates(sim, flows)
 	sim.rebuild(true)
 	_restore_machines(sim, flows)
-	sim.economy.refresh_power()
+	_restore_power(sim, flows)
 	sim.queue.update_held()
 	return sim
 
@@ -229,6 +232,7 @@ static func _encode_flows(sim: Sim) -> Dictionary:
 	if sim.tick % Sim.SETTLE != 0:
 		arrays["interval_produced"] = native.get_interval_produced()
 		arrays["interval_consumed"] = native.get_interval_consumed()
+		arrays["power_supply"] = sim.economy.power_supply
 	var flows := {"layout": _layout(sim.db)}
 	for key: String in arrays:
 		if not arrays[key].is_empty():
@@ -351,6 +355,16 @@ static func _restore_machines(sim: Sim, flows: Dictionary) -> void:
 	var consumed: PackedFloat64Array = flows.get("interval_consumed", PackedFloat64Array())
 	if produced.size() == sim.economy.dyson_cell + 1 and consumed.size() == produced.size():
 		native.set_interval(produced, consumed)
+
+
+## Reactors run up and down between settlements, but their power is only counted at one.
+static func _restore_power(sim: Sim, flows: Dictionary) -> void:
+	var supply: PackedFloat64Array = flows.get("power_supply", PackedFloat64Array())
+	if supply.size() != sim.economy.power_supply.size():
+		sim.economy.refresh_power()
+		return
+	sim.economy.power_supply = supply
+	sim.economy.native.set_power_supply(supply)
 
 
 static func _decode_ship(sim: Sim, entry: Dictionary) -> void:

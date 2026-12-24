@@ -299,6 +299,19 @@ func test_a_broken_line_does_not_hold_the_seed_ship() -> void:
 	sim.dispose()
 
 
+func test_goods_taken_off_the_seed_ship_go_back_home() -> void:
+	var sim := _circuit_town()
+	sim.advance(1.0)
+	var circuit := sim.db.item("circuit").index
+	sim.demolish(Sim.HOME, 4)
+	sim.economy.take(Sim.HOME, circuit, 1e9)
+	sim.voyages.loaded[circuit] = 20.0
+	sim.advance(40.0)
+	assert_bool(sim.voyages.cargo.has(circuit)).is_false()
+	assert_float(sim.economy.home_stock(circuit)).is_equal_approx(20.0, 0.001)
+	sim.dispose()
+
+
 func test_constellations_close_after_five_six_and_seven_stars() -> void:
 	var closing := range(1, 32).filter(func(number: int) -> bool: return Voyages.closes_constellation(number))
 	assert_array(closing).is_equal([5, 11, 18, 26, 31])

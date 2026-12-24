@@ -33,6 +33,7 @@ static func encode(sim: Sim) -> Dictionary:
 			"launch": world.launch_tick,
 			"landing": world.landing_tick,
 			"surge": world.surge_until,
+			"aligned": world.aligned,
 			"slots": slots,
 			"stock": stock,
 			"strays": strays,
@@ -146,6 +147,7 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 		world.launch_tick = int(saved["launch"])
 		world.landing_tick = int(saved["landing"])
 		world.surge_until = int(saved["surge"])
+		world.aligned = saved.get("aligned", false)
 		for item_id: String in saved["stock"]:
 			if db.item(item_id) != null:
 				stock[sim.economy.cell(def.index, db.item(item_id).index)] = float(saved["stock"][item_id])
@@ -194,6 +196,7 @@ static func decode(data: Dictionary, db: GameDB = null) -> Sim:
 	sim.surge.charges = int(data["surge"]["charges"])
 	sim.surge.charge_progress = float(data["surge"]["progress"])
 	sim.events.from_dict(data["events"])
+	sim.events.resume_alignment()
 	sim.goals.current = _goal_index(db, data["goal"])
 	_decode_voyages(sim, data.get("voyages", {}))
 	for key: String in data["stats"]:

@@ -106,6 +106,15 @@ func _process_alignment() -> void:
 	sim.alignment_changed.emit(group)
 
 
+## An alignment that was running when the game was saved goes on; it is not a new
+## one, which would pay another surge.
+func resume_alignment() -> void:
+	aligned_worlds = PackedInt32Array()
+	for world in sim.worlds:
+		if world.aligned and world.def.parent == "":
+			aligned_worlds.append(world.index)
+
+
 # --- comet --------------------------------------------------------------------
 
 func _process_comet(colonies: int) -> void:

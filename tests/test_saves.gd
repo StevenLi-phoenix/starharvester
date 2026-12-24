@@ -36,6 +36,22 @@ func test_round_trip_is_exact(seconds: float, test_parameters := [[0.0], [240.0]
 	copy.dispose()
 
 
+func test_loading_during_an_alignment_is_not_another_one() -> void:
+	var sim := Play.after(1500.0)
+	while sim.events.aligned_worlds.is_empty() and sim.time() < 6000.0:
+		sim.advance(1.0)
+	assert_array(sim.events.aligned_worlds).is_not_empty()
+	sim.surge.charges = 0
+	var copy := Play.copy_of(sim)
+	sim.advance(2.0)
+	copy.advance(2.0)
+	assert_int(copy.surge.charges).is_equal(sim.surge.charges)
+	assert_int(copy.stats["alignments"]).is_equal(sim.stats["alignments"])
+	assert_str(Play.difference(sim, copy)).is_empty()
+	sim.dispose()
+	copy.dispose()
+
+
 func test_damaged_file_falls_back_to_the_one_before() -> void:
 	var sim := Play.after(60.0)
 	store.save(sim, 1.0)

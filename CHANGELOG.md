@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+- Loading a game saved during an alignment no longer counts it again and gives another surge
+
 ## [0.2.0-alpha.3] - 2026-12-22
 
 ### Added
